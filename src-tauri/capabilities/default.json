@@ -1,0 +1,27 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Minimal permissions for the main window: window basics, file open/save dialogs, and the app's own database and export commands, and read-only access to the chosen Productivity Reports folder.",
+  "windows": ["main"],
+  "permissions": [
+    "core:app:default",
+    "core:event:default",
+    "core:window:default",
+    "core:webview:default",
+    "allow-db-select",
+    "allow-db-execute",
+    "allow-db-execute-batch",
+    "allow-db-transaction",
+    "allow-db-info",
+    "allow-db-backup",
+    "allow-db-restore",
+    "allow-save-export",
+    "allow-attachment-save",
+    "allow-attachment-delete",
+    "allow-attachment-open",
+    "allow-productivity-list",
+    "allow-productivity-read",
+    "dialog:allow-open",
+    "dialog:allow-save"
+  ]
+}

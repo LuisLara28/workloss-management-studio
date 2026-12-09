@@ -1,0 +1,166 @@
+/* Identity/material layer, separate from generated colour tokens. No changes to data or layout preferences. */
+[data-style][data-theme] {
+  --identity-texture: none;
+  --identity-texture-size: auto;
+  --identity-wash: none;
+  --identity-radius: 16px;
+  --identity-control: 9px;
+  --identity-panel-radius: 16px;
+  --identity-material: var(--surface);
+  --identity-panel: var(--panel);
+  --identity-blur: none;
+  --identity-edge: var(--line);
+  --identity-shadow: var(--shadow-card);
+  --identity-kpi-tint: 10%;
+  --identity-label-radius: 4px;
+  --identity-bar-radius: 4px;
+}
+[data-style='glass'][data-theme] {
+  --identity-radius: 22px; --identity-control: 12px; --identity-panel-radius: 24px;
+  --identity-material: color-mix(in srgb,var(--surface) 88%,transparent);
+  --identity-panel: color-mix(in srgb,var(--panel) 85%,transparent);
+  --identity-edge: color-mix(in srgb,var(--line-strong) 70%,var(--surface));
+  --identity-blur: blur(18px) saturate(120%);
+  --identity-shadow: inset 0 1px 0 rgb(255 255 255 / .13),0 12px 28px -18px rgb(0 0 0 / .42);
+  --identity-wash: radial-gradient(ellipse at 22% 3%,color-mix(in srgb,var(--series-1) 23%,transparent),transparent 52%),radial-gradient(ellipse at 96% 65%,color-mix(in srgb,var(--chart-line) 17%,transparent),transparent 55%);
+  --identity-bar-radius: 7px; --identity-label-radius: 7px;
+}
+[data-style='verdant'][data-theme] {
+  --identity-radius: 24px 11px 24px 11px; --identity-control: 14px; --identity-panel-radius: 28px 12px 28px 12px;
+  --identity-texture: url('/forest-contours.svg'); --identity-texture-size: 580px 380px;
+  --identity-wash: radial-gradient(ellipse at 83% 0%,color-mix(in srgb,var(--series-1) 20%,transparent),transparent 52%),radial-gradient(ellipse at 0% 100%,color-mix(in srgb,var(--chart-line) 18%,transparent),transparent 56%);
+  --identity-material: color-mix(in srgb,var(--surface) 95%,transparent);
+  --identity-shadow: 0 13px 28px -20px rgb(0 0 0 / .45);
+  --identity-kpi-tint: 12%;
+}
+[data-style='frosted'][data-theme] {
+  --identity-radius: 20px; --identity-control: 12px; --identity-panel-radius: 23px;
+  --identity-material: color-mix(in srgb,var(--surface) 96%,transparent);
+  --identity-panel: color-mix(in srgb,var(--panel) 94%,transparent);
+  --identity-blur: blur(8px);
+  --identity-wash: radial-gradient(ellipse at 83% 0%,color-mix(in srgb,var(--series-1) 19%,transparent),transparent 53%),radial-gradient(ellipse at 0% 90%,color-mix(in srgb,var(--chart-line) 11%,transparent),transparent 58%);
+  --identity-texture: repeating-linear-gradient(135deg,transparent 0 5px,color-mix(in srgb,var(--ink) 2%,transparent) 5px 6px);
+  --identity-bar-radius: 6px;
+}
+[data-style='carbon'][data-theme] {
+  --identity-radius: 8px; --identity-control: 6px; --identity-panel-radius: 8px;
+  --identity-texture: repeating-conic-gradient(from 45deg,color-mix(in srgb,var(--ink) 3%,transparent) 0 25%,transparent 0 50%);
+  --identity-texture-size: 8px 8px;
+  --identity-wash: radial-gradient(ellipse at 75% 0%,color-mix(in srgb,var(--series-1) 12%,transparent),transparent 55%);
+  --identity-shadow: inset 0 1px 0 color-mix(in srgb,var(--ink) 7%,transparent),0 6px 18px -12px rgb(0 0 0 / .55);
+  --identity-kpi-tint: 6%; --identity-bar-radius: 1px; --identity-label-radius: 2px;
+}
+[data-style='aurora'][data-theme] {
+  --identity-radius: 28px; --identity-control: 16px; --identity-panel-radius: 28px;
+  --identity-material: color-mix(in srgb,var(--surface) 92%,transparent);
+  --identity-panel: color-mix(in srgb,var(--panel) 90%,transparent);
+  --identity-blur: blur(12px);
+  --identity-wash: radial-gradient(ellipse at 5% 10%,color-mix(in srgb,var(--series-1) 23%,transparent),transparent 60%),radial-gradient(ellipse at 100% 0%,color-mix(in srgb,var(--series-3) 23%,transparent),transparent 58%),radial-gradient(ellipse at 65% 100%,color-mix(in srgb,var(--chart-line) 14%,transparent),transparent 50%);
+  --identity-bar-radius: 9px; --identity-label-radius: 9px;
+}
+[data-style='studio'][data-theme] {
+  --identity-radius: 8px; --identity-control: 5px; --identity-panel-radius: 5px;
+  --identity-shadow: none; --identity-kpi-tint: 4%; --identity-bar-radius: 0px; --identity-label-radius: 2px;
+}
+[data-style='field'][data-theme] {
+  --identity-radius: 9px; --identity-control: 5px; --identity-panel-radius: 6px;
+  --identity-texture: repeating-linear-gradient(0deg,transparent 0 27px,color-mix(in srgb,var(--ink) 4%,transparent) 27px 28px),repeating-linear-gradient(90deg,transparent 0 27px,color-mix(in srgb,var(--ink) 4%,transparent) 27px 28px);
+  --identity-shadow: none; --identity-kpi-tint: 5%; --identity-bar-radius: 2px;
+}
+[data-style='data-flow'][data-theme] {
+  --identity-radius: 15px 15px 5px 15px; --identity-control: 10px; --identity-panel-radius: 16px;
+  --identity-texture: radial-gradient(circle,color-mix(in srgb,var(--series-1) 14%,transparent) 1px,transparent 1.6px);
+  --identity-texture-size: 16px 16px;
+  --identity-wash: radial-gradient(ellipse at 82% 0%,color-mix(in srgb,var(--series-1) 18%,transparent),transparent 55%),radial-gradient(ellipse at 0% 80%,color-mix(in srgb,var(--chart-line) 12%,transparent),transparent 50%);
+  --identity-kpi-tint: 9%;
+}
+[data-style='swiss'][data-theme] {
+  --identity-radius: 2px; --identity-control: 3px; --identity-panel-radius: 2px;
+  --identity-shadow: none; --identity-kpi-tint: 0%; --identity-bar-radius: 0px; --identity-label-radius: 1px;
+}
+[data-style='bento'][data-theme] {
+  --identity-radius: 30px; --identity-control: 15px; --identity-panel-radius: 25px;
+  --identity-wash: radial-gradient(ellipse at 80% 0%,color-mix(in srgb,var(--series-1) 14%,transparent),transparent 55%);
+  --identity-kpi-tint: 15%; --identity-bar-radius: 10px; --identity-label-radius: 10px;
+}
+[data-style='command'][data-theme] {
+  --identity-radius: 5px; --identity-control: 4px; --identity-panel-radius: 5px;
+  --identity-texture: repeating-linear-gradient(0deg,transparent 0 19px,color-mix(in srgb,var(--ink) 3%,transparent) 19px 20px),repeating-linear-gradient(90deg,transparent 0 19px,color-mix(in srgb,var(--ink) 3%,transparent) 19px 20px);
+  --identity-shadow: inset 0 1px 0 color-mix(in srgb,var(--ink) 6%,transparent);
+  --identity-kpi-tint: 5%; --identity-bar-radius: 1px; --identity-label-radius: 2px;
+}
+/* Real application and miniature previews use the same identity variables. */
+html[data-style][data-theme] body, .identity-preview[data-style][data-theme] {
+  background-color: var(--canvas);
+  background-image: var(--identity-wash), var(--identity-texture);
+  background-size: auto,var(--identity-texture-size);
+  background-attachment: fixed;
+}
+html[data-style][data-theme] .wms-card:not(.wms-hero):not(.wms-metric-tile), .identity-sample-card {
+  border-radius: var(--identity-radius); border-color: var(--identity-edge);
+  background: var(--identity-material); box-shadow: var(--identity-shadow);
+}
+html[data-style='glass'] .wms-card:not(.wms-hero), html[data-style='aurora'] .wms-card:not(.wms-hero) { backdrop-filter:var(--identity-blur); }
+html[data-style='glass'] .wms-shell { gap:12px; padding:12px; }
+html[data-style][data-theme] .wms-sidebar,html[data-style][data-theme] .wms-topbar,.identity-sample-panel {
+  background:var(--identity-panel); border-color:var(--identity-edge); border-radius:var(--identity-panel-radius);
+  backdrop-filter:var(--identity-blur);
+}
+html[data-style='glass'] .wms-sidebar { border:1px solid var(--identity-edge); box-shadow:var(--identity-shadow); }
+html[data-style='glass'] .wms-topbar { border:1px solid var(--identity-edge); margin-bottom:8px; }
+html:is([data-style='carbon'],[data-style='command'],[data-style='field'],[data-style='studio'],[data-style='swiss']) .wms-nav-link {border-radius:var(--identity-control);}
+html:is([data-style='carbon'],[data-style='command'],[data-style='field'],[data-style='studio'],[data-style='swiss']) .wms-card-header h2 {letter-spacing:.025em;}
+html:is([data-style='carbon'],[data-style='command']) .wms-kpi .tabular {font-family: 'Geist Mono Variable',monospace; letter-spacing:-.06em;}
+html[data-style][data-theme] .wms-hero {
+  position:relative;isolation:isolate;overflow:hidden;border-radius:var(--identity-radius);border-color:var(--identity-edge);
+  box-shadow:var(--identity-shadow);background:var(--identity-wash),var(--identity-material);
+}
+html[data-style='glass'] .wms-hero {backdrop-filter:var(--identity-blur);}
+html:is([data-style='verdant'],[data-style='carbon'],[data-style='data-flow'],[data-style='field'],[data-style='command']) .wms-hero::before {
+  content:'';position:absolute;inset:0;pointer-events:none;z-index:-1;background-image:var(--identity-texture);background-size:var(--identity-texture-size);opacity:.8;
+}
+html[data-style='swiss'] .wms-hero,html[data-style='studio'] .wms-hero {background:var(--surface);color:var(--ink);}
+html:is([data-style='studio'],[data-style='swiss'])[data-theme='light'] .wms-hero {--ink-3:#5a6470;--ink-2:#39434d;--line:#d8dce0;--line-strong:#abb4be;--surface:#fff;--surface-3:#e9edf1;--ink:#16191c;}
+html[data-style][data-theme] .wms-metric-tile, html[data-style][data-theme] .wms-card.wms-metric-tile, .identity-sample-kpi {
+  border-radius:var(--identity-radius);
+  background:linear-gradient(145deg,color-mix(in srgb,var(--metric-accent,var(--viz-workloss)) var(--identity-kpi-tint),var(--identity-material)),var(--identity-material) 72%);
+  border-color:color-mix(in srgb,var(--metric-accent,var(--viz-workloss)) 28%,var(--identity-edge));
+  box-shadow:inset 0 1px 0 color-mix(in srgb,var(--metric-accent,var(--viz-workloss)) 30%,transparent),var(--identity-shadow);
+}
+html:is([data-style='studio'],[data-style='swiss'],[data-style='carbon'],[data-style='command'],[data-style='field']) .wms-metric-tile {box-shadow:none;border-left:2px solid var(--metric-accent);}
+/* Labels remain neutral and lightweight; the marks, not the text, indicate exceptions. */
+.wms-value-label text {paint-order:stroke;stroke:var(--surface);stroke-width:3px;stroke-linejoin:round;}
+.wms-value-label rect {fill:var(--surface);fill-opacity:.83;stroke:none;rx:var(--identity-label-radius);}
+.wms-global-bar .wms-bar-solid {rx:var(--identity-bar-radius);}
+html:is([data-style='studio'],[data-style='swiss'],[data-style='command']) .recharts-cartesian-grid-horizontal line {stroke-dasharray:none;}
+html[data-style='data-flow'] .recharts-cartesian-grid-horizontal line {stroke-dasharray:1 5;}
+html[data-style='glass'][data-theme='dark'] {--ink-3:#9ebbb3;--ink-2:#b7d0c9;}
+html[data-style='glass'][data-theme='light'] {--ink-3:#526e67;--ink-2:#38554f;}
+/* Keep focus and modal/popover surfaces opaque. Only selected cards/frames use translucency. */
+
+.identity-preview[data-style][data-theme] {background-attachment:scroll;}
+html[data-style='data-flow'] .dot-ok {background:var(--series-1);}
+/* V9: new materials use the same semantic tokens as the dashboard. */
+[data-style='blueprint'][data-theme] {
+ --identity-radius:3px; --identity-control:3px; --identity-panel-radius:4px; --identity-bar-radius:0px; --identity-shadow:none;
+ --identity-texture:repeating-linear-gradient(0deg,transparent 0 23px,color-mix(in srgb,var(--series-1) 10%,transparent) 23px 24px),repeating-linear-gradient(90deg,transparent 0 23px,color-mix(in srgb,var(--series-1) 10%,transparent) 23px 24px);
+ --identity-edge:var(--line-strong);
+}
+[data-style='ember-slate'][data-theme] {
+ --identity-radius:12px 12px 4px 12px; --identity-control:7px; --identity-panel-radius:10px;
+ --identity-wash:radial-gradient(ellipse at 95% 90%,color-mix(in srgb,var(--series-1) 26%,transparent),transparent 55%);
+ --identity-texture:repeating-linear-gradient(155deg,transparent 0 18px,color-mix(in srgb,var(--ink) 3%,transparent) 18px 19px);
+ --identity-shadow:0 12px 28px -20px var(--series-1);
+}
+[data-style='dune'][data-theme] {
+ --identity-radius:26px 10px 26px 10px; --identity-control:14px; --identity-panel-radius:20px; --identity-shadow:none;
+ --identity-texture:repeating-radial-gradient(ellipse at 95% 10%,transparent 0 16px,color-mix(in srgb,var(--series-1) 9%,transparent) 17px 18px);
+ --identity-wash:radial-gradient(ellipse at 0% 0%,color-mix(in srgb,var(--series-1) 16%,transparent),transparent 65%);
+}
+[data-style='midnight-neon'][data-theme] {
+ --identity-radius:6px 20px 6px 20px; --identity-control:9px; --identity-panel-radius:12px;
+ --identity-texture:radial-gradient(circle,color-mix(in srgb,var(--chart-line) 13%,transparent) 1px,transparent 1.5px); --identity-texture-size:16px 16px;
+ --identity-wash:radial-gradient(ellipse at 95% 0%,color-mix(in srgb,var(--series-1) 25%,transparent),transparent 60%),radial-gradient(ellipse at 0% 95%,color-mix(in srgb,var(--chart-line) 16%,transparent),transparent 60%);
+ --identity-edge:color-mix(in srgb,var(--series-1) 38%,var(--line)); --identity-shadow:0 0 22px -13px var(--series-1);
+}
+html[data-style='midnight-neon'][data-theme='dark'] .glow-line .recharts-line-curve {filter:drop-shadow(0 0 3px var(--chart-line));}

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-productivity-list"
+description = "Enables the productivity_list command without any pre-configured scope."
+commands.allow = ["productivity_list"]
+
+[[permission]]
+identifier = "deny-productivity-list"
+description = "Denies the productivity_list command without any pre-configured scope."
+commands.deny = ["productivity_list"]

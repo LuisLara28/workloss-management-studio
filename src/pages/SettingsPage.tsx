@@ -1,0 +1,37 @@
+import { PersonnelSchedule } from '@/features/data/PersonnelSchedule';
+import { Tabs } from '@/components/ui/tabs';
+import { AppearanceSettings } from '@/features/settings/AppearanceSettings';
+import { DefectClassificationSettings } from '@/features/settings/DefectClassificationSettings';
+import { GeneralSettings } from '@/features/settings/GeneralSettings';
+import { MasterDataSettings } from '@/features/settings/MasterDataSettings';
+import { ProductivitySourceSettings } from '@/features/settings/ProductivitySourceSettings';
+import { RulesSettings } from '@/features/settings/RulesSettings';
+import { TargetsSettings } from '@/features/settings/TargetsSettings';
+import { useModuleView } from '@/hooks/use-module-view';
+
+export function SettingsPage() {
+  const [section, setSection, views] = useModuleView('settings');
+  return (
+    <div className="mx-auto max-w-[1280px] px-6 pt-3 pb-10">
+      <Tabs value={section} onChange={setSection} className="mb-4" items={[...views]} />
+      {section === 'appearance' ? (
+        <AppearanceSettings />
+      ) : section === 'targets' ? (
+        <TargetsSettings />
+      ) : section === 'general' ? (
+        <GeneralSettings />
+      ) : section === 'personnel' ? (
+        <PersonnelSchedule />
+      ) : section === 'master' ? (
+        <MasterDataSettings />
+      ) : section === 'defects' ? (
+        <DefectClassificationSettings />
+      ) : section === 'productivity' ? (
+        <ProductivitySourceSettings />
+      ) : (
+        <RulesSettings />
+      )}
+      <p className="mt-4 text-2xs text-ink-3">Data sources and column mappings are edited in Data Management, Data sources. The shift schedule, supervisors and leaders are edited here, in Personnel Management.</p>
+    </div>
+  );
+}

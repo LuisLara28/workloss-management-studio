@@ -1,0 +1,20 @@
+fn main() {
+    tauri_build::try_build(tauri_build::Attributes::new().app_manifest(
+        tauri_build::AppManifest::new().commands(&[
+            "db_select",
+            "db_execute",
+            "db_execute_batch",
+            "db_transaction",
+            "db_info",
+            "db_backup",
+            "db_restore",
+            "save_export",
+            "attachment_save",
+            "attachment_delete",
+            "attachment_open",
+            "productivity_list",
+            "productivity_read",
+        ]),
+    ))
+    .expect("failed to run tauri-build");
+}

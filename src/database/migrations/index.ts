@@ -1,0 +1,15 @@
+import type { Migration } from '../migrator';
+import { migration001 } from './001_initial';
+import { migration002 } from './002_import_journal';
+import { migration003 } from './003_targets_and_report_fields';
+import { migration004 } from './004_review_fixes';
+import { migration005 } from './005_bake_links';
+import { migration006 } from './006_defect_pending';
+import { migration007 } from './007_one_digit_file_dates';
+import { migration008 } from './008_action_follow_up';
+
+import { migration009 } from './009_personnel';
+import { migration010 } from './010_defect_classification';
+import { migration011 } from './011_productivity_engine';
+
+export const MIGRATIONS: Migration[] = [migration001, migration002, migration003, migration004, migration005, migration006, migration007, migration008, migration009, migration010, migration011];

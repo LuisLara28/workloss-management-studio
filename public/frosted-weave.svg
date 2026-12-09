@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="500" viewBox="0 0 1000 500">
+ <defs>
+  <linearGradient id="fade" x2="1" y2="1"><stop stop-color="#a9d6e8" stop-opacity=".35"/><stop offset=".55" stop-color="#7aa6bc" stop-opacity=".12"/><stop offset="1" stop-color="#8ac2d3" stop-opacity="0"/></linearGradient>
+  <pattern id="weave" width="13" height="13" patternUnits="userSpaceOnUse" patternTransform="rotate(32)"><path d="M0 2H13M0 8H13" stroke="#b6e1ed" stroke-width=".65" opacity=".32"/><path d="M2 0V13M8 0V13" stroke="#91b7c8" stroke-width=".65" opacity=".22"/></pattern>
+  <radialGradient id="light"><stop stop-color="#8ec3d9" stop-opacity=".28"/><stop offset="1" stop-color="#203e50" stop-opacity="0"/></radialGradient>
+  <mask id="m"><rect width="1000" height="500" fill="black"/><ellipse cx="750" cy="10" rx="520" ry="320" fill="white"/></mask>
+ </defs>
+ <rect width="1000" height="500" fill="url(#light)"/>
+ <g mask="url(#m)"><rect width="1000" height="500" fill="url(#weave)" opacity=".46"/></g>
+ <g fill="none" stroke="url(#fade)" stroke-width="1.1">
+<path d="M-40 0 C180 -210 360 100 570 -66 S900 -170 1080 -25"/>
+<path d="M-40 12 C180 -198 360 112 570 -54 S900 -158 1080 -13"/>
+<path d="M-40 24 C180 -186 360 124 570 -42 S900 -146 1080 -1"/>
+<path d="M-40 36 C180 -174 360 136 570 -30 S900 -134 1080 11"/>
+<path d="M-40 48 C180 -162 360 148 570 -18 S900 -122 1080 23"/>
+<path d="M-40 60 C180 -150 360 160 570 -6 S900 -110 1080 35"/>
+<path d="M-40 72 C180 -138 360 172 570 6 S900 -98 1080 47"/>
+<path d="M-40 84 C180 -126 360 184 570 18 S900 -86 1080 59"/>
+<path d="M-40 96 C180 -114 360 196 570 30 S900 -74 1080 71"/>
+<path d="M-40 108 C180 -102 360 208 570 42 S900 -62 1080 83"/>
+<path d="M-40 120 C180 -90 360 220 570 54 S900 -50 1080 95"/>
+<path d="M-40 132 C180 -78 360 232 570 66 S900 -38 1080 107"/>
+<path d="M-40 144 C180 -66 360 244 570 78 S900 -26 1080 119"/>
+<path d="M-40 156 C180 -54 360 256 570 90 S900 -14 1080 131"/>
+<path d="M-40 168 C180 -42 360 268 570 102 S900 -2 1080 143"/>
+<path d="M-40 180 C180 -30 360 280 570 114 S900 10 1080 155"/>
+<path d="M-40 192 C180 -18 360 292 570 126 S900 22 1080 167"/>
+<path d="M-40 204 C180 -6 360 304 570 138 S900 34 1080 179"/>
+<path d="M-40 216 C180 6 360 316 570 150 S900 46 1080 191"/>
+<path d="M-40 228 C180 18 360 328 570 162 S900 58 1080 203"/>
+<path d="M-40 240 C180 30 360 340 570 174 S900 70 1080 215"/>
+<path d="M-40 252 C180 42 360 352 570 186 S900 82 1080 227"/>
+<path d="M-40 264 C180 54 360 364 570 198 S900 94 1080 239"/>
+<path d="M-40 276 C180 66 360 376 570 210 S900 106 1080 251"/>
+<path d="M-40 288 C180 78 360 388 570 222 S900 118 1080 263"/>
+<path d="M-40 300 C180 90 360 400 570 234 S900 130 1080 275"/>
+<path d="M-40 312 C180 102 360 412 570 246 S900 142 1080 287"/>
+<path d="M-40 324 C180 114 360 424 570 258 S900 154 1080 299"/>
+<path d="M-40 336 C180 126 360 436 570 270 S900 166 1080 311"/>
+<path d="M-40 348 C180 138 360 448 570 282 S900 178 1080 323"/>
+<path d="M-40 360 C180 150 360 460 570 294 S900 190 1080 335"/>
+<path d="M-40 372 C180 162 360 472 570 306 S900 202 1080 347"/>
+</g></svg>

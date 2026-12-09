@@ -1,0 +1,80 @@
+import { TimerOff } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Link } from 'react-router';
+import { Card } from '@/components/ui/card';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Select } from '@/components/ui/form';
+import { Segmented } from '@/components/ui/segmented';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useDowntimeData, useDowntimeSelection } from '@/features/downtime/data';
+import { EventsSheet, type EventsOpen } from '@/features/downtime/EventsSheet';
+import { DowntimeShiftsCard, DowntimeTiles, DowntimeTrendCard, IssuesCard, MachinesCard, MatrixCard, ParetoCard, ProgramsCard } from '@/features/downtime/sections';
+import { monthLabel } from '@/features/productivity/labels';
+import type { EventListQuery } from '@/repositories/productivity-downtime.repo';
+import { NO_REASON, totals } from '@/services/productivity/downtime';
+
+/**
+ * Downtime (Manufacturing Performance Studio): every machine of the Cognos machine event log. End Of Shift and Break are
+ * planned stops; every other DownTime reason is unplanned downtime. Reads productivity data only.
+ */
+export function DowntimePage() {
+  const sel = useDowntimeSelection();
+  const q = useDowntimeData(sel.filter, sel.ready);
+  const [events, setEvents] = useState<EventsOpen | null>(null);
+  const d = q.data;
+  const t = useMemo(() => (d ? totals(d.daily) : null), [d]);
+  const scope = `${sel.period === 'all' ? 'All months' : monthLabel(sel.period)} · ${sel.machine !== 'all' ? sel.machine : sel.group !== 'all' ? `${sel.group} machines` : 'all machines'}`;
+  const openEvents = (query: EventListQuery, title: string, machine?: string) =>
+    setEvents({ query, title, filter: machine ? { ...sel.filter, machines: [machine] } : sel.filter, scope: machine ? `${sel.period === 'all' ? 'All months' : monthLabel(sel.period)} · ${machine}` : scope });
+
+  return (
+    <div className="mx-auto max-w-[1600px] px-6 pb-10">
+      <div className="sticky top-0 z-20 -mx-6 mb-(--gap) flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-canvas/85 px-6 py-2.5 backdrop-blur">
+        <Segmented label="Period" value={sel.period} onChange={sel.setPeriod} options={[{ value: 'all', label: 'All months' }, ...sel.periods.map((p) => ({ value: p, label: monthLabel(p) }))]} />
+        <Segmented
+          label="CC Group"
+          value={sel.group}
+          onChange={sel.setGroup}
+          options={[{ value: 'all', label: 'All groups' }, ...sel.groups.map((g) => ({ value: g, label: g }))]}
+        />
+        <div className="w-44">
+        <Select value={sel.machine} onChange={(e) => sel.setMachine(e.target.value)} className="h-7" aria-label="Machine">
+          <option value="all">{sel.group === 'all' ? 'All machines' : `All ${sel.group} machines`}</option>
+          {sel.inGroup.map((m) => (
+            <option key={m} value={m}>{m}</option>
+          ))}
+        </Select>
+        </div>
+        <span className="text-2xs text-ink-3">{sel.group !== 'all' ? sel.groupMachines(sel.group).join(', ') : ''}</span>
+      </div>
+
+      {!sel.ready || q.isLoading ? (
+        <div className="grid gap-(--gap) sm:grid-cols-2 xl:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-28" />)}</div>
+      ) : !d || !t || !t.events ? (
+        <Card>
+          <EmptyState icon={TimerOff} title="No machine events in this selection">
+            Import the Cognos productivity exports in <Link to="/settings?section=productivity" className="underline underline-offset-2">Settings › Productivity sources</Link>.
+          </EmptyState>
+        </Card>
+      ) : (
+        <div className="space-y-(--gap)">
+          <DowntimeTiles t={t} />
+          <ParetoCard rows={d.daily} onOpen={(query, title) => openEvents(query, title)} />
+          <ProgramsCard rows={d.programs} orderCounts={d.programOrders} onOpen={(query, title) => openEvents(query, title)} />
+          <DowntimeTrendCard rows={d.daily} />
+          <div className="grid gap-(--gap) 2xl:grid-cols-2">
+            <MachinesCard rows={d.daily} onMachine={sel.setMachine} />
+            <DowntimeShiftsCard hourly={d.hourly} />
+          </div>
+          <MatrixCard rows={d.daily} onCell={(machine, reason) => openEvents({ kind: 'reason', reason: reason === NO_REASON ? null : reason }, reason, machine)} />
+          <IssuesCard counts={d.issues} onOpen={(query, title) => openEvents(query, title)} />
+          <p className="text-2xs text-ink-3">
+            Source: active Machine Run Details snapshots (<Link to="/productivity" className="underline underline-offset-2">Productivity Data</Link>). Hours are ElapsedTime on the event
+            start date; End Of Shift and Break are planned stops (decision of 2026-12-08).
+          </p>
+        </div>
+      )}
+      <EventsSheet open={events} onClose={() => setEvents(null)} />
+    </div>
+  );
+}

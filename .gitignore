@@ -1,0 +1,55 @@
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/
+*.log
+.DS_Store
+
+# Instaladores, parches y copias que no son código fuente
+instalador-*/
+*.exe
+*.msi
+*.zip
+workloss-1.2.0-parche/
+workloss-theme-update/
+
+# Datos de planta y bases de datos: nunca al repositorio
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.csv
+*.xlsx
+*.xlsm
+*.xls
+
+# Environment and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+
+# Database files
+*.sqlite3
+*.sqlite3-*
+*.sqlite-*
+*.db-journal
+*.duckdb
+
+# Local caches and backups
+.cache/
+coverage/
+backups/
+__pycache__/
+.venv/
+*.bak
+*.tmp
+Thumbs.db
+
+# Local development settings
+.claude/settings.local.json
+.vscode/
+.idea/
