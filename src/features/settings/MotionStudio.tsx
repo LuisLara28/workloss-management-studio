@@ -229,7 +229,7 @@ export function MotionStudio() {
               className={cn('group rounded-lg border p-1.5 text-left transition-colors', selected ? 'border-ink ring-1 ring-ink' : 'border-line hover:border-line-strong')}
             >
               <span className="relative block aspect-[16/10] overflow-hidden rounded-md border border-line bg-canvas">
-                {b==='custom'?(!empty&&<span className="absolute inset-0 grid place-items-center text-2xs text-ink-2">{p.customMedia?.kind==='video'?'Saved video':'Saved image'}</span>):<AnimatedBackground prefs={p} styleOverride={b} preview motionAllowed={m.motionAllowed} lowPower={m.lowPower} />}
+                {b==='custom'?(!empty&&<span className="absolute inset-0 grid place-items-center text-2xs text-ink-2">{p.customMedia?.kind==='video'?'Saved video':'Saved image'}</span>):<AnimatedBackground prefs={{...p,blur:0,opacity:1}} styleOverride={b} preview motionAllowed={false} lowPower={m.lowPower} />}
                 {b === 'static' ? <span className="absolute inset-0 flex items-center justify-center text-2xs text-ink-3">Theme</span> : null}
                 {empty ? (
                   <span className="absolute inset-1 flex flex-col items-center justify-center gap-1 rounded border border-dashed border-line-strong text-2xs text-ink-3">

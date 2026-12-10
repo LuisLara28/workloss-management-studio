@@ -226,22 +226,88 @@ export function network(): Renderer {
   };
 }
 
-/** Slow folded ribbons; no assets or network. */
-export function obsidianFlow():Renderer{
-  return {scale:low=>low ? 0.35 : 0.6,fps:low=>low?8:16,draw(ctx,w,h,t,p,o){
-    fillBase(ctx,w,h,p);
-    const bands=o.low?5:8;
-    for(let i=0;i<bands;i++){
-      const y=h*(i/(bands-1)),amp=h*(.09+.05*o.intensity),phase=i*.63+t*.045;
-      ctx.beginPath();
-      for(let x=-12;x<=w+12;x+=8){const yy=y+amp*Math.sin(x/w*TAU*.85+phase)+h*.045*Math.sin(x/w*TAU*2.1-phase);if(x===-12)ctx.moveTo(x,yy);else ctx.lineTo(x,yy);}
-      const grad=ctx.createLinearGradient(0,0,w,h);
-      grad.addColorStop(0,rgba(p.base,.1));grad.addColorStop(.38,rgba(p.series[i%p.series.length]!, .12+.22*o.intensity));grad.addColorStop(.62,rgba(p.ink,.07+.1*o.intensity));grad.addColorStop(1,rgba(p.base,.05));
-      ctx.lineWidth=h*.115;ctx.strokeStyle=grad;ctx.stroke();
-      ctx.lineWidth=Math.max(1,h*.003);ctx.strokeStyle=rgba(p.accent,.15+.2*o.intensity);ctx.stroke();
-    }
-  }};
+/** Obsidian Flow v2: broad continuous folded surfaces, not repeated wave strokes. */
+export function obsidianFlow():Renderer {
+  const black:RGB=[5,8,13], silver:RGB=[210,222,239], white:RGB=[255,255,255];
+  const folds=[
+    {y:.12,slope:-.36,amp:.18,width:.50,phase:.4,velocity:.024,accent:.25},
+    {y:.49,slope:-.48,amp:.23,width:.62,phase:2.1,velocity:.019,accent:.65},
+    {y:.91,slope:-.42,amp:.19,width:.72,phase:3.7,velocity:.014,accent:.40},
+  ];
+  const bell=(x:number,c:number,w:number)=>Math.exp(-(((x-c)/w)**2));
+  function glow(ctx:CanvasRenderingContext2D,w:number,h:number,x:number,y:number,r:number,c:RGB,a:number){
+    const g=ctx.createRadialGradient(x*w,y*h,0,x*w,y*h,Math.max(w,h)*r);
+    g.addColorStop(0,rgba(c,a));g.addColorStop(.48,rgba(c,a*.30));g.addColorStop(1,rgba(c,0));
+    ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+  }
+  return {
+    scale:low=>low ? .55 : .9,
+    fps:low=>low?8:20,
+    draw(ctx,w,h,t,p,o){
+      fillBase(ctx,w,h,p);
+      const strength=.30+.70*o.intensity;
+      const graphite=p.dark?mix(p.base,black,.62):mix(p.base,silver,.13);
+      const cool=mix(p.accent,p.line,.24);
+      const neutral=p.dark?mix(graphite,silver,.16):mix(p.surface,silver,.30);
+      const background=ctx.createLinearGradient(0,h,w,0);
+      background.addColorStop(0,rgba(graphite,1));
+      background.addColorStop(.55,rgba(mix(graphite,p.base,.6),1));
+      background.addColorStop(1,rgba(mix(graphite,cool,p.dark ? .10 : .045),1));
+      ctx.fillStyle=background;ctx.fillRect(0,0,w,h);
+      glow(ctx,w,h,.13,.15,.57,cool,(p.dark ? .16 : .11)*strength);
+      glow(ctx,w,h,.94,.82,.65,mix(cool,silver,.42),(p.dark ? .12 : .09)*strength);
+      const count=o.low?18:32, steps=o.low?32:64;
+      for(let i=0;i<folds.length;i++){
+        const f=folds[i]!,phase=f.phase+t*f.velocity;
+        const chroma=mix(cool,p.series[1]??cool,i*.13);
+        const base=p.dark?mix(graphite,neutral,.42+i*.08):mix(p.base,neutral,.60);
+        const shade=p.dark?mix(base,black,.66):mix(base,[114,131,157],.26);
+        const highlight=p.dark?mix(silver,chroma,.40):mix(white,chroma,.08);
+        const mid=mix(base,chroma,(p.dark ? .13 : .065)*strength*f.accent);
+        const samples=Array.from({length:steps+1},(_,j)=>{
+          const u=-.25+1.5*j/steps;
+          const center=f.y+f.slope*(u-.5)+f.amp*Math.sin(u*3.8+phase)+.044*Math.sin(u*8.2-phase*.7);
+          const thickness=f.width*(.67+.29*Math.sin(u*2.5+phase*.40+1.1));
+          return {x:u*w,center,thickness,u};
+        });
+        const ordinate=(q:typeof samples[number],v:number)=>{
+          const bend=.10*Math.sin(v*Math.PI)*Math.sin(q.u*4.1+phase);
+          return h*(q.center+q.thickness*(v-.5+bend));
+        };
+        const strip=(a:number,b:number)=>{
+          ctx.beginPath();
+          const first=samples[0]!;ctx.moveTo(first.x,ordinate(first,a));
+          for(let j=1;j<samples.length;j++){const q=samples[j]!;ctx.lineTo(q.x,ordinate(q,a));}
+          for(let j=samples.length-1;j>=0;j--){const q=samples[j]!;ctx.lineTo(q.x,ordinate(q,b));}
+          ctx.lineTo(first.x,ordinate(first,a));ctx.fill();
+        };
+        ctx.fillStyle=rgba(shade,1);strip(0,1);
+        for(let k=0;k<count;k++){
+          const v=(k+.5)/count;
+          const spec=bell(v,.27,.105),edge=bell(v,.055,.036),broad=bell(v,.45,.29);
+          const darkBand=bell(v,.76,.17);
+          let c=mix(mid,shade,.18+.66*darkBand);
+          c=mix(c,highlight,Math.min(.79,(.16*broad+.55*spec+.27*edge)*strength));
+          const focus=.52+.20*Math.sin(phase*.67);
+          const reflected=ctx.createLinearGradient(0,0,w,h*.12);
+          reflected.addColorStop(0,rgba(mix(c,shade,.36),1));
+          reflected.addColorStop(Math.max(.12,focus-.23),rgba(c,1));
+          reflected.addColorStop(focus,rgba(mix(c,highlight,(.05+.23*spec)*strength),1));
+          reflected.addColorStop(Math.min(.96,focus+.25),rgba(c,1));
+          reflected.addColorStop(1,rgba(mix(c,shade,.42),1));
+          ctx.fillStyle=reflected;
+          strip(Math.max(0,(k-.17)/count),Math.min(1,(k+1.17)/count));
+        }
+      }
+      glow(ctx,w,h,.80,.08,.50,cool,(p.dark ? .10 : .06)*strength);
+      const vignette=ctx.createRadialGradient(w*.52,h*.46,Math.min(w,h)*.14,w*.52,h*.46,Math.max(w,h)*.74);
+      vignette.addColorStop(0,rgba(graphite,0));vignette.addColorStop(.58,rgba(graphite,0));
+      vignette.addColorStop(1,rgba(p.dark?black:p.base,p.dark ? .58 : .35));
+      ctx.fillStyle=vignette;ctx.fillRect(0,0,w,h);
+    },
+  };
 }
+
 export function ambientParticles():Renderer{
   return {scale:low=>low ? 0.35 : 0.6,fps:low=>low?8:16,draw(ctx,w,h,t,p,o){
     fillBase(ctx,w,h,p);

@@ -150,6 +150,14 @@ describe('procedural backgrounds', () => {
     }
   });
 
+  it('Obsidian Flow renders continuous filled surfaces, not stroked wave lines',()=>{
+    for(const palette of [DARK,LIGHT]){
+      const {ctx,calls}=fakeContext();
+      RENDERERS['obsidian-flow']().draw(ctx,960,540,41,palette,{intensity:.8,low:false});
+      expect(calls.fill).toBeGreaterThan(80);
+      expect(calls.stroke).toBe(0);
+    }
+  });
   it('low-performance mode never draws at a higher rate or resolution', () => {
     for (const make of Object.values(RENDERERS)) {
       const r = make();

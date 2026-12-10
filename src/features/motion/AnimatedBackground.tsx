@@ -63,7 +63,7 @@ function CanvasLayer({ name, running, speed, intensity, low, preview }: { name: 
     // A seed so a still frame is never the trivial starting position.
     let t = 41;
     let last: number | null = null;
-    let quality = renderer.scale(live.current.low);
+    let quality = preview ? 1 : renderer.scale(live.current.low);
     let cost = 0;
     let frames = 0;
 
@@ -103,7 +103,7 @@ function CanvasLayer({ name, running, speed, intensity, low, preview }: { name: 
       paint();
     });
     let unsubscribe = () => {};
-    if (running) {
+    if (running && !preview) {
       const fps = Math.max(6, renderer.fps(live.current.low) * (preview ? 0.6 : 1));
       unsubscribe = subscribe(fps, (seconds) => {
         if (last !== null) t += Math.min(0.25, seconds - last) * live.current.speed;
@@ -120,11 +120,11 @@ function CanvasLayer({ name, running, speed, intensity, low, preview }: { name: 
 
   // Still frames follow intensity and low-power changes at once.
   useEffect(() => {
-    if (running) return;
+    if (running && !preview) return;
     const el = canvas.current;
     const ctx = el?.getContext('2d', { alpha: false });
     if (el && ctx && el.width > 0) renderer.draw(ctx, el.width, el.height, 41, readPalette(), { intensity, low });
-  }, [intensity, low, running, renderer]);
+  }, [intensity, low, running, renderer, preview]);
 
   return <canvas ref={canvas} className="wms-motion-canvas" />;
 }
