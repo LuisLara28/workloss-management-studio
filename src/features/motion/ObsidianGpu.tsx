@@ -3,7 +3,7 @@ import {subscribe} from './clock';
 import {onThemeChange,readPalette} from './palette';
 import {OBSIDIAN_VERTEX,OBSIDIAN_FRAGMENT} from './obsidian-shader';
 
-interface Props { running:boolean; speed:number; intensity:number; preview:boolean; onUnavailable:()=>void }
+interface Props { running:boolean; speed:number; intensity:number; preview:boolean; onUnavailable:(reason:string)=>void; onReady:()=>void }
 function compile(gl:WebGLRenderingContext,type:number,source:string):WebGLShader{
   const shader=gl.createShader(type);
   if(!shader)throw new Error('Unable to allocate shader');
@@ -13,20 +13,29 @@ function compile(gl:WebGLRenderingContext,type:number,source:string):WebGLShader
   }
   return shader;
 }
-export function ObsidianGpu({running,speed,intensity,preview,onUnavailable}:Props){
+export function ObsidianGpu({running,speed,intensity,preview,onUnavailable,onReady}:Props){
   const canvas=useRef<HTMLCanvasElement>(null);
-  const live=useRef({speed,intensity,onUnavailable});live.current={speed,intensity,onUnavailable};
+  const live=useRef({speed,intensity,onUnavailable,onReady});live.current={speed,intensity,onUnavailable,onReady};
   const repaint=useRef<()=>void>(()=>{});
   const time=useRef(41);
   useEffect(()=>{
     const el=canvas.current;
     if(!el)return;
-    const gl=el.getContext('webgl',{alpha:false,antialias:false,depth:false,stencil:false,preserveDrawingBuffer:true,powerPreference:'low-power',failIfMajorPerformanceCaveat:true});
-    if(!gl){live.current.onUnavailable();return;}
+    let creationError='';
+    const onCreationError=(e:Event)=>{creationError=(e as WebGLContextEvent).statusMessage||'Context creation failed';};
+    el.addEventListener('webglcontextcreationerror',onCreationError);
+    let candidate:WebGLRenderingContext|null=null;
+    try {
+      // Allow the driver to choose its default GPU. Do not force a low-power adapter on dual-GPU systems.
+      candidate=el.getContext('webgl',{alpha:false,antialias:false,depth:false,stencil:false,preserveDrawingBuffer:true,failIfMajorPerformanceCaveat:true});
+    }catch(e){creationError=String(e);}
+    finally{el.removeEventListener('webglcontextcreationerror',onCreationError);}
+    if(!candidate){live.current.onUnavailable('WebGL context unavailable: '+(creationError||'driver or hardware acceleration unavailable'));return;}
+    const gl=candidate, context=gl;
     let vert:WebGLShader|null=null,frag:WebGLShader|null=null,program:WebGLProgram|null=null,buffer:WebGLBuffer|null=null;
     let off=()=>{},offTheme=()=>{};
     let observer:ResizeObserver|null=null,disposed=false;
-    const lost=(event:Event)=>{event.preventDefault();live.current.onUnavailable();};
+    const lost=(event:Event)=>{event.preventDefault();live.current.onUnavailable('WebGL context lost while drawing');};
     const cleanup=()=>{
       disposed=true;off();offTheme();observer?.disconnect();el.removeEventListener('webglcontextlost',lost);repaint.current=()=>{};
       if(buffer)gl.deleteBuffer(buffer);if(program)gl.deleteProgram(program);if(vert)gl.deleteShader(vert);if(frag)gl.deleteShader(frag);
@@ -41,7 +50,7 @@ export function ObsidianGpu({running,speed,intensity,preview,onUnavailable}:Prop
       const position=gl.getAttribLocation(program,'aPosition');gl.enableVertexAttribArray(position);gl.vertexAttribPointer(position,2,gl.FLOAT,false,0,0);
       const u=(name:string)=>gl.getUniformLocation(program!,name);
       const res=u('uResolution'),tm=u('uTime'),strength=u('uIntensity'),dark=u('uDark'),base=u('uBase'),accent=u('uAccent');
-      let palette=readPalette(),last:number|null=null;
+      let palette=readPalette(),last:number|null=null,firstFrame=true;
       const draw=()=>{
         if(disposed||gl.isContextLost())return;
         const rect=el.parentElement?.getBoundingClientRect();if(!rect||!rect.width||!rect.height)return;
@@ -53,14 +62,15 @@ export function ObsidianGpu({running,speed,intensity,preview,onUnavailable}:Prop
         gl.uniform2f(res,w,h);gl.uniform1f(tm,time.current);gl.uniform1f(strength,live.current.intensity);gl.uniform1f(dark,palette.dark?1:0);
         gl.uniform3f(base,palette.base[0]/255,palette.base[1]/255,palette.base[2]/255);
         gl.uniform3f(accent,palette.accent[0]/255,palette.accent[1]/255,palette.accent[2]/255);
-        gl.drawArrays(gl.TRIANGLES,0,3);
+        context.drawArrays(context.TRIANGLES,0,3);
+        if(firstFrame){firstFrame=false;const error=context.getError();if(error!==context.NO_ERROR){live.current.onUnavailable('WebGL draw error '+error);return;}live.current.onReady();}
       };
       repaint.current=draw;el.addEventListener('webglcontextlost',lost);
       draw();observer=new ResizeObserver(draw);if(el.parentElement)observer.observe(el.parentElement);
       offTheme=onThemeChange(()=>{palette=readPalette();draw();});
       if(running&&!preview)off=subscribe(15,seconds=>{if(last!==null)time.current+=Math.min(.2,seconds-last)*live.current.speed;last=seconds;draw();});
       return cleanup;
-    }catch(e){console.warn('Obsidian GPU unavailable; using Canvas 2D',e);cleanup();live.current.onUnavailable();}
+    }catch(e){console.warn('Obsidian GPU unavailable; using Canvas 2D',e);cleanup();live.current.onUnavailable(e instanceof Error?e.message:String(e));}
   },[running,preview]);
   useEffect(()=>{repaint.current();},[intensity]);
   return <canvas ref={canvas} className="wms-motion-canvas" data-renderer="webgl"/>;

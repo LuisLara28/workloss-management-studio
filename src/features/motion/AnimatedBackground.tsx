@@ -18,6 +18,7 @@ export interface AnimatedBackgroundProps {
   preview?: boolean;
   className?: string;
   onMediaStatus?: (message:string)=>void;
+  onRendererStatus?: (message:string)=>void;
 }
 
 /**
@@ -25,7 +26,7 @@ export interface AnimatedBackgroundProps {
  * or a video) driven by the shared clock, which stops when the window is hidden or out of focus. With animations off
  * or reduced motion requested it shows a still frame of the same background.
  */
-export const AnimatedBackground = memo(function AnimatedBackground({ prefs, motionAllowed, lowPower, styleOverride, preview, className, onMediaStatus }: AnimatedBackgroundProps) {
+export const AnimatedBackground = memo(function AnimatedBackground({ prefs, motionAllowed, lowPower, styleOverride, preview, className, onMediaStatus, onRendererStatus }: AnimatedBackgroundProps) {
   const style = styleOverride ?? prefs.background;
   const running = motionAllowed && prefs.animate;
   if (style === 'static') return null;
@@ -39,7 +40,7 @@ export const AnimatedBackground = memo(function AnimatedBackground({ prefs, moti
     <div className={cn('wms-motion-layer', className)} aria-hidden data-motion-bg={style} style={style==='custom'?{['--custom-veil' as string]:prefs.mediaVeil}:undefined}>
       <div className="wms-motion-paint" style={layerStyle}>
         {style==='obsidian-flow' ? (
-          <ObsidianLayer running={running} speed={prefs.speed} intensity={prefs.intensity} low={lowPower} preview={Boolean(preview)}/>
+          <ObsidianLayer key={lowPower?'low':'gpu'} running={running} speed={prefs.speed} intensity={prefs.intensity} low={lowPower} preview={Boolean(preview)} onStatus={onRendererStatus}/>
         ) : isCanvasBackground(style) ? (
           <CanvasLayer key={style} name={style} running={running} speed={prefs.speed} intensity={prefs.intensity} low={lowPower} preview={Boolean(preview)} />
         ) : style === 'liquid-glass' ? (
@@ -52,10 +53,13 @@ export const AnimatedBackground = memo(function AnimatedBackground({ prefs, moti
   );
 });
 
-function ObsidianLayer({running,speed,intensity,low,preview}:{running:boolean;speed:number;intensity:number;low:boolean;preview:boolean}){
-  const [unavailable,setUnavailable]=useState(false);
-  if(low||unavailable)return <CanvasLayer name="obsidian-flow" running={running} speed={speed} intensity={intensity} low={true} preview={preview}/>;
-  return <ObsidianGpu running={running} speed={speed} intensity={intensity} preview={preview} onUnavailable={()=>setUnavailable(true)}/>;
+function ObsidianLayer({running,speed,intensity,low,preview,onStatus}:{running:boolean;speed:number;intensity:number;low:boolean;preview:boolean;onStatus?:(message:string)=>void}){
+  const [failure,setFailure]=useState<string|null>(null);
+  const [ready,setReady]=useState(false);
+  const message=low?'Canvas 2D — low-performance mode':failure?'Canvas 2D — '+failure:ready?'WebGL — shader rendered successfully':'WebGL — initializing';
+  useEffect(()=>{onStatus?.(message);},[message,onStatus]);
+  if(low||failure)return <CanvasLayer name="obsidian-flow" running={running} speed={speed} intensity={intensity} low={true} preview={preview}/>;
+  return <ObsidianGpu running={running} speed={speed} intensity={intensity} preview={preview} onUnavailable={setFailure} onReady={()=>setReady(true)}/>;
 }
 
 function CanvasLayer({ name, running, speed, intensity, low, preview }: { name: CanvasBackground; running: boolean; speed: number; intensity: number; low: boolean; preview: boolean }) {
@@ -135,7 +139,7 @@ function CanvasLayer({ name, running, speed, intensity, low, preview }: { name: 
     if (el && ctx && el.width > 0) renderer.draw(ctx, el.width, el.height, 41, readPalette(), { intensity, low });
   }, [intensity, low, running, renderer, preview]);
 
-  return <canvas ref={canvas} className="wms-motion-canvas" />;
+  return <canvas ref={canvas} className="wms-motion-canvas" data-renderer="canvas2d" />;
 }
 
 /** Liquid Glass: blurred color bodies and one slow reflection, moved only with GPU transforms (CSS). */

@@ -99,6 +99,8 @@ export function MotionStudio() {
   const [library,setLibrary]=useState<MediaRef[]>([]);
   const [libraryError,setLibraryError]=useState('');
   const [mediaStatus,setMediaStatus]=useState('');
+  const [rendererStatus,setRendererStatus]=useState('');
+  const [rendererAttempt,setRendererAttempt]=useState(0);
   const current=useRef(m);current.current=m;
   const refreshLibrary=async()=>{try{setLibrary(await listMedia());setLibraryError('');}catch(e){setLibraryError(String(e));}};
   useEffect(()=>{let alive=true;void (async()=>{try{for(const ref of referencedMedia(current.current.store))await registerLegacyMedia(ref);const items=await listMedia();if(alive){setLibrary(items);setLibraryError('');}}catch(e){if(alive)setLibraryError(String(e));}})();return()=>{alive=false;};},[m.store.all.customMedia?.id,m.style,m.prefs.customMedia?.id]);
@@ -188,7 +190,7 @@ export function MotionStudio() {
 
       {/* Large preview: the selected background behind sample cards, with the glass and glow settings applied. */}
       <div className="relative h-60 overflow-hidden rounded-xl border border-line bg-canvas" role="img" aria-label={`Preview of the ${BACKGROUND_INFO[p.background].label} background with sample cards`}>
-        <AnimatedBackground prefs={p} motionAllowed={m.motionAllowed} lowPower={m.lowPower} onMediaStatus={setMediaStatus}/>
+        <AnimatedBackground key={rendererAttempt} prefs={p} motionAllowed={m.motionAllowed} lowPower={m.lowPower} onMediaStatus={setMediaStatus} onRendererStatus={setRendererStatus}/>
         <div className="wms-motion-scope relative flex h-full flex-col gap-3 p-4" data-motion-glass={glassOn ? 'on' : 'off'}>
           <div className="flex items-baseline justify-between gap-3">
             <span className="text-sm font-semibold tracking-tight text-ink">Overview</span>
@@ -245,6 +247,14 @@ export function MotionStudio() {
       </div>
       <p className="-mt-1 text-2xs text-ink-3">{BACKGROUND_INFO[p.background].text}.{p.background==='obsidian-flow'&&m.lowPower?' Low-performance mode is active; showing the Canvas fallback. Turn it off to try the GPU renderer.':''}{paused ? ` ${paused}` : ''}</p>
 
+      {p.background==='obsidian-flow'&&<div className="rounded-lg border border-line bg-surface p-3 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="font-medium">Graphics renderer · live preview</span>
+          <Button size="sm" onClick={()=>{setRendererStatus('WebGL — initializing');setRendererAttempt(v=>v+1);}}>Retry renderer</Button>
+        </div>
+        <p role="status" className="mt-2 break-words whitespace-pre-wrap text-ink-2">{rendererStatus||'Initializing renderer…'}</p>
+        <p className="mt-1 text-2xs text-ink-3">If Canvas 2D is shown, this is the reason the 3D scene is not visible. Toggle low-performance mode On then Off to retry the workspace renderer as well.</p>
+      </div>}
       <div className="grid grid-cols-1 gap-x-8 gap-y-4 md:grid-cols-2">
         <Control label="Animate background" hint="Stops while the window is minimized or not in focus.">
           <Switch label="Animate background" checked={p.animate} onChange={(v) => m.update({ animate: v })} />
