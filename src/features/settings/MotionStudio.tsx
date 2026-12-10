@@ -245,9 +245,9 @@ export function MotionStudio() {
           );
         })}
       </div>
-      <p className="-mt-1 text-2xs text-ink-3">{BACKGROUND_INFO[p.background].text}.{p.background==='obsidian-flow'&&m.lowPower?' Low-performance mode is active; showing the Canvas fallback. Turn it off to try the GPU renderer.':''}{paused ? ` ${paused}` : ''}</p>
+      <p className="-mt-1 text-2xs text-ink-3">{BACKGROUND_INFO[p.background].text}.{(p.background==='obsidian-flow'||p.background==='industrial-landscape')&&m.lowPower?' Low-performance mode is active; showing the Canvas fallback. Turn it off to try the GPU renderer.':''}{paused ? ` ${paused}` : ''}</p>
 
-      {p.background==='obsidian-flow'&&<div className="rounded-lg border border-line bg-surface p-3 text-xs">
+      {(p.background==='obsidian-flow'||p.background==='industrial-landscape')&&<div className="rounded-lg border border-line bg-surface p-3 text-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="font-medium">Graphics renderer · live preview</span>
           <Button size="sm" onClick={()=>{setRendererStatus('WebGL — initializing');setRendererAttempt(v=>v+1);}}>Retry renderer</Button>

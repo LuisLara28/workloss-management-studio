@@ -10,7 +10,7 @@ import { getRawSetting, setSetting } from '@/repositories/settings.repo';
  * set can apply to every theme. The defaults keep every theme exactly as it was (Static background, no glass).
  */
 
-export const BACKGROUNDS = ['aurora', 'topography', 'material', 'network', 'liquid-glass', 'obsidian-flow', 'ambient-particles', 'static', 'custom'] as const;
+export const BACKGROUNDS = ['aurora', 'topography', 'material', 'network', 'liquid-glass', 'obsidian-flow', 'ambient-particles', 'industrial-landscape', 'static', 'custom'] as const;
 export type BackgroundStyle = (typeof BACKGROUNDS)[number];
 
 export const BACKGROUND_INFO: Record<BackgroundStyle, { label: string; text: string }> = {
@@ -21,6 +21,7 @@ export const BACKGROUND_INFO: Record<BackgroundStyle, { label: string; text: str
   'liquid-glass': { label: 'Liquid Glass', text: 'Translucent light and soft reflections' },
   'obsidian-flow': {label:'Obsidian Flow',text:'Sculptural obsidian with GPU surface lighting; Canvas fallback in low-power mode or when WebGL is unavailable'},
   'ambient-particles': {label:'Ambient Particles',text:'Soft luminous particles drifting through the theme colors'},
+  'industrial-landscape': {label:'Industrial Landscape',text:'Conceptual isometric factory with moving logistics and illuminated architecture'},
   static: { label: 'Static', text: 'The theme background, no animation' },
   custom: { label: 'Custom media', text: 'Your own MP4, WebM or image, stored on this computer' },
 };

@@ -322,6 +322,25 @@ export function ambientParticles():Renderer{
     }
   }};
 }
-export const RENDERERS = { aurora, topography, material, network, 'obsidian-flow':obsidianFlow, 'ambient-particles':ambientParticles } as const;
+/** Low-power isometric illustration. */
+export function industrialLandscape():Renderer {
+ return {scale:low=>low ? .55 : .85,fps:low=>low?8:16,draw(ctx,w,h,t,p,o){
+  fillBase(ctx,w,h,p);
+  const unit=Math.min(w*.10,h*.18), ox=w*.68, oy=h*.43;
+  const project=(x:number,y:number,z:number):[number,number]=>[ox+(x-z)*unit*.76,oy+(x+z)*unit*.36-y*unit];
+  const poly=(v:[number,number][],color:RGB)=>{ctx.beginPath();ctx.moveTo(v[0]![0],v[0]![1]);for(const q of v.slice(1))ctx.lineTo(q[0],q[1]);ctx.lineTo(v[0]![0],v[0]![1]);ctx.fillStyle=rgba(color,1);ctx.fill();};
+  const cuboid=(x:number,z:number,y:number,dx:number,dz:number,dy:number,c:RGB)=>{const b=project(x+dx,y,z),d=project(x,y,z+dz),e=project(x+dx,y,z+dz),A=project(x,y+dy,z),B=project(x+dx,y+dy,z),D=project(x,y+dy,z+dz),E=project(x+dx,y+dy,z+dz);poly([b,e,E,B],mix(c,[0,0,0],.28));poly([d,e,E,D],mix(c,[0,0,0],.13));poly([A,B,E,D],mix(c,[255,255,255],.16));};
+  const steel=mix(p.surface,p.ink,p.dark ? .16 : .10),amber=mix(p.accent,[235,174,100],.3+.2*o.intensity);
+  cuboid(-3,-2,-.45,6,4.6,.45,mix(p.surface,p.base,.4));
+  cuboid(-2.6,-1.6,0,2.2,1.6,1.35,steel);cuboid(-2.7,-1.7,1.35,2.4,1.8,.10,mix(steel,p.ink,.18));
+  cuboid(.2,-1.6,0,2.1,1.45,.95,steel);cuboid(.1,-1.7,.95,2.3,1.65,.10,mix(steel,p.ink,.18));
+  for(let i=0;i<3;i++)cuboid(-2.4+i*.73,-1.35,1.45,.35,1.05,.06,mix(steel,p.line,.36));
+  cuboid(-2.3,.55,0,1.75,1.10,.62,steel);cuboid(1.35,.48,0,.75,.75,1.35,mix(steel,p.ink,.22));
+  cuboid(-.10,-1.85,0,.17,.17,2.1,steel);
+  cuboid(2.15*Math.sin(t*.14)-.25,2.1,0,.5,.26,.23,amber);
+  cuboid(-2.8,2.48,0,5.6,.035,.035,amber);
+ }};
+}
+export const RENDERERS = { aurora, topography, material, network, 'obsidian-flow':obsidianFlow, 'ambient-particles':ambientParticles, 'industrial-landscape':industrialLandscape } as const;
 export type CanvasBackground = keyof typeof RENDERERS;
 export const isCanvasBackground = (b: string): b is CanvasBackground => b in RENDERERS;

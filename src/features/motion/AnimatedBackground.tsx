@@ -39,8 +39,8 @@ export const AnimatedBackground = memo(function AnimatedBackground({ prefs, moti
   return (
     <div className={cn('wms-motion-layer', className)} aria-hidden data-motion-bg={style} style={style==='custom'?{['--custom-veil' as string]:prefs.mediaVeil}:undefined}>
       <div className="wms-motion-paint" style={layerStyle}>
-        {style==='obsidian-flow' ? (
-          <ObsidianLayer key={lowPower?'low':'gpu'} running={running} speed={prefs.speed} intensity={prefs.intensity} low={lowPower} preview={Boolean(preview)} onStatus={onRendererStatus}/>
+        {style==='obsidian-flow'||style==='industrial-landscape' ? (
+          <ObsidianLayer key={style+(lowPower?'low':'gpu')} scene={style} running={running} speed={prefs.speed} intensity={prefs.intensity} low={lowPower} preview={Boolean(preview)} onStatus={onRendererStatus}/>
         ) : isCanvasBackground(style) ? (
           <CanvasLayer key={style} name={style} running={running} speed={prefs.speed} intensity={prefs.intensity} low={lowPower} preview={Boolean(preview)} />
         ) : style === 'liquid-glass' ? (
@@ -53,7 +53,7 @@ export const AnimatedBackground = memo(function AnimatedBackground({ prefs, moti
   );
 });
 
-function ObsidianLayer({running,speed,intensity,low,preview,onStatus}:{running:boolean;speed:number;intensity:number;low:boolean;preview:boolean;onStatus?:(message:string)=>void}){
+function ObsidianLayer({scene,running,speed,intensity,low,preview,onStatus}:{scene:'obsidian-flow'|'industrial-landscape';running:boolean;speed:number;intensity:number;low:boolean;preview:boolean;onStatus?:(message:string)=>void}){
   const [failure,setFailure]=useState<string|null>(null);
   const [ready,setReady]=useState(false);
   const [paused,setPaused]=useState(false);
@@ -61,8 +61,8 @@ function ObsidianLayer({running,speed,intensity,low,preview,onStatus}:{running:b
   const playback=preview?'Still thumbnail':!running?'Animation disabled':paused?'Paused: window not in focus':'Animation active';
   const message=low?'Canvas 2D — low-performance mode':failure?'Canvas 2D — '+failure:ready?'WebGL — shader rendered successfully · '+playback:'WebGL — initializing';
   useEffect(()=>{onStatus?.(message);},[message,onStatus]);
-  if(low||failure)return <CanvasLayer name="obsidian-flow" running={running} speed={speed} intensity={intensity} low={true} preview={preview}/>;
-  return <ObsidianGpu running={running} speed={speed} intensity={intensity} preview={preview} onUnavailable={setFailure} onReady={()=>setReady(true)}/>;
+  if(low||failure)return <CanvasLayer name={scene} running={running} speed={speed} intensity={intensity} low={true} preview={preview}/>;
+  return <ObsidianGpu scene={scene} running={running} speed={speed} intensity={intensity} preview={preview} onUnavailable={setFailure} onReady={()=>setReady(true)}/>;
 }
 
 function CanvasLayer({ name, running, speed, intensity, low, preview }: { name: CanvasBackground; running: boolean; speed: number; intensity: number; low: boolean; preview: boolean }) {

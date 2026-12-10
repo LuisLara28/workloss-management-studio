@@ -2,8 +2,9 @@ import {useEffect,useRef} from 'react';
 import {subscribe,onPauseChange} from './clock';
 import {onThemeChange,readPalette} from './palette';
 import {OBSIDIAN_VERTEX,OBSIDIAN_FRAGMENT} from './obsidian-shader';
+import {INDUSTRIAL_FRAGMENT} from './industrial-scene';
 
-interface Props { running:boolean; speed:number; intensity:number; preview:boolean; onUnavailable:(reason:string)=>void; onReady:()=>void }
+interface Props { scene:'obsidian-flow'|'industrial-landscape'; running:boolean; speed:number; intensity:number; preview:boolean; onUnavailable:(reason:string)=>void; onReady:()=>void }
 function compile(gl:WebGLRenderingContext,type:number,source:string):WebGLShader{
   const shader=gl.createShader(type);
   if(!shader)throw new Error('Unable to allocate shader');
@@ -13,7 +14,7 @@ function compile(gl:WebGLRenderingContext,type:number,source:string):WebGLShader
   }
   return shader;
 }
-export function ObsidianGpu({running,speed,intensity,preview,onUnavailable,onReady}:Props){
+export function ObsidianGpu({scene,running,speed,intensity,preview,onUnavailable,onReady}:Props){
   const canvas=useRef<HTMLCanvasElement>(null);
   const live=useRef({speed,intensity,onUnavailable,onReady});live.current={speed,intensity,onUnavailable,onReady};
   const repaint=useRef<()=>void>(()=>{});
@@ -41,7 +42,7 @@ export function ObsidianGpu({running,speed,intensity,preview,onUnavailable,onRea
       if(buffer)gl.deleteBuffer(buffer);if(program)gl.deleteProgram(program);if(vert)gl.deleteShader(vert);if(frag)gl.deleteShader(frag);
     };
     try{
-      vert=compile(gl,gl.VERTEX_SHADER,OBSIDIAN_VERTEX);frag=compile(gl,gl.FRAGMENT_SHADER,OBSIDIAN_FRAGMENT);
+      vert=compile(gl,gl.VERTEX_SHADER,OBSIDIAN_VERTEX);frag=compile(gl,gl.FRAGMENT_SHADER,scene==='industrial-landscape'?INDUSTRIAL_FRAGMENT:OBSIDIAN_FRAGMENT);
       program=gl.createProgram();buffer=gl.createBuffer();
       if(!program||!buffer)throw new Error('Unable to allocate renderer');
       gl.attachShader(program,vert);gl.attachShader(program,frag);gl.linkProgram(program);
@@ -74,7 +75,7 @@ export function ObsidianGpu({running,speed,intensity,preview,onUnavailable,onRea
       }
       return cleanup;
     }catch(e){console.warn('Obsidian GPU unavailable; using Canvas 2D',e);cleanup();live.current.onUnavailable(e instanceof Error?e.message:String(e));}
-  },[running,preview]);
+  },[scene,running,preview]);
   useEffect(()=>{repaint.current();},[intensity]);
   return <canvas ref={canvas} className="wms-motion-canvas" data-renderer="webgl"/>;
 }

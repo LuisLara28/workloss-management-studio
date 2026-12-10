@@ -31,6 +31,7 @@ export function paintStrength(style: BackgroundStyle, dark: boolean, intensity: 
       return ((dark ? 0.1 : 0.12) + 0.16 * intensity) * 1.7 * 0.5;
     case 'material':
       return Math.min(0.9, (dark ? 0.34 : 0.26) * (0.4 + 0.6 * intensity) * 2 * 0.5);
+    case 'industrial-landscape':
     case 'obsidian-flow':
       return null; // GPU specular lighting is not modeled by this estimator.
     case 'ambient-particles':
