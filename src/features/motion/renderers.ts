@@ -228,7 +228,7 @@ export function network(): Renderer {
 
 /** Slow folded ribbons; no assets or network. */
 export function obsidianFlow():Renderer{
-  return {scale:low=>low?.35:.6,fps:low=>low?8:16,draw(ctx,w,h,t,p,o){
+  return {scale:low=>low ? 0.35 : 0.6,fps:low=>low?8:16,draw(ctx,w,h,t,p,o){
     fillBase(ctx,w,h,p);
     const bands=o.low?5:8;
     for(let i=0;i<bands;i++){
@@ -243,7 +243,7 @@ export function obsidianFlow():Renderer{
   }};
 }
 export function ambientParticles():Renderer{
-  return {scale:low=>low?.35:.6,fps:low=>low?8:16,draw(ctx,w,h,t,p,o){
+  return {scale:low=>low ? 0.35 : 0.6,fps:low=>low?8:16,draw(ctx,w,h,t,p,o){
     fillBase(ctx,w,h,p);
     const count=o.low?22:48;
     for(let i=0;i<count;i++){

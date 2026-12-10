@@ -213,7 +213,7 @@ export function MotionStudio() {
         </div>
       </div>
 
-      <div role="radiogroup" aria-label="Background style" className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+      <div role="radiogroup" aria-label="Background style" className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-5">
         {BACKGROUNDS.map((b) => {
           const selected = p.background === b;
           const empty = b === 'custom' && !p.customMedia;
@@ -314,7 +314,7 @@ export function MotionStudio() {
                 <ContrastRow label="Text on cards" ratio={estimate.card} />
                 <ContrastRow label="Secondary text on cards" ratio={estimate.cardMuted} />
               </ul>
-              <p className="mt-1 text-[10px] text-ink-3">Estimated for the strongest color this background can put behind text.</p>
+              <p className="mt-1 text-[10px] text-ink-3">Estimated for Motion Studio surfaces only; explicit Material Studio overrides can change contrast. Check the actual preview.</p>
               {needsFix(estimate) ? (
                 <Button size="sm" className="mt-2" onClick={() => m.update(improveContrast(palette, p))}>
                   <Wand2 size={12} /> Improve contrast

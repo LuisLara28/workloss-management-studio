@@ -130,6 +130,7 @@ describe('procedural backgrounds', () => {
       stroke: () => void calls.stroke++,
       fill: () => void calls.fill++,
       createRadialGradient: () => ({ addColorStop: () => {} }),
+      createLinearGradient: () => ({ addColorStop: () => {} }),
     };
     return { ctx: ctx as unknown as CanvasRenderingContext2D, calls };
   }
