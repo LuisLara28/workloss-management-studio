@@ -13,8 +13,7 @@
 import type { DbAdapter } from '@/database/adapter';
 import { listActions, type ActionRow } from '@/repositories/actions.repo';
 import { defectComboDays, excludedDefectCosts, focusOrders, investigationFor, programDays, type ComboDay, type ExcludedDefectCost, type LinkedInvestigation } from '@/repositories/executive.repo';
-import { bakeParents, dailySums, periodSums, sumsByClass, sumsByMachine, sumsByProgram } from '@/repositories/workloss.repo';
-import { programClassMap } from '@/repositories/analytics.repo';
+import { bakeParents, dailySums, periodSums, sumsByClass, sumsByMachine, sumsByProgramClass, programClassKey } from '@/repositories/workloss.repo';
 import { addSums, EMPTY_SUMS, measures, type WorklossSums } from '@/services/calc/engine';
 import type { WorklossFilter } from '@/types/filters';
 import { daysBetweenInclusive, monthStartISO, shiftISO, weekStartISO } from '@/utils/dates';
@@ -86,6 +85,7 @@ export interface FocusCard {
   rank: number;
   programId: number;
   program: string;
+  classId: number | null;
   classes: string[];
   defectId: number;
   defect: string;
@@ -110,6 +110,8 @@ export interface FocusCard {
 export interface IsolatedEvent {
   programId: number;
   program: string;
+  classId: number | null;
+  classCode: string;
   defectId: number;
   defect: string;
   dates: string[];
@@ -251,6 +253,8 @@ async function compare(db: DbAdapter, f: WorklossFilter, cfg: CalcConfig, label:
 interface Combo {
   programId: number;
   program: string;
+  classId: number | null;
+  classCode: string;
   defectId: number;
   defect: string;
   cost: number;
@@ -260,8 +264,8 @@ interface Combo {
 function combos(rows: ComboDay[]): Combo[] {
   const m = new Map<string, Combo>();
   for (const r of rows) {
-    const k = `${r.programId}|${r.defectId}`;
-    const c = m.get(k) ?? { programId: r.programId, program: r.program, defectId: r.defectId, defect: r.defect, cost: 0, dates: new Set<string>() };
+    const k = `${programClassKey(r.programId,r.classId)}|${r.defectId}`;
+    const c = m.get(k) ?? { programId: r.programId, program: r.program, classId:r.classId, classCode:r.classCode, defectId: r.defectId, defect: r.defect, cost: 0, dates: new Set<string>() };
     c.cost += r.cost;
     if (r.cost > 0) c.dates.add(r.date);
     m.set(k, c);
@@ -350,9 +354,9 @@ export async function loadExecutive(db: DbAdapter, selection: WorklossFilter, cf
   const top3Total = top3.reduce((s, d) => s + d.cost, 0);
 
   // Focus cards: up to 3 programs per top defect (cost >= programMinCost, or >= programMinShareCost with programMinShare).
-  const [scopePrograms, classMap] = machine ? await Promise.all([sumsByProgram(db, scope, cfg), programClassMap(db, scope, cfg)]) : [[], new Map<number, string[]>()];
-  const fgcOf = new Map(scopePrograms.map((p) => [p.programId, p.sums.finishedGoodsCost]));
-  const netOf = new Map(scopePrograms.map(p=>[p.programId,p.sums.netWorkloss]));
+  const scopePrograms=machine?await sumsByProgramClass(db,scope,cfg):[];
+  const fgcOf=new Map(scopePrograms.map(p=>[programClassKey(p.programId,p.classId),p.sums.finishedGoodsCost]));
+  const netOf=new Map(scopePrograms.map(p=>[programClassKey(p.programId,p.classId),p.sums.netWorkloss]));
   const picks: { defect: DefectShare; combo: Combo }[] = [];
   for (const d of top3) {
     const list = recurrent.filter((c) => c.defectId === d.defectId && c.cost > 0).sort((a, b) => b.cost - a.cost);
@@ -363,11 +367,13 @@ export async function loadExecutive(db: DbAdapter, selection: WorklossFilter, cf
   const lookback = shiftISO(cutoff, -120);
   const cards: FocusCard[] = [];
   for (const [i, { defect, combo }] of picks.entries()) {
-    const days = (await programDays(db, { ...scope, from: lookback, to: cutoff }, cfg, combo.programId)).filter((d) => d.sums.finishedGoodsCost > 0).slice(-rules.focusDays);
+    const groupScope={...scope,classIdExact:combo.classId};
+    const groupKey=programClassKey(combo.programId,combo.classId);
+    const days = (await programDays(db, { ...groupScope, from: lookback, to: cutoff }, cfg, combo.programId)).filter((d) => d.sums.finishedGoodsCost > 0).slice(-rules.focusDays);
     const dates = days.map((d) => d.date);
     const dayCost = new Map<string, number>();
     if (dates.length) {
-      for (const r of await defectComboDays(db, { ...scope, from: dates[0]!, to: cutoff, programIds: [combo.programId] }, cfg)) {
+      for (const r of await defectComboDays(db, { ...groupScope, from: dates[0]!, to: cutoff, programIds: [combo.programId] }, cfg)) {
         if (r.defectId === combo.defectId) dayCost.set(r.date, (dayCost.get(r.date) ?? 0) + r.cost);
       }
     }
@@ -376,24 +382,25 @@ export async function loadExecutive(db: DbAdapter, selection: WorklossFilter, cf
       const cost = dayCost.get(d.date) ?? 0;
       return { date: d.date, orders: d.orders, defectCost: cost, fgc: m.finishedGoodsCost, defectRate: m.finishedGoodsCost > 0 ? cost / m.finishedGoodsCost : null, net: m.netWorkloss, rate: m.rate };
     });
-    const orders = (await focusOrders(db, scope, cfg, combo.programId, dates, combo.defectId)).map((o) => {
+    const orders = (await focusOrders(db, groupScope, cfg, combo.programId, dates, combo.defectId)).map((o) => {
       const m = measures(o.sums, cfg);
       return { orderId: o.orderId, date: o.date, order: o.orderNumber, shift: o.shift, leader: o.leader, net: m.netWorkloss, rate: m.rate, defectCost: o.defectCost };
     });
     const inv = await investigationFor(db, combo.programId, combo.defectId, machine?.id ?? null);
     const acts = inv ? await listActions(db, { investigationId: inv.id }, cutoff) : [];
-    const fgc = fgcOf.get(combo.programId) ?? 0;
+    const fgc = fgcOf.get(groupKey) ?? 0;
     cards.push({
       rank: i + 1,
       programId: combo.programId,
       program: combo.program,
-      classes: classMap.get(combo.programId) ?? [],
+      classId:combo.classId,
+      classes:[combo.classCode],
       defectId: combo.defectId,
       defect: combo.defect,
       cost: combo.cost,
       defectTotal: defect.cost,
       programShare: share(combo.cost, defect.cost),
-      programNet: netOf.get(combo.programId) ?? 0,
+      programNet: netOf.get(groupKey) ?? 0,
       programFgc: fgc,
       defectRate: fgc > 0 ? combo.cost / fgc : null,
       days: focusDays,
@@ -408,7 +415,7 @@ export async function loadExecutive(db: DbAdapter, selection: WorklossFilter, cf
   // Appendix A: isolated events (fewer production days than recurrent, cost >= isolatedMinCost).
   const isolated: IsolatedEvent[] = [];
   for (const c of all.filter((x) => x.dates.size > 0 && x.dates.size < rules.recurrentMinDays && x.cost >= rules.isolatedMinCost).sort((a, b) => b.cost - a.cost)) {
-    isolated.push({ programId: c.programId, program: c.program, defectId: c.defectId, defect: c.defect, dates: [...c.dates].sort(), cost: c.cost, investigation: await investigationFor(db, c.programId, c.defectId, machine?.id ?? null) });
+    isolated.push({ programId: c.programId, program: c.program, classId:c.classId, classCode:c.classCode, defectId: c.defectId, defect: c.defect, dates: [...c.dates].sort(), cost: c.cost, investigation: await investigationFor(db, c.programId, c.defectId, machine?.id ?? null) });
   }
   // Appendix B: defects outside the ranked categories.
   const nonProcess = machine ? await excludedDefectCosts(db, scope, cfg) : [];
@@ -418,14 +425,15 @@ export async function loadExecutive(db: DbAdapter, selection: WorklossFilter, cf
   const closedMonths = monthly.filter((p) => !p.partial).slice(-rules.appendixMonths);
   for (const p of closedMonths) {
     const mfm = { ...mf, from: p.start, to: monthEnd(p.start) };
-    const [programs, rows, cls] = await Promise.all([sumsByProgram(db, mfm, cfg), defectComboDays(db, mfm, cfg), programClassMap(db, mfm, cfg)]);
+    const [programs, rows] = await Promise.all([sumsByProgramClass(db, mfm, cfg), defectComboDays(db, mfm, cfg)]);
     const defectTotals = new Map<string, number>();
-    const progDefects = new Map<number, Map<string, number>>();
+    const progDefects = new Map<string, Map<string, number>>();
     for (const r of rows) {
       defectTotals.set(r.defect, (defectTotals.get(r.defect) ?? 0) + r.cost);
-      const pd = progDefects.get(r.programId) ?? new Map<string, number>();
+      const key=programClassKey(r.programId,r.classId);
+      const pd = progDefects.get(key) ?? new Map<string, number>();
       pd.set(r.defect, (pd.get(r.defect) ?? 0) + r.cost);
-      progDefects.set(r.programId, pd);
+      progDefects.set(key, pd);
     }
     const top = (m: Map<string, number>, n: number) => [...m.entries()].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, n).map(([code, cost]) => ({ code, cost }));
     months.push({
@@ -438,7 +446,7 @@ export async function loadExecutive(db: DbAdapter, selection: WorklossFilter, cf
         .map((x) => ({ x, m: measures(x.sums, cfg) }))
         .sort((a, b) => b.m.netWorkloss - a.m.netWorkloss)
         .slice(0, 5)
-        .map(({ x, m }) => ({ program: x.code, classes: cls.get(x.programId) ?? [], net: m.netWorkloss, rate: m.rate, fgc: m.finishedGoodsCost, defects: top(progDefects.get(x.programId) ?? new Map(), 3) })),
+        .map(({ x, m }) => ({ program: x.code, classes: [x.classCode], net: m.netWorkloss, rate: m.rate, fgc: m.finishedGoodsCost, defects: top(progDefects.get(programClassKey(x.programId,x.classId)) ?? new Map(), 3) })),
     });
   }
 

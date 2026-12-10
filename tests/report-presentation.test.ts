@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { loadDemoData } from '@/repositories/demo.repo';
+import { sumsByProgramClass, periodSums } from '@/repositories/workloss.repo';
 import { listTargets } from '@/repositories/performance-targets.repo';
 import { generateDemoDataset } from '@/services/demo/generator';
 import { buildReport, defaultDailyRollingEnd, type ReportContext } from '@/services/reports/builders';
@@ -39,6 +40,24 @@ function withPrograms(r: Report, n: number, rename?: (i: number) => string): Rep
 function walk(nodes: readonly SceneNode[], fn: (n: SceneNode) => void) { for (const n of nodes) { fn(n); if (n.t === 'group') walk(n.children, fn); } }
 
 describe('report presentation engine', () => {
+  it('keeps financial totals and detail quantities scoped to program/class across workloss report kinds', async () => {
+    for (const kind of ['daily','weekly','monthly','program_trend'] as const) {
+      const report=await buildReport(ctx,{kind,date:ANCHOR,header,priority:{minNet:0,minPositiveShare:0,minDefect:0}});
+      const scope={...ctx.filter,...report.header.period!};
+      const groups=await sumsByProgramClass(ctx.db,scope,cfg);
+      expect(groups.reduce((n,p)=>n+p.sums.netWorkloss,0)).toBeCloseTo((await periodSums(ctx.db,scope,cfg)).netWorkloss,5);
+      const cards=details(report);
+      expect(new Set(cards.map(p=>p.id)).size).toBe(cards.length);
+      for(const card of cards){
+        const p=groups.find(g=>card.id===`program-detail-${g.programId}-${g.classId??'none'}`)!;
+        expect(p).toBeDefined();
+        expect(card.detail.classes).toBe(p.classCode);
+        expect(card.detail.net).toBeCloseTo(p.sums.netWorkloss,6);
+        expect(card.detail.finished).toBeCloseTo(p.sums.finishedGoodsCost,6);
+      }
+    }
+  });
+
   it('defaults the latest daily report to the Cognos extraction cutoff, not the last costed day', () => {
     expect(defaultDailyRollingEnd('2026-12-08','2026-12-08','2026-12-10','2026-12-10')).toBe('2026-12-09');
     expect(defaultDailyRollingEnd('2026-12-07','2026-12-08','2026-12-10','2026-12-10')).toBe('2026-12-07');

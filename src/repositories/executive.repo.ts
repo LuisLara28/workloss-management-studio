@@ -12,6 +12,8 @@ import { defectCategorySql, defectScopeClause, machineExpr, orderJoins, orderWhe
 export interface ComboDay {
   programId: number;
   program: string;
+  classId: number | null;
+  classCode: string;
   defectId: number;
   defect: string;
   date: string;
@@ -23,19 +25,22 @@ export async function defectComboDays(db: DbAdapter, f: WorklossFilter, cfg: Cal
   const w = orderWhere(f, cfg);
   const ex = defectScopeClause(cfg);
   const rows = await db.select<Record<string, unknown>>(
-    `SELECT po.program_id, p.code AS program, d.id AS defect_id, d.code AS defect, po.production_date AS day, SUM(dr.cost) AS cost
+    `SELECT po.program_id, p.code AS program, po.class_id, COALESCE(cl.code, 'Unclassified') AS class_code, d.id AS defect_id, d.code AS defect, po.production_date AS day, SUM(dr.cost) AS cost
      FROM defect_records dr
      JOIN production_orders po ON po.id = dr.production_order_id
      ${orderJoins(cfg)}
      JOIN programs p ON p.id = po.program_id
+     LEFT JOIN workloss_classes cl ON cl.id = po.class_id
      JOIN defects d ON d.id = dr.defect_id
      WHERE ${w.sql} AND ${ex.sql}
-     GROUP BY po.program_id, d.id, po.production_date`,
+     GROUP BY po.program_id, po.class_id, d.id, po.production_date`,
     [...w.params, ...ex.params],
   );
   return rows.map((r) => ({
     programId: Number(r.program_id),
     program: String(r.program),
+    classId: r.class_id == null ? null : Number(r.class_id),
+    classCode: String(r.class_code),
     defectId: Number(r.defect_id),
     defect: String(r.defect),
     date: String(r.day),

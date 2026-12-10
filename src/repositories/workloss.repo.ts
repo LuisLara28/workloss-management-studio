@@ -211,6 +211,29 @@ export async function sumsByProgram(db: DbAdapter, f: WorklossFilter, cfg: CalcC
   }));
 }
 
+export interface ProgramClassSums extends ProgramSums {
+  classId: number | null;
+  classCode: string;
+}
+export const programClassKey = (programId: number, classId: number | null | undefined) => `${programId}|${classId ?? 'none'}`;
+export const programClassLabel = (code: string, classCode: string) => `${code} · ${classCode === 'Unclassified' ? classCode : 'Class ' + classCode}`;
+
+/** Report-only financial aggregation. The overall program and plant queries remain unchanged. */
+export async function sumsByProgramClass(db: DbAdapter, f: WorklossFilter, cfg: CalcConfig): Promise<ProgramClassSums[]> {
+  const w = orderWhere(f, cfg);
+  const rows = await db.select<Record<string, unknown>>(
+    `SELECT p.id AS program_id, p.code, p.name, po.class_id, COALESCE(cl.code, 'Unclassified') AS class_code,
+       COUNT(DISTINCT po.id) AS orders, ${sumColumns(cfg)}
+     FROM ${worklossFrom(cfg)} JOIN programs p ON p.id = po.program_id
+     LEFT JOIN workloss_classes cl ON cl.id = po.class_id
+     WHERE ${w.sql} GROUP BY p.id, po.class_id ORDER BY net_wl DESC, p.id, po.class_id`,
+    w.params,
+  );
+  return rows.map(r => ({programId:Number(r.program_id), code:String(r.code), name:(r.name as string|null) ?? null,
+    classId:r.class_id == null ? null : Number(r.class_id), classCode:String(r.class_code),
+    orders:Number(r.orders), sums:sumsFromRow(r)}));
+}
+
 export interface DefectCost {
   defectId: number;
   code: string;

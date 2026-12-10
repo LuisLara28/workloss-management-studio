@@ -71,6 +71,10 @@ export function orderWhere(f: WorklossFilter, cfg: CalcConfig): SqlPart {
     parts.push(`po.class_id IN (${marks(f.classIds.length)})`);
     params.push(...f.classIds);
   }
+  if (f.classIdExact !== undefined) {
+    if (f.classIdExact === null) parts.push('po.class_id IS NULL');
+    else { parts.push('po.class_id = ?'); params.push(f.classIdExact); }
+  }
   // Shift, supervisor and leader come from the personnel view (one evaluation of it per query, however many are set).
   const person: string[] = [];
   for (const [col, values] of [['shift', f.shifts], ['supervisor', f.supervisors], ['leader', f.leaders]] as const) {

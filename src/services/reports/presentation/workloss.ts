@@ -441,7 +441,7 @@ function programCard(g: Draw, ctx: Ctx, b: Box, d: ProgramDetailModel, rank: num
   const nameFont = id.fonts.display === 'serif' ? 'serif' : 'bold';
   const lines = g.lines(d.program, b.w - pad * 2 - 24, nameFont, 11.5, 2);
   lines.forEach((l, i) => g.text(nameX, b.y + (lines.length > 1 ? 19 : 26) + i * 13, l, nameFont, 11.5, c.ink));
-  g.text(nameX, b.y + 44, [`Class ${d.classes || 'not assigned'}`, d.machines].filter(Boolean).join('  ·  '), 'body', 7.8, c.ink2, { maxWidth: b.w - pad * 2 - 24 });
+  g.text(nameX, b.y + 44, [d.program.includes(' · Class ') || d.program.endsWith(' · Unclassified') ? '' : `Class ${d.classes || 'not assigned'}`, d.machines].filter(Boolean).join('  ·  '), 'body', 7.8, c.ink2, { maxWidth: b.w - pad * 2 - 24 });
 
   const colW = wide ? (b.w - pad * 3) / 2 : b.w - pad * 2;
   const left = b.x + pad, right = wide ? b.x + pad * 2 + colW : left;
@@ -520,7 +520,7 @@ function programRow(g: Draw, ctx: Ctx, b: Box, d: ProgramDetailModel, rank: numb
   const nameFont = id.fonts.display === 'serif' ? 'serif' : 'bold';
   const lines = g.lines(d.program, zone - 28, nameFont, 13, 2);
   lines.forEach((l, i) => g.text(lx + 26, top + 14 + i * 15, l, nameFont, 13, c.ink));
-  g.text(lx + 26, top + 18 + lines.length * 15, [`Class ${d.classes || 'not assigned'}`, d.machines].filter(Boolean).join('  ·  '), 'body', 8, c.ink2, { maxWidth: zone - 28 });
+  g.text(lx + 26, top + 18 + lines.length * 15, [d.program.includes(' · Class ') || d.program.endsWith(' · Unclassified') ? '' : `Class ${d.classes || 'not assigned'}`, d.machines].filter(Boolean).join('  ·  '), 'body', 8, c.ink2, { maxWidth: zone - 28 });
   const metrics: [string, string][] = [
     ['Net Workloss', formatCell(d.net, 'acct')], ['Workloss %', formatCell(d.rate, 'pct')],
     ['Finished Goods Cost', formatCell(d.finished, 'money')], ['Affected quantity', num(Math.max(0, d.affectedQty))],

@@ -6,11 +6,11 @@ import type { DbAdapter } from '@/database/adapter';
 import { orderWhere, orderJoins } from '@/repositories/workloss-sql';
 import { defectCostBy, type DefectGroupRow } from '@/repositories/defects.repo';
 import { listActions } from '@/repositories/actions.repo';
-import { programClassMap, programDailyNet, programMachineMap } from '@/repositories/analytics.repo';
+import { programDailyNet, programMachineMap } from '@/repositories/analytics.repo';
 import { listInvestigations } from '@/repositories/investigations.repo';
 import { listProjects, listSavingsEntries } from '@/repositories/projects.repo';
-import { orderLossesByProgram, periodSums, sumsByClass, sumsByMachine, sumsByProgram, topDefects, type DefectCost } from '@/repositories/workloss.repo';
-import { defectsByGroup } from '@/services/analytics.service';
+import { orderLossesByProgram, periodSums, sumsByClass, sumsByMachine, sumsByProgramClass, programClassKey, programClassLabel, topDefects, type DefectCost } from '@/repositories/workloss.repo';
+
 import { loadExecutive, type ExecutiveData, type ExecutiveOptions, type PeriodPoint } from '@/services/executive.service';
 import { format, parseISO } from 'date-fns';
 import { formatCell } from './format';
@@ -169,30 +169,35 @@ function comboBreakdown(id: string, title: string, items: DayBreakdownItem[]): R
     note: 'Only positive-loss groups are charted; the official totals retain all signed adjustments. Machine groups follow the listed machine scope.' };
 }
 
-type FocusProgram = DayBreakdownItem & { id:number; machines:string[]; share:number|null; positiveShare:number; defect:number; previous:NonNullable<import('./model').ProgramDetailModel['previous']> };
+type FocusProgram = DayBreakdownItem &type FocusProgram = DayBreakdownItem & { id:number; programId:number; classId:number|null; classCode:string; key:string; machines:string[]; share:number|null; positiveShare:number; defect:number; previous:NonNullable<import('./model').ProgramDetailModel['previous']> };
 async function prepareFocus(ctx:ReportContext,f:WorklossFilter,priority?:Partial<ReportPriority>) {
   const prev=previousRange(f.from,f.to);
-  const [programs, classes, machines, defects, previous, total] = await Promise.all([
-    sumsByProgram(ctx.db,f,ctx.cfg),programClassMap(ctx.db,f,ctx.cfg),programMachineMap(ctx.db,f,ctx.cfg),defectCostBy(ctx.db,f,ctx.cfg,'program'),
-    sumsByProgram(ctx.db,{...f,...prev},ctx.cfg),periodSums(ctx.db,f,ctx.cfg),
+  const [programs, defects, previous, total] = await Promise.all([
+    sumsByProgramClass(ctx.db,f,ctx.cfg),defectCostBy(ctx.db,f,ctx.cfg,'program_class'),
+    sumsByProgramClass(ctx.db,{...f,...prev},ctx.cfg),periodSums(ctx.db,f,ctx.cfg),
   ]);
-  const defectsById = new Map<number,DefectGroupRow[]>();
-  for(const d of defects){if(d.groupId===null)continue;const list=defectsById.get(d.groupId)??[];list.push(d);defectsById.set(d.groupId,list);}
-  const prevById = new Map(previous.map(p=>[p.programId,measures(p.sums,ctx.cfg)]));
-  const rows=programs.map(p=>({id:p.programId,code:p.code,net:p.sums.netWorkloss,defect:(defectsById.get(p.programId)??[]).reduce((n,d)=>n+Math.max(0,d.cost),0)}));
+  const defectsByKey = new Map<string,DefectGroupRow[]>();
+  for(const d of defects){if(d.groupId===null)continue;const key=programClassKey(d.groupId,d.classId);const list=defectsByKey.get(key)??[];list.push(d);defectsByKey.set(key,list);}
+  const prevByKey = new Map(previous.map(p=>[programClassKey(p.programId,p.classId),measures(p.sums,ctx.cfg)]));
+  const groups=programs.map((p,id)=>({p,id,key:programClassKey(p.programId,p.classId)}));
+  const rows=groups.map(({p,id,key})=>({id,key,code:programClassLabel(p.code,p.classCode),net:p.sums.netWorkloss,defect:(defectsByKey.get(key)??[]).reduce((n,d)=>n+Math.max(0,d.cost),0)}));
   const plan=planPriority(rows,total.netWorkloss,priority);
-  const items=toItems(ctx,programs.map(p=>({id:p.programId,code:p.code,sums:p.sums})),f.to,'program');
-  const byId=new Map(items.map(p=>[p.id,p]));
-  const selected:FocusProgram[]=plan.selected.map(r=>{const prior=prevById.get(r.id);return {...byId.get(r.id)!,id:r.id,classes:classes.get(r.id)??[],machines:machines.get(r.id)??[],share:r.share,positiveShare:r.positiveShare,defect:r.defect,previous:{...prev,finished:prior?.finishedGoodsCost??null,net:prior?.netWorkloss??null,rate:prior?.rate??null}};});
-  return {plan,selected,defectsById};
+  const selected:FocusProgram[]=await Promise.all(plan.selected.map(async r=>{
+    const {p,key}=groups[r.id]!;
+    const prior=prevByKey.get(key);
+    const item=toItems(ctx,[{id:p.programId,code:r.code,sums:p.sums}],f.to,'program')[0]!;
+    const machines=await programMachineMap(ctx.db,{...f,programIds:[p.programId],classIdExact:p.classId},ctx.cfg);
+    return {...item,id:r.id,programId:p.programId,classId:p.classId,classCode:p.classCode,key,classes:[p.classCode],machines:machines.get(p.programId)??[],share:r.share,positiveShare:r.positiveShare,defect:r.defect,previous:{...prev,finished:prior?.finishedGoodsCost??null,net:prior?.netWorkloss??null,rate:prior?.rate??null}};
+  }));
+  return {plan,selected,defectsByKey,programs};
 }
-type FocusData=Awaited<ReturnType<typeof prepareFocus>>;
+of prepareFocus>>;
 function focusSections(focus:FocusData,chartId:string):ReportSection[] {
   const {plan:p,selected}=focus;
   const rule=`Positive Net Workloss programs: Net WL >= ${usd(p.rules.minNet)} AND >= ${pctText(p.rules.minPositiveShare)} of positive named-program loss, OR positive included defect cost >= ${usd(p.rules.minDefect)}. Highest Net WL first; max 5. ${p.belowCount} below rules; ${p.cappedCount} eligible beyond limit.`;
   return [
     {id:'priority-summary',title:'Investigation focus',kind:'kpis',items:[
-      {label:'Priority programs',value:selected.length,format:'int'},
+      {label:'Priority program/class groups',value:selected.length,format:'int'},
       {label:'Selected Net Workloss',value:p.selectedNet,format:'acct'},
       {label:'Share of period Net WL',value:p.selectedShare,format:'pct'},
       {label:'Positive loss coverage',value:p.positiveCoverage,format:'pct'},
@@ -207,15 +212,12 @@ function focusSections(focus:FocusData,chartId:string):ReportSection[] {
   ];
 }
 async function dailyProgramDetails(ctx: ReportContext, f: WorklossFilter, focus:FocusData): Promise<ReportSection[]> {
-  if(!focus.selected.length)return [];
-  const w = orderWhere({...f,programIds:focus.selected.map(p=>p.id)},ctx.cfg);
-  const quantities=await ctx.db.select<{id:number; good:number; affected:number}>(`SELECT id, SUM(good) AS good, SUM(affected) AS affected FROM (SELECT DISTINCT po.id AS order_id, po.program_id AS id, po.produced_qty AS good, po.rejected_qty AS affected FROM production_orders po ${orderJoins(ctx.cfg)} WHERE ${w.sql}) GROUP BY id`,w.params);
-  const byId = new Map(quantities.map(r=>[Number(r.id),r]));
-  return focus.selected.map(p=>{
-    const q=byId.get(p.id);
-    const detail=groupSmallDefects((focus.defectsById.get(p.id)??[]).map(d=>({code:d.defect,cost:d.cost,quantity:d.quantity})),focus.plan.rules.minIndividualDefect);
-    return {id:`program-detail-${p.id}`,title:`Priority detail: ${p.code}`,kind:'program-detail',detail:{program:p.code,classes:classText(p.classes),machines:classText(p.machines),finished:p.finished,net:p.net,rate:p.rate,unexplained:p.unexplained,unexplainedRate:p.unexplainedRate,goodQty:Number(q?.good??0),affectedQty:Number(q?.affected??0),defects:detail,periodShare:p.share,positiveShare:p.positiveShare,previous:p.previous},note:`Individual positive defects below ${usd(focus.plan.rules.minIndividualDefect)} and those beyond the top 7 are grouped in Other. Good/affected quantities: Cognos Finished Qty and Shawmut Explained Defect Qty, once per PO. Jomar defect quantities are not unique yards. Included defect cost is separate from Net Workloss.`};
-  });
+  return Promise.all(focus.selected.map(async p=>{
+    const w = orderWhere({...f,programIds:[p.programId],classIdExact:p.classId},ctx.cfg);
+    const [q]=await ctx.db.select<{good:number;affected:number}>(`SELECT SUM(good) AS good, SUM(affected) AS affected FROM (SELECT DISTINCT po.id AS order_id, po.produced_qty AS good, po.rejected_qty AS affected FROM production_orders po ${orderJoins(ctx.cfg)} WHERE ${w.sql})`,w.params);
+    const detail=groupSmallDefects((focus.defectsByKey.get(p.key)??[]).map(d=>({code:d.defect,cost:d.cost,quantity:d.quantity})),focus.plan.rules.minIndividualDefect);
+    return {id:`program-detail-${p.programId}-${p.classId??'none'}`,title:`Priority detail: ${p.code}`,kind:'program-detail' as const,detail:{program:p.code,classes:classText(p.classes),machines:classText(p.machines),finished:p.finished,net:p.net,rate:p.rate,unexplained:p.unexplained,unexplainedRate:p.unexplainedRate,goodQty:Number(q?.good??0),affectedQty:Number(q?.affected??0),defects:detail,periodShare:p.share,positiveShare:p.positiveShare,previous:p.previous},note:`Individual positive defects below ${usd(focus.plan.rules.minIndividualDefect)} and those beyond the top 7 are grouped in Other. Good/affected quantities: Cognos Finished Qty and Shawmut Explained Defect Qty, once per PO, same program and class. Jomar defect quantities are not unique yards. Included defect cost is separate from Net Workloss.`};
+  }));
 }
 async function historySections(ctx:ReportContext,f:WorklossFilter):Promise<ReportSection[]> {
   const prev=previousRange(f.from,f.to);
@@ -374,41 +376,36 @@ async function periodReport(ctx: ReportContext, f: WorklossFilter, priority?:Par
 
 async function programTrend(ctx: ReportContext, f: WorklossFilter, priority?:Partial<ReportPriority>): Promise<ReportSection[]> {
   const focus=await prepareFocus(ctx,f,priority);
-  const [programs, losses, classes, defects, perf, visuals] = await Promise.all([
-    sumsByProgram(ctx.db, f, ctx.cfg),
-    orderLossesByProgram(ctx.db, f, ctx.cfg),
-    programClassMap(ctx.db, f, ctx.cfg),
-    defectsByGroup(ctx.db, f, ctx.cfg, 'program', 1),
-    loadPerformance(ctx.db, f, ctx.cfg, ctx.targets, ctx.latestProductionDate),
-    periodVisuals(ctx,f,focus),
+  const programs=focus.programs;
+  const [perf,visuals]=await Promise.all([
+    loadPerformance(ctx.db,f,ctx.cfg,ctx.targets,ctx.latestProductionDate),periodVisuals(ctx,f,focus),
   ]);
-  const topDefect = new Map(defects.map((d) => [d.id, d.top[0]]));
-  const top = programs
-    .map((p) => ({ p, m: measures(p.sums, ctx.cfg) }))
-    .filter(({p})=>focus.selected.some(r=>r.id===p.programId))
-    .sort((a, b) => b.m.netWorkloss - a.m.netWorkloss || a.p.programId-b.p.programId);
-  const daily = await programDailyNet(ctx.db, f, ctx.cfg, top.map((t) => t.p.programId));
+  const selectedKeys=new Set(focus.selected.map(p=>p.key));
+  const top=programs.map(p=>({p,m:measures(p.sums,ctx.cfg)}))
+    .filter(({p})=>selectedKeys.has(programClassKey(p.programId,p.classId)))
+    .sort((a,b)=>b.m.netWorkloss-a.m.netWorkloss||a.p.programId-b.p.programId||(a.p.classId??0)-(b.p.classId??0));
   const weeks = [0, 1, 2, 3].map((i) => ({ from: shiftISO(f.from, i * 7), to: shiftISO(f.from, i * 7 + 6) }));
-  const rows = top.map(({ p, m }) => {
-    const series = daily.get(p.programId) ?? new Map<string, number>();
-    const week = (w: { from: string; to: string }) => [...series.entries()].filter(([d]) => d >= w.from && d <= w.to).reduce((s, [, v]) => s + v, 0);
-    const target = resolveTarget(ctx.targets, f.to, { type: 'program', id: p.programId })?.target.targetRate ?? null;
-    const rec = analyzeRecurrence(losses.get(p.programId) ?? [], ctx.cfg);
-    return {
-      program: p.code, cls: classText(classes.get(p.programId)), w1: week(weeks[0]!), w2: week(weeks[1]!), w3: week(weeks[2]!), w4: week(weeks[3]!),
-      net: m.netWorkloss, rate: m.rate, target, status: evaluationLabel(evaluateRate(m.rate, target)), unexpl: m.unexplainedCost, unexplPct: m.unexplainedRate,
-      defect: (topDefect.get(p.programId)?.cost??0)>=focus.plan.rules.minIndividualDefect?defectText(topDefect.get(p.programId)):'Below detail threshold', pattern: rec.pattern.replace(/_/g, ' '), recurrence: rec.recurrenceRate, orders: p.orders,
-    } as Record<string, Cell>;
-  });
+  const rows=await Promise.all(top.map(async ({p,m})=>{
+    const scoped={...f,programIds:[p.programId],classIdExact:p.classId};
+    const [daily,losses]=await Promise.all([programDailyNet(ctx.db,scoped,ctx.cfg,[p.programId]),orderLossesByProgram(ctx.db,scoped,ctx.cfg)]);
+    const series=daily.get(p.programId)??new Map<string,number>();
+    const week=(w:{from:string;to:string})=>[...series.entries()].filter(([date])=>date>=w.from&&date<=w.to).reduce((sum,[,v])=>sum+v,0);
+    const target=resolveTarget(ctx.targets,f.to,{type:'program',id:p.programId})?.target.targetRate??null;
+    const rec=analyzeRecurrence(losses.get(p.programId)??[],ctx.cfg);
+    const td=[...(focus.defectsByKey.get(programClassKey(p.programId,p.classId))??[])].sort((a,b)=>b.cost-a.cost)[0];
+    return {program:p.code,cls:p.classCode,w1:week(weeks[0]!),w2:week(weeks[1]!),w3:week(weeks[2]!),w4:week(weeks[3]!),
+      net:m.netWorkloss,rate:m.rate,target,status:evaluationLabel(evaluateRate(m.rate,target)),unexpl:m.unexplainedCost,unexplPct:m.unexplainedRate,
+      defect:td&&td.cost>=focus.plan.rules.minIndividualDefect?defectText({code:td.defect,cost:td.cost}):'Below detail threshold',pattern:rec.pattern.replace(/_/g,' '),recurrence:rec.recurrenceRate,orders:p.orders} as Record<string,Cell>;
+  }));
   const positive = programs.reduce((s, p) => s + Math.max(0, p.sums.netWorkloss), 0);
   const label = (w: { from: string; to: string }) => `${w.from.slice(5)} to ${w.to.slice(5)}`;
   return [
     {id:'kpis',title:'28-Day Workloss Performance',kind:'kpis',items:performanceKpis(perf)}, periodTrend(perf), dailyTable(perf),
     {
-      id: 'program-kpis', title: 'Programs over 28 days', kind: 'kpis',
+      id: 'program-kpis', title: 'Program/class groups over 28 days', kind: 'kpis',
       items: [
         { label: 'Programs with loss', value: programs.filter((p) => p.sums.netWorkloss > 0).length, format: 'int' },
-        { label: 'Top priority share of positive loss', value: top[0] && positive > 0 ? Math.max(0, top[0].m.netWorkloss) / positive : null, format: 'pct', sub: top[0]?.p.code },
+        { label: 'Top priority share of positive loss', value: top[0] && positive > 0 ? Math.max(0, top[0].m.netWorkloss) / positive : null, format: 'pct', sub: top[0] ? programClassLabel(top[0].p.code,top[0].p.classCode) : undefined },
         { label: 'Recurrent programs', value: rows.filter((r) => r.pattern === 'recurrent').length, format: 'int', sub: 'among priority programs' },
         { label: 'Above their target', value: rows.filter((r) => r.status === 'Above Target').length, format: 'int', sub: 'among priority programs' },
       ],
@@ -612,13 +609,13 @@ function executiveSections(x: ExecutiveData, ctx: ReportContext): ReportSection[
   });
 
   if(x.cards.length){
-    const unique=[...new Map(x.cards.map(c=>[c.programId,c])).values()];
-    out.push({id:'executive-program-contribution',title:'Focused programs: contribution to 28-day Net Workloss',kind:'table',columns:[{key:'program',label:'Program',format:'text'},{key:'net',label:'Net WL $',format:'acct'},{key:'share',label:'% scoped net',format:'pct'},{key:'plantShare',label:'% report net',format:'pct'},{key:'fgc',label:'Finished Goods Cost',format:'money'}],rows:unique.map(c=>({program:c.program,net:c.programNet,share:x.classNet>0?c.programNet/x.classNet:null,plantShare:x.plantNet>0?c.programNet/x.plantNet:null,fgc:c.programFgc})),note:`${mName}, ${classWord}. Each program appears once even if several defects are selected. Signed denominator must be positive; shares may exceed 100% because of credits. Executive focus continues to use the existing recurrent-defect materiality rules.`});
+    const unique=[...new Map(x.cards.map(c=>[programClassKey(c.programId,c.classId),c])).values()];
+    out.push({id:'executive-program-contribution',title:'Focused programs: contribution to 28-day Net Workloss',kind:'table',columns:[{key:'program',label:'Program',format:'text'},{key:'net',label:'Net WL $',format:'acct'},{key:'share',label:'% scoped net',format:'pct'},{key:'plantShare',label:'% report net',format:'pct'},{key:'fgc',label:'Finished Goods Cost',format:'money'}],rows:unique.map(c=>({program:programClassLabel(c.program,c.classes[0]??'Unclassified'),net:c.programNet,share:x.classNet>0?c.programNet/x.classNet:null,plantShare:x.plantNet>0?c.programNet/x.plantNet:null,fgc:c.programFgc})),note:`${mName}, ${classWord}. Each program/class combination appears once even if several defects are selected. Signed denominator must be positive; shares may exceed 100% because of credits. Executive focus continues to use the existing recurrent-defect materiality rules.`});
   }
   for (const c of x.cards) {
     const sameDefect = x.cards.filter((k) => k.defectId === c.defectId);
     out.push({
-      id: `focus-${c.rank}`, title: `Focus ${c.rank}: ${c.defect} on ${c.program}`, kind: 'focus',
+      id: `focus-${c.rank}`, title: `Focus ${c.rank}: ${c.defect} on ${programClassLabel(c.program,c.classes[0]??'Unclassified')}`, kind: 'focus',
       card: {
         defect: c.defect,
         eyebrow: `${mName} / ${c.defect}${sameDefect.length > 1 ? ` (program ${sameDefect.indexOf(c) + 1} of ${sameDefect.length})` : ''}`,
@@ -669,7 +666,7 @@ function executiveSections(x: ExecutiveData, ctx: ReportContext): ReportSection[
       { key: 'inv', label: 'Investigation', format: 'text' },
     ],
     rows: x.isolated.map((e) => ({
-      program: e.program, defect: e.defect, days: e.dates.length, dates: e.dates.map((d) => day(d, 'dd-MMM')).join(', '), cost: e.cost,
+      program: programClassLabel(e.program,e.classCode), defect: e.defect, days: e.dates.length, dates: e.dates.map((d) => day(d, 'dd-MMM')).join(', '), cost: e.cost,
       cause: e.investigation ? (e.investigation.rootCause ?? 'Under investigation') : 'No investigation', inv: e.investigation?.code ?? '',
     })),
     note: 'Same program and defect on few production days: not trended. Root cause and actions come from the investigation of the same program and defect.',

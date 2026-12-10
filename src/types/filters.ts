@@ -8,6 +8,8 @@ export interface WorklossFilter {
   machineIds: number[];
   programIds: number[];
   classIds: number[];
+  /** Internal exact class scope for report groups; null explicitly selects unclassified orders. */
+  classIdExact?: number | null;
   /**
    * Shift (Day, Night, Unknown), supervisor and leader of the order, as Personnel Management resolves them
    * (view order_personnel), including the status labels (Unassigned, Conflict, Not Tracked…). Empty or omitted = all.
