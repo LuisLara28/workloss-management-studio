@@ -1,5 +1,6 @@
 import { format, parseISO } from 'date-fns';
 import { formatCell } from '../format';
+import { splitProgramLabel } from '../program-label';
 import type { Cell, FocusCardModel, KpiItem, ReportColumn, ReportSection, ValueFormat } from '../model';
 import { compactMoney, pctText, rankedBars, weeklyCombo, type Box, type ChartStyle } from './charts';
 import { CONTENT, FOOTER_Y, coverHeader, newPage, pageHeader, type FrameContext } from './frame';
@@ -242,7 +243,7 @@ function textBlock(ctx: FlowCtx, g0: Draw, title: string, lines: readonly string
 
 function focusBlock(ctx: FlowCtx, card: FocusCardModel, title: string): Block {
   return {
-    height: () => 236,
+    height: () => 246,
     draw(g, b) {
       const { c } = ctx.id;
       const pad = ctx.sp.pad;
@@ -251,17 +252,19 @@ function focusBlock(ctx: FlowCtx, card: FocusCardModel, title: string): Block {
       g.card(b.x, b.y, b.w, b.h, { accent: card.defect && ctx.entity ? dc : c.accent });
       if (card.defect && ctx.entity) g.rect(b.x + pad, b.y + pad + 1, 3, 9, dc, 1.5);
       g.text(b.x + pad + (card.defect && ctx.entity ? 8 : 0), b.y + pad + 8, card.eyebrow || title, 'semibold', 7.8, c.ink3, { maxWidth: b.w * 0.5 });
-      g.text(b.x + pad, b.y + pad + 26, card.program, ctx.id.fonts.display, 15, c.ink, { maxWidth: b.w * 0.45 });
-      g.text(b.x + pad, b.y + pad + 40, card.context, 'body', 8, c.ink2, { maxWidth: b.w * 0.45 });
+      const program=splitProgramLabel(card.program);
+      g.text(b.x+pad,b.y+pad+26,program.name,ctx.id.fonts.display,15,c.ink,{maxWidth:b.w*.45});
+      g.text(b.x+pad,b.y+pad+40,program.classLabel,'semibold',9.3,c.ink,{maxWidth:b.w*.45});
+      g.text(b.x+pad,b.y+pad+51,card.context,'body',8,c.ink2,{maxWidth:b.w*.45});
       const lw = b.w * 0.46 - pad;
       const mw = (lw - 8) / 2;
       card.metrics.slice(0, 4).forEach((m, i) => {
-        const mx = b.x + pad + (i % 2) * (mw + 8), my = b.y + pad + 52 + Math.floor(i / 2) * 40;
+        const mx = b.x + pad + (i % 2) * (mw + 8), my = b.y + pad + 63 + Math.floor(i / 2) * 40;
         g.rect(mx, my, mw, 34, mixHex(c.surface2, c.paper, 0.4), 6);
         g.text(mx + 8, my + 12, m.label, 'body', 7.2, c.ink3, { maxWidth: mw - 16 });
         g.text(mx + 8, my + 27, formatCell(m.value, m.format), ctx.id.fonts.numeric, 11.5, c.ink, { maxWidth: mw - 16 });
       });
-      let y = b.y + pad + 140;
+      let y = b.y + pad + 151;
       g.circle(b.x + pad + 3, y - 3, 3, card.trend.tone === 'bad' ? c.over : card.trend.tone === 'good' ? c.good : c.neutral);
       y += g.para(b.x + pad + 10, y, card.trend.text, lw - 10, 'body', 8, c.ink2, 10.5, 1) + 4;
       g.text(b.x + pad, y + 4, 'Root cause', 'semibold', 8, c.ink);

@@ -1,4 +1,5 @@
 import { formatCell } from '../format';
+import { splitProgramLabel } from '../program-label';
 import type { BarItem, KpiItem, ReportSection, Tone } from '../model';
 import { compactMoney, pctText, rankedBars, weeklyCombo, type Box, type ChartStyle, type RankRow, type WeekSlot } from './charts';
 import { CONTENT, FOOTER_Y, coverHeader, newPage, pageHeader, type FrameContext } from './frame';
@@ -196,12 +197,14 @@ function programsRow(g: Draw, ctx: Ctx, b: Box, t: Section<'table'>): void {
   rows.forEach((r, i) => {
     const x = b.x + pad + i * (w + gap);
     g.rect(x, y, w, h, mixHex(c.surface2, c.paper, 0.45), Math.min(8, ctx.id.radius.card));
-    g.text(x + 9, y + 14, String(r.program ?? ''), 'semibold', 8.2, c.ink, { maxWidth: w - 18 });
-    g.text(x + 9, y + 31, formatCell(r.net ?? null, 'acct'), ctx.id.fonts.numeric, 12.5, c.ink, { maxWidth: w * 0.55 });
-    g.text(x + w - 9, y + 31, `${pctText(typeof r.share === 'number' ? r.share : null, 1)} of scope`, 'body', 7.2, c.ink3, { anchor: 'end', maxWidth: w * 0.45 });
-    g.rect(x + 9, y + 37, w - 18, 3.5, mixHex(c.surface2, c.paper, 0.15), 1.8);
-    g.rect(x + 9, y + 37, Math.max(2, ((w - 18) * Math.max(0, num(r.net))) / max), 3.5, c.workloss, 1.8);
-    if (h > 52) g.text(x + 9, y + h - 7, `FGC ${formatCell(r.fgc ?? null, 'money')}`, 'body', 7.2, c.ink2, { maxWidth: w - 18 });
+    const program=splitProgramLabel(String(r.program??''));
+    g.text(x+9,y+14,program.name,'semibold',8.2,c.ink,{maxWidth:w-18});
+    g.text(x+9,y+25,program.classLabel,'semibold',8.3,c.ink,{maxWidth:w-18});
+    g.text(x + 9, y + 41, formatCell(r.net ?? null, 'acct'), ctx.id.fonts.numeric, 12.5, c.ink, { maxWidth: w * 0.55 });
+    g.text(x + w - 9, y + 41, `${pctText(typeof r.share === 'number' ? r.share : null, 1)} of scope`, 'body', 7.2, c.ink3, { anchor: 'end', maxWidth: w * 0.45 });
+    g.rect(x + 9, y + 47, w - 18, 3.5, mixHex(c.surface2, c.paper, 0.15), 1.8);
+    g.rect(x + 9, y + 47, Math.max(2, ((w - 18) * Math.max(0, num(r.net))) / max), 3.5, c.workloss, 1.8);
+    if (h > 64) g.text(x + 9, y + h - 7, `FGC ${formatCell(r.fgc ?? null, 'money')}`, 'body', 7.2, c.ink2, { maxWidth: w - 18 });
   });
 }
 
@@ -240,7 +243,7 @@ function drillPage(ctx: Ctx, cover: boolean): ScenePage | null {
       x0 += w + gap;
     }
   } });
-  if (programs?.rows.length) rows.push({ min: 82, weight: 0.05, draw: (b) => programsRow(g, ctx, b, programs) });
+  if (programs?.rows.length) rows.push({ min: 104, weight: 0.05, draw: (b) => programsRow(g, ctx, b, programs) });
   const heights = distribute(FOOTER_Y - 4 - top, rows, gap);
   let y = top;
   rows.forEach((r, i) => { r.draw({ x: CONTENT.x, y, w: CONTENT.w, h: heights[i]! }); y += heights[i]! + gap; });

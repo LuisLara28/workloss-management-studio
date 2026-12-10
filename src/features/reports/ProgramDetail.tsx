@@ -1,6 +1,7 @@
 import { kpiAccent } from '@/services/reports/kpi-accents';
 import type { CSSProperties } from 'react';
 import { formatCell } from '@/services/reports/format';
+import { splitProgramLabel } from '@/services/reports/program-label';
 import type { ProgramDetailModel } from '@/services/reports/model';
 import { programMix } from '@/services/reports/program-detail';
 import { num } from '@/utils/format';
@@ -16,9 +17,10 @@ function Ring({segments,center,caption}:{segments:{value:number;color:string}[];
 }
 export function ProgramDetail({d,note}:{d:ProgramDetailModel;note?:string}) {
   const m=programMix(d);
+  const program=splitProgramLabel(d.program,d.classes||'Unclassified');
   return <section className="mt-8 rounded-3xl border border-line bg-surface-2/40 p-5 print:break-before-page">
     <p className="text-xs font-semibold uppercase tracking-wide text-accent-strong">Top defects by program</p>
-    <h3 className="mt-1 break-words text-xl font-semibold">{d.program}</h3><p className="text-xs text-ink-3">Class: {d.classes||'Unclassified'}</p>
+    <h3 className="mt-1 break-words text-xl font-semibold">{program.name}</h3><p className="mt-1 text-sm text-ink-2"><span className="font-semibold text-ink">{program.classLabel}</span>{d.machines ? <span className="ml-2 text-xs">· {d.machines}</span> : null}</p>
     <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">{[{label:'Finished goods',value:formatCell(d.finished,'money')},{label:'Net Workloss',value:formatCell(d.net,'acct')},{label:'Workloss %',value:formatCell(d.rate,'pct')},{label:'Included defect cost',value:formatCell(m.defectTotal,'money')}].map(k=><div key={k.label} style={{'--metric-accent':kpiAccent(k.label)} as CSSProperties} className="wms-metric-tile rounded-2xl border border-line bg-surface p-3"><p className="text-xs text-ink-3">{k.label}</p><p className="mt-1 text-lg font-semibold">{k.value}</p></div>)}</div>
     {d.periodShare!==undefined&&<div className="mt-3 grid gap-2 rounded-xl border border-line bg-surface p-3 sm:grid-cols-2"><div><p className="text-xs text-ink-3">Share of period Net Workloss</p><p className="text-lg font-semibold tabular">{formatCell(d.periodShare,'pct')}</p></div><div><p className="text-xs text-ink-3">Share of positive named-program loss</p><p className="text-lg font-semibold tabular">{formatCell(d.positiveShare??null,'pct')}</p></div></div>}
     {d.previous&&<div className="mt-3 rounded-xl border border-line bg-surface p-3"><p className="text-xs font-semibold">Prior period · {d.previous.from} to {d.previous.to}</p><p className="mt-1 text-xs text-ink-3">FGC {formatCell(d.previous.finished,'money')} · Net WL {formatCell(d.previous.net,'acct')} · WL {formatCell(d.previous.rate,'pct')}</p></div>}

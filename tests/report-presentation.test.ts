@@ -4,6 +4,7 @@ import { sumsByProgramClass, periodSums } from '@/repositories/workloss.repo';
 import { listTargets } from '@/repositories/performance-targets.repo';
 import { generateDemoDataset } from '@/services/demo/generator';
 import { buildReport, defaultDailyRollingEnd, type ReportContext } from '@/services/reports/builders';
+import { splitProgramLabel } from '@/services/reports/program-label';
 import type { Report, ReportSection } from '@/services/reports/model';
 import { PRINT_STYLES, printIdentity } from '@/services/reports/presentation/identity';
 import { pageToSvg } from '@/services/reports/presentation/svg';
@@ -40,6 +41,12 @@ function withPrograms(r: Report, n: number, rename?: (i: number) => string): Rep
 function walk(nodes: readonly SceneNode[], fn: (n: SceneNode) => void) { for (const n of nodes) { fn(n); if (n.t === 'group') walk(n.children, fn); } }
 
 describe('report presentation engine', () => {
+  it('separates class subtitles without changing qualified report keys', () => {
+    expect(splitProgramLabel('TE-E80-SEAT-DEV · Class P')).toEqual({name:'TE-E80-SEAT-DEV',classLabel:'Class P'});
+    expect(splitProgramLabel('TE-E80-SEAT-DEV | Class N')).toEqual({name:'TE-E80-SEAT-DEV',classLabel:'Class N'});
+    expect(splitProgramLabel('TE-E80-SEAT-DEV · Unclassified')).toEqual({name:'TE-E80-SEAT-DEV',classLabel:'Unclassified'});
+    expect(splitProgramLabel('TE-E80-SEAT-DEV','P')).toEqual({name:'TE-E80-SEAT-DEV',classLabel:'Class P'});
+  });
   it('keeps financial totals and detail quantities scoped to program/class across workloss report kinds', async () => {
     for (const kind of ['daily','weekly','monthly','program_trend'] as const) {
       const report=await buildReport(ctx,{kind,date:ANCHOR,header,priority:{minNet:0,minPositiveShare:0,minDefect:0}});

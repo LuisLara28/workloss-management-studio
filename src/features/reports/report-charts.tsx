@@ -9,6 +9,7 @@ import { useElementWidth } from '@/hooks/use-element-width';
 import { axisTick, ChartTooltipCard, gridStroke, type RechartsTooltipProps } from '@/components/charts/chart-tooltip';
 import { alignedAxes } from '@/components/charts/scales';
 import { formatCell } from '@/services/reports/format';
+import { splitProgramLabel } from '@/services/reports/program-label';
 import type { BarItem, ComboChart, ComboPoint, Drill, FocusCardModel, Tone, ValueFormat } from '@/services/reports/model';
 import { cn } from '@/utils/cn';
 
@@ -175,8 +176,9 @@ export function BarsView({ items, format, markerFormat, onDrill, half }: { items
         const body = (
           <>
             <span className={cn('min-w-0 whitespace-normal break-words', it.highlight ? 'font-semibold text-ink' : 'text-ink-2')}>
-              {it.label}
-              {it.sub ? <span className="ml-1.5 text-2xs font-normal text-ink-3">{it.sub}</span> : null}
+              {splitProgramLabel(it.label).name}
+              {splitProgramLabel(it.label).classLabel ? <span className="block text-xs font-semibold text-ink">{splitProgramLabel(it.label).classLabel}</span> : null}
+              {it.sub ? <span className="ml-1.5 text-2xs font-normal text-ink-2">{splitProgramLabel(it.label).classLabel && it.sub.startsWith(splitProgramLabel(it.label).classLabel+' | ') ? it.sub.slice(splitProgramLabel(it.label).classLabel.length+3) : it.sub}</span> : null}
             </span>
             <span className="relative h-3 overflow-hidden rounded-full bg-surface-3">
               <span
@@ -207,12 +209,14 @@ export function BarsView({ items, format, markerFormat, onDrill, half }: { items
 
 /** Focus card: one program and defect with its last production days, root cause, actions and orders. */
 export function FocusView({ card: c, note, onDrill }: { card: FocusCardModel; note?: string; onDrill?: (d: Drill) => void }) {
+  const program=splitProgramLabel(c.program);
   return (
     <div className="overflow-hidden rounded-xl border border-line bg-surface-2/40">
       <div className="flex flex-wrap items-start gap-3 border-b border-line px-4 py-3">
         <div className="min-w-0 flex-1">
           <p className="text-2xs font-semibold tracking-wide text-accent-strong uppercase">{c.eyebrow}</p>
-          <p className="mt-0.5 whitespace-normal break-words text-[15px] font-semibold">{c.program}</p>
+          <p className="mt-0.5 whitespace-normal break-words text-[15px] font-semibold">{program.name}</p>
+          {program.classLabel ? <p className="mt-0.5 text-xs font-semibold text-ink">{program.classLabel}</p> : null}
           <p className="text-2xs text-ink-3">{c.context}</p>
         </div>
         <div className="text-right">

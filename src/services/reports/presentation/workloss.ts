@@ -1,6 +1,7 @@
 import { addDays, format, parseISO } from 'date-fns';
 import { money, num, pct } from '@/utils/format';
 import { formatCell } from '../format';
+import { splitProgramLabel } from '../program-label';
 import type { BarItem, ComboPoint, KpiItem, ProgramDetailModel, Report, ReportKind, ReportSection } from '../model';
 import { barMark, columns, compactMoney, dailyTrend, pctText, rankedBars, splitBar, weeklyCombo, type Box, type ChartStyle, type DayPoint, type RankRow, type WeekSlot } from './charts';
 import { CONTENT, FOOTER_Y, coverHeader, newPage, pageHeader, type FrameContext } from './frame';
@@ -266,18 +267,20 @@ function priorityPanel(g: Draw, ctx: Ctx, b: Box): boolean {
       const ry = y + i * (h + gap);
       g.rect(inner.x, ry, inner.w, h, mixHex(c.surface2, c.paper, 0.45), Math.min(8, ctx.id.radius.card));
       g.text(inner.x + 10, ry + 16, `${i + 1}`, ctx.id.fonts.display, 13, c.accent);
-      g.text(inner.x + 26, ry + 15, r.label, 'semibold', 9.4, c.ink, { maxWidth: inner.w - 120 });
+      const program=splitProgramLabel(r.label,r.cls);
+      g.text(inner.x + 26, ry + 15, program.name, 'semibold', 9.4, c.ink, { maxWidth: inner.w - 120 });
       g.text(inner.x + inner.w - 10, ry + 16, formatCell(r.net, 'acct'), ctx.id.fonts.numeric, 13, c.ink, { anchor: 'end' });
       barMark(g, ctx.chart.bar, inner.x + 26, ry + 24, ((inner.w - 36) * Math.max(0, r.net)) / max, 7, c.workloss, 'right');
-      const facts = [r.label.includes(' · Class ') || r.label.endsWith(' · Unclassified') ? '' : r.cls ? `Class ${r.cls}` : '', r.machine, r.rate !== null ? `WL ${pctText(r.rate)}` : '', r.fgc !== null ? `FGC ${compactMoney(r.fgc)}` : ''].filter(Boolean).join('  ·  ');
-      g.text(inner.x + 26, ry + 47, facts, 'body', 7.8, c.ink2, { maxWidth: inner.w - 36 });
+      const facts = [r.machine, r.rate !== null ? `WL ${pctText(r.rate)}` : '', r.fgc !== null ? `FGC ${compactMoney(r.fgc)}` : ''].filter(Boolean).join('  ·  ');
+      const cw=g.text(inner.x+26,ry+47,program.classLabel,'semibold',9,c.ink,{maxWidth:inner.w-36});
+      if(facts&&inner.w-42-cw>12)g.text(inner.x+32+cw,ry+47,facts,'body',7.8,c.ink2,{maxWidth:inner.w-42-cw});
     });
   } else {
     const rowH = Math.min(30, avail / rows.length);
     const ranked: RankRow[] = rows.map((r, i) => ({
-      label: `${i + 1}. ${r.label}`, value: r.net, color: c.workloss, valueText: formatCell(r.net, 'acct'),
+      label: `${i + 1}. ${splitProgramLabel(r.label,r.cls).name}`, emphasisSub:splitProgramLabel(r.label,r.cls).classLabel, value: r.net, color: c.workloss, valueText: formatCell(r.net, 'acct'),
       detail: r.rate !== null ? `WL ${pctText(r.rate)}` : undefined,
-      sub: [r.label.includes(' · Class ') || r.label.endsWith(' · Unclassified') ? '' : r.cls ? `Class ${r.cls}` : '', r.machine].filter(Boolean).join('  ·  ') || undefined,
+      sub: r.machine || undefined,
     }));
     rankedBars(g, { x: inner.x, y, w: inner.w, h: avail }, ranked, ctx.chart, { max, rowH, valueW: 72 });
   }
@@ -439,9 +442,12 @@ function programCard(g: Draw, ctx: Ctx, b: Box, d: ProgramDetailModel, rank: num
   g.text(b.x + pad, b.y + 31, String(rank), id.fonts.display, 22, c.accent);
   const nameX = b.x + pad + 24;
   const nameFont = id.fonts.display === 'serif' ? 'serif' : 'bold';
-  const lines = g.lines(d.program, b.w - pad * 2 - 24, nameFont, 11.5, 2);
+  const program=splitProgramLabel(d.program,d.classes||'Unclassified');
+  const lines = g.lines(program.name, b.w - pad * 2 - 24, nameFont, 11.5, 2);
   lines.forEach((l, i) => g.text(nameX, b.y + (lines.length > 1 ? 19 : 26) + i * 13, l, nameFont, 11.5, c.ink));
-  g.text(nameX, b.y + 44, [d.program.includes(' · Class ') || d.program.endsWith(' · Unclassified') ? '' : `Class ${d.classes || 'not assigned'}`, d.machines].filter(Boolean).join('  ·  '), 'body', 7.8, c.ink2, { maxWidth: b.w - pad * 2 - 24 });
+  const subtitleW=b.w-pad*2-24;
+  const classW=g.text(nameX,b.y+44,program.classLabel,'semibold',9.3,c.ink,{maxWidth:subtitleW});
+  if(d.machines&&subtitleW-classW-9>12)g.text(nameX+classW+9,b.y+44,'·  '+d.machines,'body',8,c.ink2,{maxWidth:subtitleW-classW-9});
 
   const colW = wide ? (b.w - pad * 3) / 2 : b.w - pad * 2;
   const left = b.x + pad, right = wide ? b.x + pad * 2 + colW : left;
@@ -518,9 +524,12 @@ function programRow(g: Draw, ctx: Ctx, b: Box, d: ProgramDetailModel, rank: numb
   g.rect(b.x, b.y, zone + pad * 1.5, b.h, { kind: 'linear', x1: b.x, y1: b.y, x2: b.x, y2: b.y + b.h, stops: [{ offset: 0, color: mixHex(c.accentSoft, c.paper, 0.2) }, { offset: 1, color: mixHex(c.accentSoft, c.paper, 0.8) }] }, typeof id.cardRadii === 'number' ? [id.cardRadii, 0, 0, id.cardRadii] : [id.cardRadii[0], 0, 0, id.cardRadii[3]]);
   g.text(lx, top + 22, String(rank), id.fonts.display, 24, c.accent);
   const nameFont = id.fonts.display === 'serif' ? 'serif' : 'bold';
-  const lines = g.lines(d.program, zone - 28, nameFont, 13, 2);
+  const program=splitProgramLabel(d.program,d.classes||'Unclassified');
+  const lines = g.lines(program.name, zone - 28, nameFont, 13, 2);
   lines.forEach((l, i) => g.text(lx + 26, top + 14 + i * 15, l, nameFont, 13, c.ink));
-  g.text(lx + 26, top + 18 + lines.length * 15, [d.program.includes(' · Class ') || d.program.endsWith(' · Unclassified') ? '' : `Class ${d.classes || 'not assigned'}`, d.machines].filter(Boolean).join('  ·  '), 'body', 8, c.ink2, { maxWidth: zone - 28 });
+  const subtitleY=top+18+lines.length*15;
+  const classW=g.text(lx+26,subtitleY,program.classLabel,'semibold',9.3,c.ink,{maxWidth:zone-28});
+  if(d.machines&&zone-37-classW>12)g.text(lx+35+classW,subtitleY,'·  '+d.machines,'body',8,c.ink2,{maxWidth:zone-37-classW});
   const metrics: [string, string][] = [
     ['Net Workloss', formatCell(d.net, 'acct')], ['Workloss %', formatCell(d.rate, 'pct')],
     ['Finished Goods Cost', formatCell(d.finished, 'money')], ['Affected quantity', num(Math.max(0, d.affectedQty))],

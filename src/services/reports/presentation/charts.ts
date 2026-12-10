@@ -299,7 +299,7 @@ export function weeklyCombo(g: Draw, b: Box, slots: readonly WeekSlot[], st: Cha
 
 // Ranked horizontal bars -----------------------------------------------------------------------------
 
-export interface RankRow { label: string; value: number; color: string; valueText: string; detail?: string; sub?: string; partial?: boolean }
+export interface RankRow { label: string; value: number; color: string; valueText: string; detail?: string; sub?: string; emphasisSub?: string; partial?: boolean }
 
 /**
  * Ranked bars: label and value on the first line, the bar on the second with its detail (share, quantity) in the
@@ -317,8 +317,12 @@ export function rankedBars(g: Draw, b: Box, rows: readonly RankRow[], st: ChartS
     const y = b.y + i * rowH + Math.max(0, (rowH - 24 - thick) / 2);
     const labelY = y + 9.5;
     const valW = g.width(r.valueText, numFont, 8.4);
-    const lw = g.text(b.x, labelY, r.label, 'semibold', 8.2, c.ink, { maxWidth: b.w - valW - 10 - (r.sub ? 40 : 0) });
-    if (r.sub) g.text(b.x + lw + 6, labelY, r.sub, 'body', 7.2, c.ink3, { maxWidth: b.w - valW - lw - 18 });
+    const labelRoom=b.w-valW-10;
+    const classRoom=r.emphasisSub?Math.min(labelRoom*.4,g.width(r.emphasisSub,'semibold',8.1)+8):0;
+    const lw=g.text(b.x,labelY,r.label,'semibold',8.2,c.ink,{maxWidth:Math.max(12,labelRoom-classRoom-(r.sub&&!classRoom?40:0))});
+    let used=lw;
+    if(r.emphasisSub)used+=6+g.text(b.x+used+6,labelY,r.emphasisSub,'semibold',8.1,c.ink,{maxWidth:Math.max(0,labelRoom-used-6)});
+    if(r.sub&&labelRoom-used-8>12)g.text(b.x+used+6,labelY,r.sub,'body',7.2,c.ink2,{maxWidth:labelRoom-used-8});
     g.text(b.x + b.w, labelY, r.valueText, numFont, 8.4, c.ink, { anchor: 'end' });
     const by = labelY + 4.5;
     g.rect(b.x, by, barW, thick, mixHex(c.surface2, c.paper, 0.2), Math.min(thick / 2, g.id.radius.bar + 1));
