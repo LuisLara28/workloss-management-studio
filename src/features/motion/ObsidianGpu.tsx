@@ -1,5 +1,5 @@
 import {useEffect,useRef} from 'react';
-import {subscribe} from './clock';
+import {subscribe,onPauseChange} from './clock';
 import {onThemeChange,readPalette} from './palette';
 import {OBSIDIAN_VERTEX,OBSIDIAN_FRAGMENT} from './obsidian-shader';
 
@@ -33,11 +33,11 @@ export function ObsidianGpu({running,speed,intensity,preview,onUnavailable,onRea
     if(!candidate){live.current.onUnavailable('WebGL context unavailable: '+(creationError||'driver or hardware acceleration unavailable'));return;}
     const gl=candidate, context=gl;
     let vert:WebGLShader|null=null,frag:WebGLShader|null=null,program:WebGLProgram|null=null,buffer:WebGLBuffer|null=null;
-    let off=()=>{},offTheme=()=>{};
+    let off=()=>{},offTheme=()=>{},offPause=()=>{};
     let observer:ResizeObserver|null=null,disposed=false;
     const lost=(event:Event)=>{event.preventDefault();live.current.onUnavailable('WebGL context lost while drawing');};
     const cleanup=()=>{
-      disposed=true;off();offTheme();observer?.disconnect();el.removeEventListener('webglcontextlost',lost);repaint.current=()=>{};
+      disposed=true;off();offTheme();offPause();observer?.disconnect();el.removeEventListener('webglcontextlost',lost);repaint.current=()=>{};
       if(buffer)gl.deleteBuffer(buffer);if(program)gl.deleteProgram(program);if(vert)gl.deleteShader(vert);if(frag)gl.deleteShader(frag);
     };
     try{
@@ -68,7 +68,10 @@ export function ObsidianGpu({running,speed,intensity,preview,onUnavailable,onRea
       repaint.current=draw;el.addEventListener('webglcontextlost',lost);
       draw();observer=new ResizeObserver(draw);if(el.parentElement)observer.observe(el.parentElement);
       offTheme=onThemeChange(()=>{palette=readPalette();draw();});
-      if(running&&!preview)off=subscribe(15,seconds=>{if(last!==null)time.current+=Math.min(.2,seconds-last)*live.current.speed;last=seconds;draw();});
+      if(running&&!preview){
+        offPause=onPauseChange(()=>{last=null;});
+        off=subscribe(15,seconds=>{if(last!==null)time.current+=Math.min(.2,Math.max(0,seconds-last))*live.current.speed;last=seconds;draw();});
+      }
       return cleanup;
     }catch(e){console.warn('Obsidian GPU unavailable; using Canvas 2D',e);cleanup();live.current.onUnavailable(e instanceof Error?e.message:String(e));}
   },[running,preview]);

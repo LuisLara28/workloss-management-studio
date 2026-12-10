@@ -23,6 +23,8 @@ function setState() {
 function wire() {
   if (wired || typeof window === 'undefined') return;
   wired = true;
+  hidden = document.hidden;
+  blurred = !document.hasFocus();
   document.addEventListener('visibilitychange', () => {
     hidden = document.hidden;
     setState();

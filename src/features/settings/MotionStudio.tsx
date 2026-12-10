@@ -253,7 +253,7 @@ export function MotionStudio() {
           <Button size="sm" onClick={()=>{setRendererStatus('WebGL — initializing');setRendererAttempt(v=>v+1);}}>Retry renderer</Button>
         </div>
         <p role="status" className="mt-2 break-words whitespace-pre-wrap text-ink-2">{rendererStatus||'Initializing renderer…'}</p>
-        <p className="mt-1 text-2xs text-ink-3">If Canvas 2D is shown, this is the reason the 3D scene is not visible. Toggle low-performance mode On then Off to retry the workspace renderer as well.</p>
+        <p className="mt-1 text-2xs text-ink-3">If Canvas 2D is shown, this is the reason the 3D scene is not visible. Toggle low-performance mode On then Off to retry the workspace renderer as well. With WebGL active, turn on Animate background and the global Animations setting; motion pauses when the window loses focus. Gallery thumbnails remain still.</p>
       </div>}
       <div className="grid grid-cols-1 gap-x-8 gap-y-4 md:grid-cols-2">
         <Control label="Animate background" hint="Stops while the window is minimized or not in focus.">

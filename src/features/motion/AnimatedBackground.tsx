@@ -56,7 +56,10 @@ export const AnimatedBackground = memo(function AnimatedBackground({ prefs, moti
 function ObsidianLayer({running,speed,intensity,low,preview,onStatus}:{running:boolean;speed:number;intensity:number;low:boolean;preview:boolean;onStatus?:(message:string)=>void}){
   const [failure,setFailure]=useState<string|null>(null);
   const [ready,setReady]=useState(false);
-  const message=low?'Canvas 2D — low-performance mode':failure?'Canvas 2D — '+failure:ready?'WebGL — shader rendered successfully':'WebGL — initializing';
+  const [paused,setPaused]=useState(false);
+  useEffect(()=>onPauseChange(setPaused),[]);
+  const playback=preview?'Still thumbnail':!running?'Animation disabled':paused?'Paused: window not in focus':'Animation active';
+  const message=low?'Canvas 2D — low-performance mode':failure?'Canvas 2D — '+failure:ready?'WebGL — shader rendered successfully · '+playback:'WebGL — initializing';
   useEffect(()=>{onStatus?.(message);},[message,onStatus]);
   if(low||failure)return <CanvasLayer name="obsidian-flow" running={running} speed={speed} intensity={intensity} low={true} preview={preview}/>;
   return <ObsidianGpu running={running} speed={speed} intensity={intensity} preview={preview} onUnavailable={setFailure} onReady={()=>setReady(true)}/>;

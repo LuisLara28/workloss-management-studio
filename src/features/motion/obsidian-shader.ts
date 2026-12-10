@@ -13,9 +13,10 @@ float ring(vec3 p,vec3 center,float angle,float tilt,float radius,float tube){
  return (length(q)-tube)*.88;
 }
 vec2 scene(vec3 p){
- float t=uTime*.014;
- float a=ring(p,vec3(.65,-.08,0.),-.30+.10*sin(t),.66+.12*cos(t),.65,.225);
- float b=ring(p,vec3(1.24,-.66,-.50),.28,.95+.1*sin(t*.8),.72,.18);
+ // One full motion cycle is about 35 seconds at 1x, rather than 7.5 minutes.
+ float t=uTime*.18;
+ float a=ring(p,vec3(.65+.095*sin(t),-.08+.13*cos(t),0.),-.30+.42*sin(t),.66+.34*cos(t),.65,.225);
+ float b=ring(p,vec3(1.24+.075*cos(t+.9),-.66+.10*sin(t+.9),-.50),.28+.29*cos(t+.8),.95+.30*sin(t+.8),.72,.18);
  return a<b?vec2(a,1.):vec2(b,2.);
 }
 vec3 normalAt(vec3 p){vec2 e=vec2(.002,0.);return normalize(vec3(scene(p+e.xyy).x-scene(p-e.xyy).x,scene(p+e.yxy).x-scene(p-e.yxy).x,scene(p+e.yyx).x-scene(p-e.yyx).x));}
@@ -42,7 +43,7 @@ void main(){
   vec3 pos=ro+rd*travel,n=normalAt(pos),r=reflect(rd,n);
   float fres=pow(1.-max(0.,n.z),3.);
   float key=softbox(r,vec3(-.65,.88,1.),.055);
-  float strip=softbox(r,vec3(.8,.45,.3),.023);
+  float strip=softbox(r,vec3(.8,.45+.23*sin(uTime*.18),.3+.15*cos(uTime*.18)),.04);
   float fill=softbox(r,vec3(-.7,-.55,.25),.16);
   float diff=max(0.,dot(n,normalize(vec3(-.45,.7,1.))));
   vec3 metal=mix(vec3(.58,.63,.69),vec3(.043,.052,.073),uDark);
