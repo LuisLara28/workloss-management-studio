@@ -27,11 +27,11 @@ describe('motion preferences', () => {
     expect(p.customMedia?.id).toBe('old');expect(p.mediaFit).toBe('cover');expect(p.mediaVeil).toBe(.32);expect(p.mediaEnd).toBeNull();
     expect(MotionPrefsSchema.safeParse({mediaVeil:1.5}).success).toBe(false);
   });
-  it('defaults keep every theme as it was: static background, no glass', () => {
+  it('keeps existing themes static and gives Immersive Industrial its own background', () => {
     expect(DEFAULT_MOTION.background).toBe('static');
     expect(DEFAULT_MOTION.glass).toBe(false);
     expect(DEFAULT_STORE.shared).toBe(false);
-    for (const style of STYLES) expect(effectivePrefs(DEFAULT_STORE, style)).toEqual(DEFAULT_MOTION);
+    for (const style of STYLES) expect(effectivePrefs(DEFAULT_STORE, style).background).toBe(style==='immersive-industrial'?'industrial-landscape':'static');
   });
 
   it('keeps per-theme settings apart and a shared set for every theme', () => {

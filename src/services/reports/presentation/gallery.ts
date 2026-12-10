@@ -17,18 +17,18 @@ const SAMPLE_TARGET = 2.9;
 type Nav = 'rail' | 'sidebar' | 'top' | 'floating';
 const NAV: Record<PrintStyle, Nav> = {
   glass: 'rail', studio: 'sidebar', field: 'rail', 'data-flow': 'top', swiss: 'sidebar', bento: 'top', command: 'rail', frosted: 'floating',
-  verdant: 'floating', carbon: 'floating', aurora: 'top', blueprint: 'sidebar', 'ember-slate': 'floating', dune: 'sidebar', 'midnight-neon': 'floating',
+  verdant: 'floating', carbon: 'floating', aurora: 'top', blueprint: 'sidebar', 'ember-slate': 'floating', dune: 'sidebar', 'midnight-neon': 'floating', 'immersive-industrial':'floating',
 };
 type Widget = 'donut' | 'gauge' | 'table' | 'ranking';
 /** Arrangement of the miniature: KPI row on top, chart beside stacked KPIs, or a hero chart above the cards. */
 type Layout = 'row' | 'stack' | 'hero';
 const LAYOUT: Record<PrintStyle, Layout> = {
   glass: 'row', studio: 'hero', field: 'stack', 'data-flow': 'hero', swiss: 'row', bento: 'stack', command: 'stack', frosted: 'row',
-  verdant: 'hero', carbon: 'stack', aurora: 'hero', blueprint: 'row', 'ember-slate': 'stack', dune: 'hero', 'midnight-neon': 'row',
+  verdant: 'hero', carbon: 'stack', aurora: 'hero', blueprint: 'row', 'ember-slate': 'stack', dune: 'hero', 'midnight-neon': 'row', 'immersive-industrial':'stack',
 };
 const WIDGET: Record<PrintStyle, Widget> = {
   glass: 'gauge', studio: 'table', field: 'gauge', 'data-flow': 'donut', swiss: 'table', bento: 'donut', command: 'gauge', frosted: 'ranking',
-  verdant: 'ranking', carbon: 'table', aurora: 'donut', blueprint: 'table', 'ember-slate': 'ranking', dune: 'donut', 'midnight-neon': 'gauge',
+  verdant: 'ranking', carbon: 'table', aurora: 'donut', blueprint: 'table', 'ember-slate': 'ranking', dune: 'donut', 'midnight-neon': 'gauge', 'immersive-industrial':'ranking',
 };
 
 function canvasColor(id: PrintIdentity): string {

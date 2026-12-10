@@ -13,7 +13,7 @@ import { getRawSetting, setSetting } from '@/repositories/settings.repo';
  * tokens (CSS variables on <html>) and the navigation frame (single sidebar or icon rail + context panel).
  * Stored in SQLite (setting `ui.appearance`) and mirrored to localStorage so the first paint is already right.
  */
-export const STYLES = ['glass', 'studio', 'field', 'data-flow', 'swiss', 'bento', 'command', 'frosted', 'verdant', 'carbon', 'aurora', 'blueprint', 'ember-slate', 'dune', 'midnight-neon'] as const;
+export const STYLES = ['glass', 'studio', 'field', 'data-flow', 'swiss', 'bento', 'command', 'frosted', 'verdant', 'carbon', 'aurora', 'blueprint', 'ember-slate', 'dune', 'midnight-neon', 'immersive-industrial'] as const;
 /** 'theme' takes the accent of the style's own palette (styles/palettes.css); the others are fixed colours. */
 export const ACCENTS = ['theme', 'blue', 'ink', 'lime', 'violet', 'cyan'] as const;
 export const DENSITIES = ['comfortable', 'compact', 'spacious'] as const;
@@ -71,6 +71,7 @@ export const STYLE_DEFAULTS: Record<Appearance['style'], Pick<Appearance, 'accen
   'ember-slate': { accent: 'theme', density: 'comfortable', sidebarWidth: 224 },
   'dune': { accent: 'theme', density: 'comfortable', sidebarWidth: 224 },
   'midnight-neon': { accent: 'theme', density: 'comfortable', sidebarWidth: 224 },
+  'immersive-industrial': { accent: 'theme', density: 'comfortable', sidebarWidth: 232 },
 
 };
 /**

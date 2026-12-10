@@ -156,6 +156,7 @@ const SPECS: Record<PrintStyle, Spec> = {
     stops: () => ['#29232a', '#47313a', '#74452e'] },
   dune: { name: 'Dune', description: 'Sandstone tones and topographic contour lines.', texture: 'Topographic contours', display: 'serif', header: 'band', motif: 'contours', card: 'soft', chip: 'circle', radius: 12,
     stops: (c) => [dark(c.accent, 0.35), dark(c.accent, 0.08), light(c.accent, 0.12)] },
+  'immersive-industrial': { name: 'Immersive Industrial', description: 'Graphite architecture, amber edge light and blue steel.', texture: 'Technical grid', display: 'grotesk', numeric:'mono', header:'split', motif:'grid', card:'glass', chip:'squircle', radius:10, stops:()=>['#14212c','#34404a','#795127'] },
   'midnight-neon': { name: 'Midnight Neon', description: 'Night circuitry in violet and cyan.', texture: 'Circuit traces', display: 'grotesk', header: 'band', motif: 'circuit', card: 'glass', chip: 'circle', radius: 10,
     stops: (c) => [dark(c.accent, 0.62), dark(c.accent, 0.3)] },
 };

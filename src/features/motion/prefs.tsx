@@ -30,7 +30,7 @@ export const BACKGROUND_INFO: Record<BackgroundStyle, { label: string; text: str
 export const SUGGESTED: Record<Appearance['style'], BackgroundStyle> = {
   glass: 'liquid-glass', studio: 'topography', field: 'topography', 'data-flow': 'network', swiss: 'static', bento: 'aurora', command: 'network',
   frosted: 'liquid-glass', verdant: 'material', carbon: 'topography', aurora: 'aurora', blueprint: 'topography', 'ember-slate': 'material', dune: 'material',
-  'midnight-neon': 'network',
+  'midnight-neon': 'network', 'immersive-industrial':'industrial-landscape',
 };
 
 export const MediaRefSchema = z.object({ id: z.string(), name: z.string(), kind: z.enum(['video', 'image']), mime: z.string(), size: z.number(), width:z.number().positive().optional(), height:z.number().positive().optional(), duration:z.number().positive().optional() });
@@ -89,7 +89,7 @@ export function showsBackground(store: MotionStore, pathname: string): boolean {
 }
 
 export function effectivePrefs(store: MotionStore, style: Appearance['style']): MotionPrefs {
-  return store.shared ? store.all : (store.themes[style] ?? DEFAULT_MOTION);
+  return store.shared ? store.all : (store.themes[style] ?? (style==='immersive-industrial'?{...DEFAULT_MOTION,background:'industrial-landscape',opacity:.9,intensity:.65,speed:.85}:DEFAULT_MOTION));
 }
 
 function readLocal(): MotionStore {

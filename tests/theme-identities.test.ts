@@ -4,10 +4,10 @@ import { AppearanceSchema, DEFAULT_APPEARANCE, STYLES } from '@/features/appeara
 import { kpiAccent } from '@/services/reports/kpi-accents';
 
 describe('theme identities',()=>{
-  it('covers all styles and assigns 15 distinct chart combinations',()=>{
+  it('covers all styles and assigns distinct chart combinations',()=>{
     expect(Object.keys(THEME_IDENTITIES).sort()).toEqual([...STYLES].sort());
     const combinations=STYLES.map(style=>JSON.stringify(effectiveCharts({...DEFAULT_APPEARANCE,style})));
-    expect(new Set(combinations).size).toBe(15);
+    expect(new Set(combinations).size).toBe(STYLES.length);
   });
   it('follows theme without losing saved custom values',()=>{
     const saved=AppearanceSchema.parse({...DEFAULT_APPEARANCE,style:'verdant',barStyle:'striped',lineStyle:'straight',heroStyle:'line'});
@@ -37,7 +37,7 @@ describe('workspace preferences',()=>{
 describe('workspace identity',()=>{
   it('keeps classic for non-Glass themes and respects explicit override for all styles',()=>{
     for(const style of STYLES){
-      expect(immersiveWorkspace(style,'theme')).toBe(style==='glass');
+      expect(immersiveWorkspace(style,'theme')).toBe(style==='glass'||style==='immersive-industrial');
       expect(immersiveWorkspace(style,'classic')).toBe(false);
       expect(immersiveWorkspace(style,'immersive')).toBe(true);
     }

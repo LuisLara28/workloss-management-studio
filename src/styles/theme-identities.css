@@ -164,3 +164,29 @@ html[data-style='data-flow'] .dot-ok {background:var(--series-1);}
  --identity-edge:color-mix(in srgb,var(--series-1) 38%,var(--line)); --identity-shadow:0 0 22px -13px var(--series-1);
 }
 html[data-style='midnight-neon'][data-theme='dark'] .glow-line .recharts-line-curve {filter:drop-shadow(0 0 3px var(--chart-line));}
+
+/* Industrial architecture, layered surfaces and a floating navigation frame. */
+[data-style='immersive-industrial'][data-theme] {
+ --identity-radius:16px;--identity-control:10px;--identity-panel-radius:20px;
+ --identity-material:color-mix(in srgb,var(--surface) 89%,transparent);
+ --identity-panel:var(--surface);
+ --identity-edge:color-mix(in srgb,var(--line-strong) 74%,var(--theme-accent));
+ --identity-shadow:inset 0 1px 0 rgb(255 255 255 / .09),0 14px 26px -19px rgb(0 0 0 / .65);
+ --identity-wash:radial-gradient(ellipse at 100% 0%,color-mix(in srgb,var(--series-2) 10%,transparent),transparent 65%);
+ --workspace-deck:var(--canvas);
+ --workspace-rail:var(--surface);
+ --workspace-rail-ink:var(--ink-2);
+ --workspace-rail-selected:var(--theme-accent-soft);
+ --workspace-rail-selected-ink:var(--theme-accent-strong);
+ --identity-kpi-tint:6%;--identity-bar-radius:4px;
+ --r-card:16px;--r-panel:20px;--r-control:10px;--r-button:10px;--r-segment:8px;
+}
+[data-style='immersive-industrial'][data-theme='light']{--identity-material:color-mix(in srgb,var(--surface) 94%,transparent);--identity-shadow:inset 0 1px 0 #fff,0 10px 24px -18px #24384766;}
+html[data-style='immersive-industrial'][data-theme] .wms-card-header h2 {font-size:14px;font-weight:600;letter-spacing:-.02em;}
+html[data-style='immersive-industrial'][data-theme] .wms-workspace-title {font-size:clamp(20px,2.5vw,32px);font-weight:500;letter-spacing:-.035em;}
+html[data-style='immersive-industrial'][data-theme] .wms-topbar {border-bottom-color:var(--identity-edge);}
+html[data-style='immersive-industrial'][data-theme] .wms-dock {border-radius:15px;}
+html[data-style='immersive-industrial'][data-theme] .wms-dock-link {border-radius:10px;}
+html[data-style='immersive-industrial'][data-theme] .wms-metric-tile {font-variant-numeric:tabular-nums;}
+html[data-style='immersive-industrial'][data-theme][data-material-cards='theme'] .wms-card:not(.wms-metric-tile) {background:linear-gradient(145deg,color-mix(in srgb,var(--surface) 96%,transparent),var(--identity-material)) !important;}
+html[data-style='immersive-industrial'][data-theme][data-material-kpis='theme'] .wms-metric-tile {background:linear-gradient(145deg,color-mix(in srgb,var(--metric-accent,var(--series-1)) 8%,var(--surface)),var(--identity-material)) !important;}

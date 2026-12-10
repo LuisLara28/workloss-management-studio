@@ -15,6 +15,7 @@ export const THEME_IDENTITIES = {
   'ember-slate': {title:'Volcanic slate',barStyle:'gradient',lineStyle:'smooth',heroStyle:'line'},
   'dune': {title:'Desert contours',barStyle:'lollipop',lineStyle:'smooth',heroStyle:'dots'},
   'midnight-neon': {title:'Night circuit',barStyle:'dots',lineStyle:'smooth',heroStyle:'matrix'},
+  'immersive-industrial': {title:'Industrial landscape',barStyle:'glass',lineStyle:'straight',heroStyle:'line'},
 } as const;
 
 type IdentityStyle = keyof typeof THEME_IDENTITIES;
@@ -27,5 +28,5 @@ export function effectiveCharts<T extends ChartOptions & { style:IdentityStyle; 
 
 /** Workspace geometry is independent of chart and print preferences. */
 export function immersiveWorkspace(style: IdentityStyle, layout: 'theme' | 'classic' | 'immersive'): boolean {
-  return layout === 'immersive' || (layout === 'theme' && style === 'glass');
+  return layout === 'immersive' || (layout === 'theme' && (style === 'glass' || style === 'immersive-industrial'));
 }
