@@ -31,6 +31,9 @@ export function paintStrength(style: BackgroundStyle, dark: boolean, intensity: 
       return ((dark ? 0.1 : 0.12) + 0.16 * intensity) * 1.7 * 0.5;
     case 'material':
       return Math.min(0.9, (dark ? 0.34 : 0.26) * (0.4 + 0.6 * intensity) * 2 * 0.5);
+    case 'obsidian-flow':
+    case 'ambient-particles':
+      return Math.min(.95,.25+.55*intensity);
     case 'network':
       return (dark ? 0.55 : 0.42) * (0.4 + 0.6 * intensity) * 1.8 * 0.5;
   }

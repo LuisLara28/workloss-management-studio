@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { resolveMediaType } from '@/features/motion/media-store';
 import { STYLES } from '@/features/appearance/appearance';
 import { backgroundColors, estimateContrast, improveContrast, needsFix, paintStrength } from '@/features/motion/contrast';
 import { contrast, type MotionPalette } from '@/features/motion/palette';
@@ -15,6 +16,17 @@ const LIGHT: MotionPalette = {
 };
 
 describe('motion preferences', () => {
+  it('accepts supported extensions when Windows supplies no MIME and rejects unrelated MIME',()=>{
+    expect(resolveMediaType('loop.MP4','')).toBe('video/mp4');
+    expect(resolveMediaType('loop.webm','application/octet-stream')).toBe('video/webm');
+    expect(()=>resolveMediaType('loop.mp4','application/pdf')).toThrow();
+    expect(()=>resolveMediaType('loop.exe','')).toThrow();
+  });
+  it('preserves old media references and defaults new presentation settings',()=>{
+    const p=MotionPrefsSchema.parse({background:'custom',customMedia:{id:'old',name:'loop.mp4',kind:'video',mime:'video/mp4',size:100}});
+    expect(p.customMedia?.id).toBe('old');expect(p.mediaFit).toBe('cover');expect(p.mediaVeil).toBe(.32);expect(p.mediaEnd).toBeNull();
+    expect(MotionPrefsSchema.safeParse({mediaVeil:1.5}).success).toBe(false);
+  });
   it('defaults keep every theme as it was: static background, no glass', () => {
     expect(DEFAULT_MOTION.background).toBe('static');
     expect(DEFAULT_MOTION.glass).toBe(false);

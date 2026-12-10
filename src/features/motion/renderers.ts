@@ -226,6 +226,36 @@ export function network(): Renderer {
   };
 }
 
-export const RENDERERS = { aurora, topography, material, network } as const;
+/** Slow folded ribbons; no assets or network. */
+export function obsidianFlow():Renderer{
+  return {scale:low=>low?.35:.6,fps:low=>low?8:16,draw(ctx,w,h,t,p,o){
+    fillBase(ctx,w,h,p);
+    const bands=o.low?5:8;
+    for(let i=0;i<bands;i++){
+      const y=h*(i/(bands-1)),amp=h*(.09+.05*o.intensity),phase=i*.63+t*.045;
+      ctx.beginPath();
+      for(let x=-12;x<=w+12;x+=8){const yy=y+amp*Math.sin(x/w*TAU*.85+phase)+h*.045*Math.sin(x/w*TAU*2.1-phase);if(x===-12)ctx.moveTo(x,yy);else ctx.lineTo(x,yy);}
+      const grad=ctx.createLinearGradient(0,0,w,h);
+      grad.addColorStop(0,rgba(p.base,.1));grad.addColorStop(.38,rgba(p.series[i%p.series.length]!, .12+.22*o.intensity));grad.addColorStop(.62,rgba(p.ink,.07+.1*o.intensity));grad.addColorStop(1,rgba(p.base,.05));
+      ctx.lineWidth=h*.115;ctx.strokeStyle=grad;ctx.stroke();
+      ctx.lineWidth=Math.max(1,h*.003);ctx.strokeStyle=rgba(p.accent,.15+.2*o.intensity);ctx.stroke();
+    }
+  }};
+}
+export function ambientParticles():Renderer{
+  return {scale:low=>low?.35:.6,fps:low=>low?8:16,draw(ctx,w,h,t,p,o){
+    fillBase(ctx,w,h,p);
+    const count=o.low?22:48;
+    for(let i=0;i<count;i++){
+      const x=((i*.618033+t*.002*(1+i%3))%1)*w,y=((i*.414214+t*.0015*(1+i%5))%1)*h;
+      const radius=Math.max(3,Math.min(w,h)*(.012+(i%5)*.004));
+      const g=ctx.createRadialGradient(x,y,0,x,y,radius);
+      const c=p.series[i%p.series.length]!;
+      g.addColorStop(0,rgba(c,.2+.35*o.intensity));g.addColorStop(1,rgba(c,0));
+      ctx.fillStyle=g;ctx.fillRect(x-radius,y-radius,radius*2,radius*2);
+    }
+  }};
+}
+export const RENDERERS = { aurora, topography, material, network, 'obsidian-flow':obsidianFlow, 'ambient-particles':ambientParticles } as const;
 export type CanvasBackground = keyof typeof RENDERERS;
 export const isCanvasBackground = (b: string): b is CanvasBackground => b in RENDERERS;

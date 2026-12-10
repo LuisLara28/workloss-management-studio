@@ -6,9 +6,9 @@ import { useAppearance } from '@/features/appearance/appearance';
 import { THEME_IDENTITIES } from '@/features/appearance/theme-identities';
 import { AnimatedBackground } from '@/features/motion/AnimatedBackground';
 import { contrastLevel, estimateContrast, improveContrast, needsFix } from '@/features/motion/contrast';
-import { deleteMedia, MAX_MEDIA_BYTES, MEDIA_TYPES, saveMedia } from '@/features/motion/media-store';
+import { deleteMedia, MAX_MEDIA_BYTES, MEDIA_ACCEPT, saveMedia, listMedia, registerLegacyMedia } from '@/features/motion/media-store';
 import { onThemeChange, readPalette, type MotionPalette } from '@/features/motion/palette';
-import { BACKGROUND_INFO, BACKGROUNDS, SUGGESTED, useMotion, type BackgroundStyle, type MotionPrefs, type MotionStore } from '@/features/motion/prefs';
+import { BACKGROUND_INFO, BACKGROUNDS, SUGGESTED, useMotion, type BackgroundStyle, type MotionPrefs, type MotionStore, type MediaRef } from '@/features/motion/prefs';
 import { useToast } from '@/features/notifications/toast';
 import { cn } from '@/utils/cn';
 
@@ -19,18 +19,9 @@ function useLivePalette(): MotionPalette {
   return palette;
 }
 
-/** Is a stored media file still used by another theme (or by the shared set)? */
-function usedElsewhere(store: MotionStore, style: string, id: string): boolean {
-  const others: (MotionPrefs | undefined)[] = store.shared
-    ? Object.values(store.themes)
-    : [store.all, ...Object.entries(store.themes).filter(([k]) => k !== style).map(([, v]) => v)];
-  return others.some((o) => o?.customMedia?.id === id);
+function referencedMedia(store:MotionStore):MediaRef[]{
+  return [...new Map([store.all,...Object.values(store.themes)].flatMap(p=>p?.customMedia?[[p.customMedia.id,p.customMedia] as const]:[])).values()];
 }
-
-function allMedia(store: MotionStore): string[] {
-  return [store.all, ...Object.values(store.themes)].flatMap((o) => (o?.customMedia ? [o.customMedia.id] : []));
-}
-
 function Switch({ checked, onChange, label, disabled }: { checked: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
   return (
     <button
@@ -105,6 +96,13 @@ export function MotionStudio() {
   const palette = useLivePalette();
   const file = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
+  const [library,setLibrary]=useState<MediaRef[]>([]);
+  const [libraryError,setLibraryError]=useState('');
+  const [mediaStatus,setMediaStatus]=useState('');
+  const current=useRef(m);current.current=m;
+  const refreshLibrary=async()=>{try{setLibrary(await listMedia());setLibraryError('');}catch(e){setLibraryError(String(e));}};
+  useEffect(()=>{let alive=true;void (async()=>{try{for(const ref of referencedMedia(current.current.store))await registerLegacyMedia(ref);const items=await listMedia();if(alive){setLibrary(items);setLibraryError('');}}catch(e){if(alive)setLibraryError(String(e));}})();return()=>{alive=false;};},[m.store.all.customMedia?.id,m.style,m.prefs.customMedia?.id]);
+  const chooseMedia=(ref:MediaRef)=>{setMediaStatus('Loading local media…');current.current.update({customMedia:ref,background:'custom',mediaStart:0,mediaEnd:null});};
   const p = m.prefs;
   const theme = THEME_IDENTITIES[m.style].title;
   const suggested = SUGGESTED[m.style];
@@ -124,14 +122,15 @@ export function MotionStudio() {
   };
 
   const importFile = async (f: File | undefined) => {
-    if (!f) return;
+    if (!f || busy) return;
+    const scope=m.store.shared?'all':m.style;
     setBusy(true);
     try {
       const ref = await saveMedia(f);
-      const old = p.customMedia;
-      m.update({ customMedia: ref, background: 'custom' });
-      if (old && !usedElsewhere(m.store, m.style, old.id)) await deleteMedia(old.id).catch(() => {});
-      toast.success('Background imported', `${ref.name} is stored on this computer.`);
+      const active=current.current;
+      if((active.store.shared?'all':active.style)===scope)chooseMedia(ref);
+      await refreshLibrary();
+      toast.success('Media verified and saved', `${ref.name} is in your local library.`);
     } catch (e) {
       toast.error('Background not imported', e instanceof Error ? e.message : String(e));
     } finally {
@@ -140,24 +139,12 @@ export function MotionStudio() {
     }
   };
 
-  const removeFile = async () => {
-    const old = p.customMedia;
-    if (!old) return;
-    m.update({ customMedia: null, background: p.background === 'custom' ? 'static' : p.background });
-    if (!usedElsewhere(m.store, m.style, old.id)) await deleteMedia(old.id).catch(() => {});
-  };
-
-  const resetCurrent = async () => {
-    const old = p.customMedia;
-    m.resetCurrent();
-    if (old && !usedElsewhere(m.store, m.style, old.id)) await deleteMedia(old.id).catch(() => {});
-  };
-
-  const resetAll = async () => {
-    const ids = allMedia(m.store);
-    m.resetAll();
-    await Promise.all(ids.map((id) => deleteMedia(id).catch(() => {})));
-    toast.success('Motion settings reset', 'Every theme is back to the Static background.');
+  const removeFile=()=>{m.update({customMedia:null,background:p.background==='custom'?'static':p.background});setMediaStatus('');};
+  const resetCurrent=()=>{m.resetCurrent();setMediaStatus('');};
+  const resetAll=()=>{m.resetAll();setMediaStatus('');toast.success('Motion settings reset','Media library retained.');};
+  const removeLibrary=async(ref:MediaRef)=>{
+    if(referencedMedia(current.current.store).some(r=>r.id===ref.id)){toast.error('Media in use','Detach it from every theme before deleting.');return;}
+    try{await deleteMedia(ref.id);await refreshLibrary();}catch(e){toast.error('Could not delete media',String(e));}
   };
 
   return (
@@ -201,7 +188,7 @@ export function MotionStudio() {
 
       {/* Large preview: the selected background behind sample cards, with the glass and glow settings applied. */}
       <div className="relative h-60 overflow-hidden rounded-xl border border-line bg-canvas" role="img" aria-label={`Preview of the ${BACKGROUND_INFO[p.background].label} background with sample cards`}>
-        <AnimatedBackground prefs={p} motionAllowed={m.motionAllowed} lowPower={m.lowPower} />
+        <AnimatedBackground prefs={p} motionAllowed={m.motionAllowed} lowPower={m.lowPower} onMediaStatus={setMediaStatus}/>
         <div className="wms-motion-scope relative flex h-full flex-col gap-3 p-4" data-motion-glass={glassOn ? 'on' : 'off'}>
           <div className="flex items-baseline justify-between gap-3">
             <span className="text-sm font-semibold tracking-tight text-ink">Overview</span>
@@ -242,7 +229,7 @@ export function MotionStudio() {
               className={cn('group rounded-lg border p-1.5 text-left transition-colors', selected ? 'border-ink ring-1 ring-ink' : 'border-line hover:border-line-strong')}
             >
               <span className="relative block aspect-[16/10] overflow-hidden rounded-md border border-line bg-canvas">
-                <AnimatedBackground prefs={p} styleOverride={b} preview motionAllowed={m.motionAllowed} lowPower={m.lowPower} />
+                {b==='custom'?(!empty&&<span className="absolute inset-0 grid place-items-center text-2xs text-ink-2">{p.customMedia?.kind==='video'?'Saved video':'Saved image'}</span>):<AnimatedBackground prefs={p} styleOverride={b} preview motionAllowed={m.motionAllowed} lowPower={m.lowPower} />}
                 {b === 'static' ? <span className="absolute inset-0 flex items-center justify-center text-2xs text-ink-3">Theme</span> : null}
                 {empty ? (
                   <span className="absolute inset-1 flex flex-col items-center justify-center gap-1 rounded border border-dashed border-line-strong text-2xs text-ink-3">
@@ -291,10 +278,10 @@ export function MotionStudio() {
         <div className="min-w-0">
           <h4 className="text-xs font-medium">Custom background</h4>
           <p className="mt-0.5 text-2xs text-ink-3">MP4 or WebM video, or a PNG, JPEG or WebP image, up to {MAX_MEDIA_BYTES / 1024 / 1024} MB. Kept on this computer; nothing is uploaded. Videos play muted.</p>
-          <input ref={file} type="file" className="hidden" accept={Object.keys(MEDIA_TYPES).join(',')} onChange={(e) => void importFile(e.target.files?.[0])} />
+          <input ref={file} type="file" className="hidden" accept={MEDIA_ACCEPT} onChange={(e) => void importFile(e.target.files?.[0])} />
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <Button size="sm" onClick={() => file.current?.click()} disabled={busy}>
-              <ImagePlus size={12} /> {busy ? 'Importing…' : p.customMedia ? 'Replace file' : 'Import file'}
+              <ImagePlus size={12} /> {busy ? 'Importing…' : 'Import file'}
             </Button>
             {p.customMedia ? (
               <>
@@ -302,11 +289,21 @@ export function MotionStudio() {
                   {p.customMedia.name} ({(p.customMedia.size / 1024 / 1024).toFixed(1)} MB)
                 </span>
                 <Button size="sm" variant="ghost" onClick={() => void removeFile()}>
-                  <Trash2 size={12} /> Remove
+                  <Trash2 size={12} /> Detach
                 </Button>
               </>
             ) : null}
           </div>
+          {p.background==='custom'&&p.customMedia&&<p role="status" className="mt-2 text-xs text-ink-2">{mediaStatus}</p>}
+          <div className="mt-3 rounded-lg border border-dashed border-line p-3 text-xs text-ink-2" onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();void importFile(e.dataTransfer.files[0]);}}>Drop a video or image here to import.</div>
+          <h4 className="mt-3 text-xs font-medium">Local media library · {library.length}</h4>
+          {libraryError&&<p role="alert" className="text-xs text-bad-ink">{libraryError}</p>}
+          <div className="mt-2 max-h-56 space-y-1 overflow-auto">{library.map(ref=><div key={ref.id} className="flex items-center gap-2 rounded-lg border border-line p-2"><div className="min-w-0 flex-1"><p className="truncate text-xs" title={ref.name}>{ref.name}</p><p className="text-2xs text-ink-3">{(ref.size/1024/1024).toFixed(1)} MB{ref.width&&ref.height?` · ${ref.width} × ${ref.height}`:''}{ref.duration?` · ${ref.duration.toFixed(1)} s`:''}</p></div><Button size="sm" disabled={busy} onClick={()=>chooseMedia(ref)}>{p.customMedia?.id===ref.id?'Selected':'Use'}</Button><Button size="icon" variant="ghost" aria-label={'Delete '+ref.name} disabled={busy||referencedMedia(m.store).some(r=>r.id===ref.id)} onClick={()=>void removeLibrary(ref)}><Trash2 size={12}/></Button></div>)}</div>
+          {p.customMedia&&<div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <Control label="Media fit"><Segmented label="Media fit" value={p.mediaFit} onChange={v=>m.update({mediaFit:v})} options={[{value:'cover',label:'Cover'},{value:'contain',label:'Contain'},{value:'fill',label:'Fill'}]}/></Control>
+            {([['mediaX','Horizontal position',0,100,1],['mediaY','Vertical position',0,100,1],['mediaVeil','Theme veil',0,.9,.05],['mediaBrightness','Brightness',.5,1.5,.05],['mediaContrast','Contrast',.5,1.5,.05],['mediaSaturation','Saturation',0,2,.05]] as const).map(([key,label,min,max,step])=><Control key={key} label={label} value={p[key].toFixed(2)}><Slider label={label} value={p[key]} min={min} max={max} step={step} onChange={v=>m.update({[key]:v})}/></Control>)}
+            {p.customMedia.kind==='video'&&p.customMedia.duration&&<><Control label="Loop start / still frame" value={p.mediaStart.toFixed(1)+' s'}><Slider label="Loop start" value={p.mediaStart} min={0} max={Math.max(0,p.customMedia.duration-.1)} step={.1} onChange={v=>m.update({mediaStart:v,mediaEnd:p.mediaEnd!==null&&p.mediaEnd<=v?null:p.mediaEnd})}/></Control><Control label="Loop end" value={p.mediaEnd===null?'Full duration':p.mediaEnd.toFixed(1)+' s'}><Slider label="Loop end" value={p.mediaEnd??p.customMedia.duration} min={Math.min(p.mediaStart+.1,p.customMedia.duration)} max={p.customMedia.duration} step={.1} onChange={v=>m.update({mediaEnd:v})}/><Button size="sm" variant="ghost" onClick={()=>m.update({mediaEnd:null})}>Full</Button></Control></>}
+          </div>}
         </div>
         <div className="min-w-0">
           <h4 className="text-xs font-medium">Text contrast</h4>
@@ -325,7 +322,7 @@ export function MotionStudio() {
               ) : null}
             </>
           ) : (
-            <p className="mt-1 text-2xs text-ink-3">Not estimated for custom media. A light veil of the theme canvas is placed over it; check headings by eye.</p>
+            <p className="mt-1 text-2xs text-ink-3">Not estimated for custom media. Use Theme veil and Material Studio opacity to maintain readable headings.</p>
           )}
         </div>
       </div>

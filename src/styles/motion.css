@@ -183,7 +183,7 @@ html[data-motion-low='on'] .skeleton {
   position: absolute;
   inset: 0;
   background: var(--canvas);
-  opacity: 0.32;
+  opacity: var(--custom-veil, 0.32);
 }
 
 /* ---- Dashboard motion (Overview proof of concept) ---------------------------------------------------------------- */

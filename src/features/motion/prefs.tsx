@@ -10,7 +10,7 @@ import { getRawSetting, setSetting } from '@/repositories/settings.repo';
  * set can apply to every theme. The defaults keep every theme exactly as it was (Static background, no glass).
  */
 
-export const BACKGROUNDS = ['aurora', 'topography', 'material', 'network', 'liquid-glass', 'static', 'custom'] as const;
+export const BACKGROUNDS = ['aurora', 'topography', 'material', 'network', 'liquid-glass', 'obsidian-flow', 'ambient-particles', 'static', 'custom'] as const;
 export type BackgroundStyle = (typeof BACKGROUNDS)[number];
 
 export const BACKGROUND_INFO: Record<BackgroundStyle, { label: string; text: string }> = {
@@ -19,6 +19,8 @@ export const BACKGROUND_INFO: Record<BackgroundStyle, { label: string; text: str
   material: { label: 'Material Flow', text: 'Soft textile-like waves' },
   network: { label: 'Data Network', text: 'Sparse points and their connections' },
   'liquid-glass': { label: 'Liquid Glass', text: 'Translucent light and soft reflections' },
+  'obsidian-flow': {label:'Obsidian Flow',text:'Layered metallic ribbons and slow moving light'},
+  'ambient-particles': {label:'Ambient Particles',text:'Soft luminous particles drifting through the theme colors'},
   static: { label: 'Static', text: 'The theme background, no animation' },
   custom: { label: 'Custom media', text: 'Your own MP4, WebM or image, stored on this computer' },
 };
@@ -30,7 +32,7 @@ export const SUGGESTED: Record<Appearance['style'], BackgroundStyle> = {
   'midnight-neon': 'network',
 };
 
-export const MediaRefSchema = z.object({ id: z.string(), name: z.string(), kind: z.enum(['video', 'image']), mime: z.string(), size: z.number() });
+export const MediaRefSchema = z.object({ id: z.string(), name: z.string(), kind: z.enum(['video', 'image']), mime: z.string(), size: z.number(), width:z.number().positive().optional(), height:z.number().positive().optional(), duration:z.number().positive().optional() });
 export type MediaRef = z.infer<typeof MediaRefSchema>;
 
 export const MotionPrefsSchema = z.object({
@@ -49,6 +51,15 @@ export const MotionPrefsSchema = z.object({
   /** Strength of the hover and selection edge light. */
   glow: z.number().min(0).max(1).default(0.35),
   customMedia: MediaRefSchema.nullable().default(null),
+  mediaFit:z.enum(['cover','contain','fill']).default('cover'),
+  mediaX:z.number().min(0).max(100).default(50),
+  mediaY:z.number().min(0).max(100).default(50),
+  mediaVeil:z.number().min(0).max(0.9).default(0.32),
+  mediaBrightness:z.number().min(0.5).max(1.5).default(1),
+  mediaContrast:z.number().min(0.5).max(1.5).default(1),
+  mediaSaturation:z.number().min(0).max(2).default(1),
+  mediaStart:z.number().min(0).default(0),
+  mediaEnd:z.number().min(0).nullable().default(null),
 });
 export type MotionPrefs = z.infer<typeof MotionPrefsSchema>;
 export const DEFAULT_MOTION: MotionPrefs = MotionPrefsSchema.parse({});

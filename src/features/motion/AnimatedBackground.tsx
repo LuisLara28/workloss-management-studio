@@ -16,6 +16,7 @@ export interface AnimatedBackgroundProps {
   /** Small preview: lower frame rate, blur scaled down, no adaptive quality. */
   preview?: boolean;
   className?: string;
+  onMediaStatus?: (message:string)=>void;
 }
 
 /**
@@ -23,7 +24,7 @@ export interface AnimatedBackgroundProps {
  * or a video) driven by the shared clock, which stops when the window is hidden or out of focus. With animations off
  * or reduced motion requested it shows a still frame of the same background.
  */
-export const AnimatedBackground = memo(function AnimatedBackground({ prefs, motionAllowed, lowPower, styleOverride, preview, className }: AnimatedBackgroundProps) {
+export const AnimatedBackground = memo(function AnimatedBackground({ prefs, motionAllowed, lowPower, styleOverride, preview, className, onMediaStatus }: AnimatedBackgroundProps) {
   const style = styleOverride ?? prefs.background;
   const running = motionAllowed && prefs.animate;
   if (style === 'static') return null;
@@ -34,14 +35,14 @@ export const AnimatedBackground = memo(function AnimatedBackground({ prefs, moti
     ['--motion-intensity' as string]: String(prefs.intensity),
   };
   return (
-    <div className={cn('wms-motion-layer', className)} aria-hidden data-motion-bg={style}>
+    <div className={cn('wms-motion-layer', className)} aria-hidden data-motion-bg={style} style={style==='custom'?{['--custom-veil' as string]:prefs.mediaVeil}:undefined}>
       <div className="wms-motion-paint" style={layerStyle}>
         {isCanvasBackground(style) ? (
           <CanvasLayer key={style} name={style} running={running} speed={prefs.speed} intensity={prefs.intensity} low={lowPower} preview={Boolean(preview)} />
         ) : style === 'liquid-glass' ? (
           <LiquidGlass running={running} />
         ) : style === 'custom' ? (
-          <CustomMedia media={prefs.customMedia} running={running} speed={prefs.speed} />
+          <CustomMedia media={prefs.customMedia} running={running&&!preview} prefs={prefs} onStatus={onMediaStatus} />
         ) : null}
       </div>
     </div>
@@ -144,46 +145,43 @@ function LiquidGlass({ running }: { running: boolean }) {
   );
 }
 
-function CustomMedia({ media, running, speed }: { media: MediaRef | null; running: boolean; speed: number }) {
-  const [url, setUrl] = useState<string | null>(null);
-  const [missing, setMissing] = useState(false);
-  const video = useRef<HTMLVideoElement>(null);
-
-  useEffect(() => {
-    if (!media) return;
-    let alive = true;
-    let objectUrl: string | null = null;
-    void loadMedia(media.id)
-      .then((blob) => {
-        if (!alive) return;
-        if (!blob) return setMissing(true);
-        objectUrl = URL.createObjectURL(blob);
-        setUrl(objectUrl);
-      })
-      .catch(() => alive && setMissing(true));
-    return () => {
-      alive = false;
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
-      setUrl(null);
-      setMissing(false);
+function CustomMedia({media,running,prefs,onStatus}:{media:MediaRef|null;running:boolean;prefs:MotionPrefs;onStatus?: (message:string)=>void}){
+  const [url,setUrl]=useState<{id:string;value:string}|null>(null);
+  const video=useRef<HTMLVideoElement>(null);
+  const id=media?.id;
+  const status=useRef(onStatus);status.current=onStatus;
+  useEffect(()=>{
+    if(!id)return;
+    let alive=true,objectUrl:string|null=null;
+    status.current?.('Loading local media…');
+    void loadMedia(id).then(blob=>{
+      if(!alive)return;
+      if(!blob){status.current?.('Media missing from local storage. Import it again.');return;}
+      objectUrl=URL.createObjectURL(blob);setUrl({id,value:objectUrl});
+    }).catch(e=>{if(alive)status.current?.('Could not load local media: '+String(e));});
+    return()=>{alive=false;if(objectUrl)URL.revokeObjectURL(objectUrl);};
+  },[id]);
+  const src=url?.id===id?url?.value:undefined;
+  useEffect(()=>{
+    const v=video.current;if(!v||!src)return;
+    const start=()=>Math.min(prefs.mediaStart,Math.max(0,v.duration-.1));
+    const end=()=>prefs.mediaEnd!==null&&prefs.mediaEnd>start()?Math.min(prefs.mediaEnd,v.duration):v.duration;
+    const seek=()=>{if(Number.isFinite(v.duration)){try{v.currentTime=start();}catch{/* metadata not seekable yet */}}};
+    const onTime=()=>{if(Number.isFinite(v.duration)&&v.currentTime>=end()-.04&&running){seek();}};
+    const onEnded=()=>{seek();if(running&&!document.hidden&&document.hasFocus())void v.play().catch(e=>status.current?.('Playback blocked: '+String(e)));};
+    const sync=(paused:boolean)=>{
+      v.playbackRate=prefs.speed;
+      if(running&&!paused)void v.play().then(()=>status.current?.('Video playing')).catch(e=>{if(e.name!=='AbortError')status.current?.('Playback blocked: '+String(e));});
+      else{v.pause();status.current?.('Video paused (motion settings or window focus)');}
     };
-  }, [media]);
-
-  useEffect(() => {
-    const v = video.current;
-    if (!v) return;
-    v.playbackRate = speed;
-    return onPauseChange((paused) => {
-      if (running && !paused) void v.play().catch(() => {});
-      else v.pause();
-    });
-  }, [url, running, speed]);
-
-  if (!media || missing) return null;
-  if (!url) return null;
-  return media.kind === 'video' ? (
-    <video ref={video} className="wms-motion-media" src={url} muted loop playsInline preload="auto" disablePictureInPicture />
-  ) : (
-    <img className="wms-motion-media" src={url} alt="" draggable={false} />
-  );
+    const ready=()=>{seek();sync(document.hidden||!document.hasFocus());};
+    v.addEventListener('loadedmetadata',ready);v.addEventListener('timeupdate',onTime);v.addEventListener('ended',onEnded);
+    if(v.readyState>=1)seek();
+    const off=onPauseChange(sync);
+    return()=>{off();v.removeEventListener('loadedmetadata',ready);v.removeEventListener('timeupdate',onTime);v.removeEventListener('ended',onEnded);v.pause();};
+  },[src,running,prefs.speed,prefs.mediaStart,prefs.mediaEnd]);
+  if(!media||!src)return null;
+  const style:CSSProperties={objectFit:prefs.mediaFit,objectPosition:`${prefs.mediaX}% ${prefs.mediaY}%`,filter:`brightness(${prefs.mediaBrightness}) contrast(${prefs.mediaContrast}) saturate(${prefs.mediaSaturation})`};
+  const error=()=>status.current?.('Media failed to decode. Import a compatible MP4 H.264, WebM or image.');
+  return media.kind==='video'?<video ref={video} className="wms-motion-media" src={src} style={style} muted playsInline preload="auto" disablePictureInPicture onError={error}/>:<img className="wms-motion-media" src={src} style={style} alt="" draggable={false} onLoad={()=>status.current?.('Image loaded')} onError={error}/>;
 }
