@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildHandover, closedMonths, type SourceMonth } from '@/features/program-investigation/handover';
+import { buildHandover, closedMonths, handoverMonths, type SourceMonth } from '@/features/program-investigation/handover';
 import type { ExplorerOrder } from '@/features/program-investigation/data';
 import { DEFAULT_CALC_CONFIG as cfg } from '@/validators/calc-config.schema';
 import type { TargetRecord } from '@/services/targets.service';
@@ -15,6 +15,27 @@ describe('Three closed month handover evidence',()=>{
     expect(closedMonths('2026-11-30','2026-12-04').map(m=>m.label)).toEqual(['2026-09','2026-10','2026-11']);
     expect(closedMonths('2026-12-01','2026-12-01','2026-11-29').map(m=>m.label)).toEqual(['2026-08','2026-09','2026-10']);
     expect(closedMonths('2027-01-05','2027-01-06').map(m=>m.label)).toEqual(['2026-10','2026-11','2026-12']);
+  });
+  it('adds a provisional MTD without changing closed-month approval or totals',()=>{
+    const shown=handoverMonths('2026-12-08','2026-12-10','2026-12-08');
+    expect(shown.map(m=>m.label)).toEqual(['2026-09','2026-10','2026-11','2026-12']);
+    expect(shown[3]).toEqual({label:'2026-12',from:'2026-12-01',to:'2026-12-08',partial:true});
+    const data=[...rows,row(4,'2026-12-08',{net_wl:90}),row(5,'2026-12-09',{net_wl:999})];
+    const extraSource={month:'2026-12',machine:'SLF01',orders:1,costed_orders:1};
+    const g=buildHandover(data,shown,[...sources,extraSource],cfg,[target])[0]!;
+    expect(g.status).toBe('Ready for engineering review');
+    expect(g.observed).toBe(3);
+    expect(g.total.netWorkloss).toBe(60);
+    expect(g.detail[3]?.m?.netWorkloss).toBe(90);
+    expect(g.detail[3]?.ev.status).toBe('above_target');
+    expect(g.closedOrderIds).toEqual([1,2,3]);
+    expect(g.orderIds).toEqual([1,2,3,4]);
+    const mtdOnly=buildHandover([data[3]!],shown,[...sources,extraSource],cfg,[target])[0]!;
+    expect(mtdOnly.observed).toBe(0);
+    expect(mtdOnly.status).toBe('Insufficient evidence');
+    expect(handoverMonths('2026-11-30','2026-12-10')).toHaveLength(3);
+    expect(handoverMonths('2026-12-10','2026-12-10','2026-12-08',false)).toEqual(months);
+    expect(handoverMonths('2027-01-02','2027-01-03').map(m=>m.label)).toEqual(['2026-10','2026-11','2026-12','2027-01']);
   });
   it('requires actual positive production in every month and does not approve',()=>{
     expect(build(rows)[0]?.status).toBe('Ready for engineering review');
