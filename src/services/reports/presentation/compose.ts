@@ -26,7 +26,10 @@ export interface ComposeInput {
 const WORKLOSS = new Set(['daily', 'weekly', 'monthly', 'program_trend']);
 
 export function composeReport({ report, lookup, options, measurer }: ComposeInput): SceneDocument {
-  const id = printIdentity(options.style, 'light');
+  const id = printIdentity(options.style, options.mode ?? 'light');
+  if (options.material === 'glass') { id.card = 'glass'; id.cardRadii = 12; }
+  if (options.material === 'neumorphism') { id.card = 'neumorphism'; id.cardRadii = 12; }
+  if (options.material === 'flat') { id.card = 'rule'; id.cardRadii = 0; }
   const frame: FrameContext = { id, m: measurer, kind: report.kind, header: report.header };
   const measure = new Draw(id, measurer);
   // Notes that do not fit the header are printed in full on a notes block.

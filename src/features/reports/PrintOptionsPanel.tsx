@@ -27,6 +27,16 @@ export function PrintOptionsPanel({ compact = false }: { compact?: boolean }) {
           {STYLES.map((s) => <option key={s} value={s}>{printIdentity(s).name}</option>)}
         </select>
       </label>
+      <label className="block text-2xs text-ink-3">Report color mode
+        <select className={select} value={a.pdfMode} onChange={(e) => set('pdfMode', e.target.value as Appearance['pdfMode'])}>
+          <option value="light">Light · print friendly</option><option value="dark">Dark · presentation</option><option value="active">Follow workspace</option>
+        </select>
+      </label>
+      <label className="block text-2xs text-ink-3">Report material
+        <select className={select} value={a.pdfMaterial} onChange={(e) => set('pdfMaterial', e.target.value as Appearance['pdfMaterial'])}>
+          <option value="theme">Theme default</option><option value="flat">Flat editorial</option><option value="glass">Glassmorphism · vector</option><option value="neumorphism">Neumorphism · vector</option>
+        </select>
+      </label>
       <label className="block text-2xs text-ink-3">Charts
         <select className={select} value={a.pdfCharts} onChange={(e) => set('pdfCharts', e.target.value as Appearance['pdfCharts'])}>
           <option value="current">Use Chart Studio settings</option>

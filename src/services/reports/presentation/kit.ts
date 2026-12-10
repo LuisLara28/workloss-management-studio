@@ -132,10 +132,29 @@ export class Draw {
     const r = id.cardRadii;
     const accent = o.accent ?? c.accent;
     switch (id.card) {
-      case 'glass':
-        this.rect(x, y, w, h, o.tint ?? { kind: 'linear', x1: x, y1: y, x2: x, y2: y + h, stops: [{ offset: 0, color: mixHex(c.surface2, c.paper, 0.35) }, { offset: 1, color: c.paper }] }, r, { color: mixHex(c.line, c.lineStrong, 0.25), width: 0.75 });
-        this.line(x + (typeof r === 'number' ? r : 8), y + 0.9, x + w - (typeof r === 'number' ? r : 8), y + 0.9, '#ffffff', 0.9, undefined, 0.9);
+      case 'glass': {
+        const dark = id.mode === 'dark';
+        const rim = mixHex(c.lineStrong, accent, dark ? 0.32 : 0.16);
+        const base = o.tint ?? c.surface;
+        const hi = mixHex(base, dark ? '#ffffff' : accent, dark ? 0.14 : 0.055);
+        const low = mixHex(base, dark ? '#000000' : c.paper, dark ? 0.15 : 0.35);
+        if (!o.flat) this.rect(x, y + 2, w, h, '#000000', r, undefined, dark ? 0.18 : 0.045);
+        this.rect(x, y, w, h, { kind: 'linear', x1: x, y1: y, x2: x + w * 0.55, y2: y + h, stops: [{ offset: 0, color: hi }, { offset: 0.48, color: base }, { offset: 1, color: low }] }, r, { color: rim, width: 0.65 });
+        const inset = typeof r === 'number' ? Math.min(r, w / 4) : 8;
+        this.line(x + inset, y + 1.1, x + w - inset, y + 1.1, '#ffffff', 0.8, undefined, dark ? 0.24 : 0.86);
         break;
+      }
+      case 'neumorphism': {
+        const base = o.tint ?? c.paper;
+        const shade = mixHex(base, '#000000', id.mode === 'dark' ? 0.55 : 0.18);
+        const light = mixHex(base, '#ffffff', id.mode === 'dark' ? 0.16 : 0.85);
+        if (!o.flat) for (let i = 3; i >= 1; i--) {
+          this.rect(x + i * 0.85, y + i * 0.85, w, h, shade, r, undefined, 0.13);
+          this.rect(x - i * 0.65, y - i * 0.65, w, h, light, r, undefined, 0.20);
+        }
+        this.rect(x, y, w, h, { kind: 'linear', x1: x, y1: y, x2: x + w, y2: y + h, stops: [{ offset: 0, color: mixHex(base, light, 0.24) }, { offset: 1, color: base }] }, r, { color: mixHex(c.line, base, 0.35), width: 0.55 });
+        break;
+      }
       case 'outline':
         this.rect(x, y, w, h, o.tint ?? c.paper, r, { color: c.lineStrong, width: 0.75 });
         break;

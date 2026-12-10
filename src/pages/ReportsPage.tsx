@@ -1,3 +1,4 @@
+import { useTheme } from '@/features/theme/theme';
 import { useAppearance } from '@/features/appearance/appearance';
 import { usePageSession } from '@/hooks/use-page-session';
 import { useQuery } from '@tanstack/react-query';
@@ -33,6 +34,7 @@ import { date } from '@/utils/format';
 
 export function ReportsPage() {
   const {appearance} = useAppearance();
+  const { resolved: workspaceMode } = useTheme();
   const settings = useSettings();
   const bounds = useBounds();
   const targets = useTargets();
@@ -135,7 +137,7 @@ export function ReportsPage() {
 
   // One printable report feeds the print preview, the PDF, Excel and CSV.
   const printable: Report | null = useMemo(() => (report ? { ...report, header: { ...report.header, filters: REPORT_INFO[kind].usesDate ? selectionText : report.header.filters } } : null), [report, kind, selectionText]);
-  const printOptions = useMemo(() => resolvePrintOptions(appearance), [appearance]);
+  const printOptions = useMemo(() => resolvePrintOptions(appearance, { mode: appearance.pdfMode === 'active' ? workspaceMode : appearance.pdfMode }), [appearance, workspaceMode]);
   const print = useReportScene(printable, q.data?.sections, printOptions);
   const [view, setView] = usePageSession<'print' | 'data'>('reports.view', 'print');
 

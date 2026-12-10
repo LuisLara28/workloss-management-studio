@@ -6,6 +6,7 @@ import './styles/palettes.css';
 import './styles/theme-identities.css';
 import './styles/immersive-workspace.css';
 import './styles/motion.css';
+import './styles/materials.css';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Root element missing');

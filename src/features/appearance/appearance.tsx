@@ -20,7 +20,16 @@ export const BAR_STYLES = ['solid', 'gradient', 'glass', 'striped', 'segmented',
 export const LINE_STYLES = ['straight', 'smooth'] as const;
 export const HERO_STYLES = ['area', 'bar', 'dots', 'line', 'matrix'] as const;
 
+export const MATERIALS = ['theme', 'flat', 'glass', 'neumorphism', 'hybrid'] as const;
+export const PRINT_MATERIALS = ['theme', 'flat', 'glass', 'neumorphism'] as const;
+
 export const AppearanceSchema = z.object({
+  material: z.enum(MATERIALS).default('theme'),
+  materialOpacity: z.number().min(50).max(100).default(82),
+  materialBlur: z.number().min(0).max(24).default(12),
+  materialDepth: z.number().min(0).max(20).default(8),
+  pdfMode: z.enum(['light', 'dark', 'active']).default('light'),
+  pdfMaterial: z.enum(PRINT_MATERIALS).default('theme'),
   workspaceLayout: z.enum(['theme','classic','immersive']).default('theme'),
   pdfStyle: z.enum(['active', ...STYLES]).default('active'),
   pdfCharts: z.enum(['current','theme','custom']).default('current'),
@@ -71,7 +80,7 @@ export const STYLE_DEFAULTS: Record<Appearance['style'], Pick<Appearance, 'accen
  * and the Theme accent, which follows it.
  */
 export const APPEARANCE_REVISION = 3;
-export const DEFAULT_APPEARANCE: Appearance = { style: 'glass', ...STYLE_DEFAULTS.glass, workspaceLayout: 'theme', pdfStyle: 'active', pdfCharts: 'current', pdfBarStyle: 'theme', pdfLineStyle: 'theme', pdfTrend: 'theme', pdfLabels: 'smart', pdfDensity: 'comfortable', pdfProfile: 'executive', chartMode: 'theme', barStyle: 'gradient', lineStyle: 'smooth', heroStyle: 'area', animations: true, dashboardLayout: 'standard', revision: APPEARANCE_REVISION };
+export const DEFAULT_APPEARANCE: Appearance = { style: 'glass', ...STYLE_DEFAULTS.glass, workspaceLayout: 'theme', material: 'theme', materialOpacity: 82, materialBlur: 12, materialDepth: 8, pdfMode: 'light', pdfMaterial: 'theme', pdfStyle: 'active', pdfCharts: 'current', pdfBarStyle: 'theme', pdfLineStyle: 'theme', pdfTrend: 'theme', pdfLabels: 'smart', pdfDensity: 'comfortable', pdfProfile: 'executive', chartMode: 'theme', barStyle: 'gradient', lineStyle: 'smooth', heroStyle: 'area', animations: true, dashboardLayout: 'standard', revision: APPEARANCE_REVISION };
 
 /**
  * Preferences saved under an older design revision are moved once (same rule as public/theme-init.js):
@@ -101,6 +110,10 @@ function readLocal(): Appearance {
 export function applyAppearance(a: Appearance): void {
   const el = document.documentElement;
   el.dataset.style = a.style;
+  el.dataset.material = a.material;
+  el.style.setProperty('--material-opacity', String(a.materialOpacity / 100));
+  el.style.setProperty('--material-blur', `${a.materialBlur}px`);
+  el.style.setProperty('--material-depth', `${a.materialDepth}px`);
   el.dataset.accent = a.accent;
   el.dataset.density = a.density;
   const chart = effectiveCharts(a);

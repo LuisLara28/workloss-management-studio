@@ -1,7 +1,7 @@
 import type { Appearance } from '@/features/appearance/appearance';
 import { THEME_IDENTITIES, effectiveCharts } from '@/features/appearance/theme-identities';
 import type { ChartStyle } from './charts';
-import { printIdentity, PRINT_STYLES, type BarStyle, type LineStyle, type PrintStyle, type TrendStyle } from './identity';
+import { printIdentity, PRINT_STYLES, type BarStyle, type LineStyle, type PrintStyle, type TrendStyle, type Mode } from './identity';
 
 /**
  * Print preferences, resolved from the Appearance settings. Changing any of them changes presentation only;
@@ -13,6 +13,8 @@ export type PrintLabels = 'smart' | 'all' | 'none';
 
 export interface PrintOptions {
   style: PrintStyle;
+  mode?: Mode;
+  material?: Appearance['pdfMaterial'];
   chart: ChartStyle;
   density: PrintDensity;
   profile: PrintProfile;
@@ -26,6 +28,8 @@ export function spacing(d: PrintDensity) {
 }
 
 type PrintPrefs = Pick<Appearance, 'style' | 'pdfStyle' | 'pdfCharts' | 'chartMode' | 'barStyle' | 'lineStyle' | 'heroStyle'> & {
+  pdfMode?: Appearance['pdfMode'];
+  pdfMaterial?: Appearance['pdfMaterial'];
   pdfBarStyle?: BarStyle | 'theme';
   pdfLineStyle?: LineStyle | 'theme';
   pdfTrend?: TrendStyle | 'theme';
@@ -34,7 +38,7 @@ type PrintPrefs = Pick<Appearance, 'style' | 'pdfStyle' | 'pdfCharts' | 'chartMo
   pdfProfile?: PrintProfile;
 };
 
-export function resolvePrintOptions(a: PrintPrefs, override: Partial<Pick<PrintOptions, 'profile' | 'style'>> = {}): PrintOptions {
+export function resolvePrintOptions(a: PrintPrefs, override: Partial<Pick<PrintOptions, 'profile' | 'style' | 'mode'>> = {}): PrintOptions {
   const style: PrintStyle = override.style ?? (a.pdfStyle === 'active' ? a.style : PRINT_STYLES.includes(a.pdfStyle as PrintStyle) ? (a.pdfStyle as PrintStyle) : a.style);
   const id = printIdentity(style);
   let bar: BarStyle = id.chart.bar, line: LineStyle = id.chart.line, trend: TrendStyle = id.chart.trend;
@@ -51,6 +55,8 @@ export function resolvePrintOptions(a: PrintPrefs, override: Partial<Pick<PrintO
   }
   return {
     style,
+    mode: override.mode ?? (a.pdfMode === 'dark' ? 'dark' : 'light'),
+    material: a.pdfMaterial ?? 'theme',
     chart: { bar, line, trend, labels: a.pdfLabels ?? 'smart' },
     density: a.pdfDensity ?? 'comfortable',
     profile: override.profile ?? a.pdfProfile ?? 'executive',

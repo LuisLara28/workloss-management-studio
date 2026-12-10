@@ -29,6 +29,11 @@
   el.dataset.barStyle = ['solid','gradient','glass','striped','segmented','dots','lollipop'].indexOf(a.barStyle) >= 0 ? a.barStyle : 'gradient';
   el.dataset.lineStyle = a.lineStyle === 'straight' ? 'straight' : 'smooth';
   el.dataset.motion = a.animations === false ? 'off' : 'on';
+  el.dataset.material = ['theme','flat','glass','neumorphism','hybrid'].indexOf(a.material) >= 0 ? a.material : 'theme';
+  function clamp(v, min, max, fallback) { return typeof v === 'number' && isFinite(v) ? Math.max(min, Math.min(max, v)) : fallback; }
+  el.style.setProperty('--material-opacity', String(clamp(a.materialOpacity, 50, 100, 82) / 100));
+  el.style.setProperty('--material-blur', clamp(a.materialBlur, 0, 24, 12) + 'px');
+  el.style.setProperty('--material-depth', clamp(a.materialDepth, 0, 20, 8) + 'px');
   var w = Number(a.sidebarWidth);
   el.style.setProperty('--sidebar-w', (w >= 200 && w <= 320 ? w : 232) + 'px');
 })();

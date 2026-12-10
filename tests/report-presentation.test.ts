@@ -110,6 +110,17 @@ describe('report presentation engine', () => {
     expect(Math.max(...sizes)).toBeLessThan(600_000);
   });
 
+  it('supports dark and independent vector report materials without changing the figures', () => {
+    const light = printReport(daily, { style: 'frosted' });
+    for (const material of ['glass', 'neumorphism', 'flat'] as const) {
+      const dark = printReport(daily, { style: 'frosted', prefs: { pdfMode: 'dark', pdfMaterial: material } });
+      expect(dark.pages).toBe(light.pages);
+      expect(dark.pageTexts).toEqual(light.pageTexts);
+      expect(dark.scene.pages.every((page) => page.background !== '#ffffff')).toBe(true);
+      expect(new TextDecoder('latin1').decode(dark.bytes)).not.toContain('/Subtype /Image');
+    }
+  });
+
   it('prints the same figures with any theme or chart option', () => {
     const numbers = (t: string) => (t.match(/\(?\$[\d,]+(?:\.\d+)?\)?|\d+\.\d+%/g) ?? []).sort();
     const a = numbers(printReport(daily, { style: 'glass' }).pageTexts[0]!);

@@ -1,0 +1,35 @@
+/* Material Studio: independent opt-in surfaces, retaining theme colors. */
+html[data-material] {
+  --material-light: color-mix(in srgb, var(--surface) 70%, white);
+  --material-shadow: color-mix(in srgb, var(--surface) 65%, #000);
+}
+html[data-material][data-theme='dark'] {
+  --material-light: color-mix(in srgb, var(--surface) 84%, white);
+  --material-shadow: color-mix(in srgb, var(--surface) 40%, #000);
+}
+html[data-material='flat'][data-theme] .wms-card {
+  background: var(--surface) !important; box-shadow: none; backdrop-filter: none; border-color: var(--line);
+}
+html:is([data-material='glass'], [data-material='hybrid'])[data-theme] .wms-card {
+  background: linear-gradient(145deg, color-mix(in srgb, white 9%, transparent), transparent 58%),
+    color-mix(in srgb, var(--surface) calc(var(--material-opacity, .82) * 100%), transparent) !important;
+  border-color: color-mix(in srgb, var(--line-strong) 65%, white 35%);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 24%, transparent), 0 6px 22px -12px #0005;
+  backdrop-filter: blur(var(--material-blur, 12px)) saturate(125%);
+}
+html:is([data-material='glass'], [data-material='hybrid'])[data-theme] .wms-metric-tile {
+  background: linear-gradient(145deg, color-mix(in srgb, var(--metric-accent, var(--viz-workloss)) 10%, transparent), transparent 70%),
+    color-mix(in srgb, var(--surface) calc(var(--material-opacity, .82) * 100%), transparent) !important;
+}
+html[data-material='neumorphism'][data-theme] .wms-card {
+  background: var(--surface) !important; border-color: var(--line); backdrop-filter: none;
+  box-shadow: var(--material-depth, 8px) var(--material-depth, 8px) calc(var(--material-depth, 8px) * 1.8) var(--material-shadow),
+    calc(var(--material-depth, 8px) * -.7) calc(var(--material-depth, 8px) * -.7) calc(var(--material-depth, 8px) * 1.5) var(--material-light);
+}
+html:is([data-material='hybrid'],[data-material='neumorphism'])[data-theme] .wms-main button:not([aria-pressed='true']):not([aria-selected='true']):not([disabled]) {
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 10%, transparent), 0 calc(var(--material-depth, 8px) * .15) calc(var(--material-depth, 8px) * .3) var(--material-shadow);
+}
+html[data-motion-low='on'][data-material] .wms-card { backdrop-filter: none; }
+@media (forced-colors: active) {
+  html[data-material][data-theme] .wms-card { background: Canvas !important; border: 1px solid CanvasText; box-shadow: none; backdrop-filter: none; }
+}

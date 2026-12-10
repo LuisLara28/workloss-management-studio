@@ -5,8 +5,7 @@ import { mixHex, readableOn, contrast, type FontKey, type Stop } from './scene';
 
 /**
  * Print identities. Every theme keeps its own palette (read from the same CSS tokens the interface uses), display
- * typeface, header geometry, motif, card treatment and chart presets. Reports use the light variant; the theme
- * gallery also draws the dark one.
+ * typeface, header geometry, motif, card treatment and chart presets. Reports and theme gallery can draw either color mode.
  */
 export type PrintStyle = keyof typeof THEME_IDENTITIES;
 export const PRINT_STYLES = Object.keys(THEME_IDENTITIES) as PrintStyle[];
@@ -14,7 +13,7 @@ export type Mode = 'light' | 'dark';
 
 export type MotifKind = 'pearl' | 'editorial' | 'gauge' | 'network' | 'swiss' | 'tiles' | 'scanlines' | 'weave' | 'canopy' | 'twill' | 'ribbons' | 'grid' | 'facets' | 'contours' | 'circuit';
 export type HeaderKind = 'band' | 'editorial' | 'split' | 'tiles';
-export type CardKind = 'glass' | 'outline' | 'soft' | 'tile' | 'notch' | 'leaf' | 'console' | 'rule' | 'slab';
+export type CardKind = 'glass' | 'outline' | 'soft' | 'tile' | 'notch' | 'leaf' | 'console' | 'rule' | 'slab' | 'neumorphism';
 export type BarStyle = (typeof THEME_IDENTITIES)[PrintStyle]['barStyle'];
 export type LineStyle = 'straight' | 'smooth';
 export type TrendStyle = 'bars' | 'area' | 'points' | 'lollipop';
@@ -153,8 +152,8 @@ const SPECS: Record<PrintStyle, Spec> = {
     stops: (c) => [dark(c.accent, 0.45), c.accent, mixHex(c.cat[2]!, c.accent, 0.35), mixHex(c.rate, c.cat[2]!, 0.4)] },
   blueprint: { name: 'Blueprint', description: 'Engineering grids, dimension lines and precise marks.', texture: 'Drafting grid', display: 'monoBold', numeric: 'mono', header: 'band', motif: 'grid', card: 'notch', chip: 'square', radius: 2,
     stops: (c) => [dark(c.accent, 0.3), c.accent] },
-  'ember-slate': { name: 'Ember Slate', description: 'Volcanic slate with a warm ember glow.', texture: 'Rock facets', display: 'grotesk', header: 'band', motif: 'facets', card: 'slab', chip: 'squircle', radius: 8,
-    stops: (c) => [dark(c.ink, 0.2), mixHex(c.ink, c.accent, 0.3)] },
+  'ember-slate': { name: 'Ember Slate', description: 'Volcanic slate with a warm ember glow.', texture: 'Rock facets', display: 'grotesk', header: 'band', motif: 'facets', card: 'glass', chip: 'squircle', radius: 12,
+    stops: () => ['#29232a', '#47313a', '#74452e'] },
   dune: { name: 'Dune', description: 'Sandstone tones and topographic contour lines.', texture: 'Topographic contours', display: 'serif', header: 'band', motif: 'contours', card: 'soft', chip: 'circle', radius: 12,
     stops: (c) => [dark(c.accent, 0.35), dark(c.accent, 0.08), light(c.accent, 0.12)] },
   'midnight-neon': { name: 'Midnight Neon', description: 'Night circuitry in violet and cyan.', texture: 'Circuit traces', display: 'grotesk', header: 'band', motif: 'circuit', card: 'glass', chip: 'circle', radius: 10,

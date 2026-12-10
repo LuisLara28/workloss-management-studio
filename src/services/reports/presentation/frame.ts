@@ -25,7 +25,7 @@ export interface FrameContext {
 
 export function newPage(ctx: FrameContext, label: string): { page: ScenePage; g: Draw } {
   const g = new Draw(ctx.id, ctx.m);
-  return { page: { width: PAGE.w, height: PAGE.h, label, nodes: g.nodes }, g };
+  return { page: { width: PAGE.w, height: PAGE.h, label, background: ctx.id.colors.paper, nodes: g.nodes }, g };
 }
 
 const d = (iso: string, pattern: string) => format(parseISO(iso), pattern);
