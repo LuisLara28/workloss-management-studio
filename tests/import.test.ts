@@ -103,6 +103,35 @@ describe('value parsing', () => {
 });
 
 describe('Cognos workloss import', () => {
+  it('reviews absent orders without deleting history; confirms exclusions and restores them when a newer snapshot contains the order', async () => {
+    const db = await freshDb();
+    const a: Line = {po:'PO-A',program:'P',machine:'SLF01',date:'2026-12-07',raw:'R',fgc:'1000',net:'2050.61'};
+    const b: Line = {...a,po:'PO-B',net:'100'};
+    const first = await importFile(db,'Workloss_Full_Detail_2026-12-09.csv',cognosFile([a,b]));
+    await first.run();
+    const second = await importFile(db,'Workloss_Full_Detail_2026-12-10.csv',cognosFile([b]));
+    const plan = second.plan as WorklossPlan;
+    expect(plan.missingSourceOrders?.map(o=>o.orderNumber)).toEqual(['PO-A']);
+    await second.run();
+    expect((await periodSums(db,all,cfg)).netWorkloss).toBeCloseTo(2150.61);
+    const reviewed = await importFile(db,'Workloss_Full_Detail_2026-12-10.csv',cognosFile([b]));
+    const reviewPlan = reviewed.plan as WorklossPlan;
+    const batch = await executeImport(db,{...reviewPlan,confirmedMissingIds:reviewPlan.missingSourceOrders!.map(o=>o.id)});
+    expect((await periodSums(db,all,cfg)).netWorkloss).toBeCloseTo(100);
+    expect((await db.select("SELECT id FROM production_orders WHERE order_number='PO-A'"))).toHaveLength(1);
+    await rollbackImport(db,batch.batchId);
+    expect((await periodSums(db,all,cfg)).netWorkloss).toBeCloseTo(2150.61);
+    const again = await importFile(db,'Workloss_Full_Detail_2026-12-10.csv',cognosFile([b]));
+    const againPlan = again.plan as WorklossPlan;
+    await executeImport(db,{...againPlan,confirmedMissingIds:againPlan.missingSourceOrders!.map(o=>o.id)});
+    const old = await importFile(db,'Workloss_Full_Detail_2026-12-09.csv',cognosFile([a,b]));
+    await old.run();
+    expect((await periodSums(db,all,cfg)).netWorkloss).toBeCloseTo(100);
+    const newest = await importFile(db,'Workloss_Full_Detail_2026-12-11.csv',cognosFile([a,b]));
+    await newest.run();
+    expect((await periodSums(db,all,cfg)).netWorkloss).toBeCloseTo(2150.61);
+  });
+
   it('decodes UTF-16 tab-separated files and maps the columns automatically', async () => {
     const db = await freshDb();
     const { table, plan } = await importFile(db, 'Workloss_Full_Detail_2026-11-20.csv', cognosFile(DAY1));

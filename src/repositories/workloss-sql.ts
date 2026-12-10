@@ -43,7 +43,7 @@ export interface SqlPart {
 }
 
 /** Orders of machines not counted (Settings > Master data) are left out of every figure. */
-export const IN_ANALYSIS = 'po.machine_id IN (SELECT id FROM machines WHERE in_analysis = 1)';
+export const IN_ANALYSIS = '(po.machine_id IN (SELECT id FROM machines WHERE in_analysis = 1) AND po.source_missing_on IS NULL)';
 
 /**
  * Orders of machines hidden from lists (UNKNOWN by default: orders without a machine, mostly not produced) are left

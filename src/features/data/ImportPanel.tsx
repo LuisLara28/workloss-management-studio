@@ -56,7 +56,7 @@ const isText = (name: string) => /\.(csv|tsv|txt)$/i.test(name);
 /** A plan after its import: the summary stays on screen, the rows are released. */
 function released(plan: ImportPlan): ImportPlan {
   if (plan.kind === 'defect_detail') return { ...plan, rows: [], pendingRows: [], removeIds: [], removePendingIds: [] };
-  if (plan.kind === 'workloss_detail') return { ...plan, orders: [] };
+  if (plan.kind === 'workloss_detail') return { ...plan, orders: [], missingSourceOrders: [] };
   return { ...plan, entries: [], existing: [] };
 }
 
@@ -326,10 +326,11 @@ export function ImportPanel() {
             onKind={(kind) => setItems((l) => l.map((x) => (x.id === current.id ? prepare(x, x.sheet, kind) : x)))}
             onMapping={(key, column) => patch(current.id, { mapping: { ...current.mapping, [key]: column }, plan: null, status: 'ready' })}
             onCheck={() => void check(current)}
-            onImport={async () => {
+            onImport={async (confirmedIds) => {
               if (!current.plan) return;
               try {
-                const r = await run(current, current.plan);
+                const plan = current.plan.kind === 'workloss_detail' ? {...current.plan, confirmedMissingIds: confirmedIds} : current.plan;
+                const r = await run(current, plan);
                 toast.success('Import completed', `${num(r.inserted)} rows added, ${num(r.updated)} updated, ${num(r.skipped)} skipped. Batch #${r.batchId}.`);
               } catch (e) {
                 toast.error('Import failed', message(e));
@@ -373,9 +374,11 @@ function FileReview({
   onKind: (k: ImportKind) => void;
   onMapping: (key: string, column: string | null) => void;
   onCheck: () => void;
-  onImport: () => void;
+  onImport: (confirmedIds?: number[]) => void;
   onSaveMapping: () => void;
 }) {
+  const [review, setReview] = useState<{plan: ImportPlan; ids: number[]} | null>(null);
+  const picked = review && review.plan === item.plan ? review.ids : [];
   if (item.status === 'reading') {
     return (
       <Card>
@@ -522,6 +525,21 @@ function FileReview({
           ) : (
             <PlanSummary plan={plan} />
           )}
+          {plan?.kind === 'workloss_detail' && item.status !== 'imported' && Boolean(plan.missingSourceOrders?.length) ? (
+            <div className="mt-4 rounded-lg border border-line p-3 space-y-2">
+              <p className="font-medium text-sm">Source reconciliation · {plan.missingSourceOrders!.length} candidates</p>
+              <p className="text-xs text-ink-2">Select only orders confirmed absent from a complete, same-scope Cognos export. Unselected orders stay in analysis. Selected orders and their history are retained but excluded from Workloss calculations until they reappear in a current snapshot. Bulk import never applies exclusions.</p>
+              <div className="max-h-64 overflow-auto space-y-1">
+                {plan.missingSourceOrders!.map((o) => (
+                  <label key={o.id} className="flex items-center gap-2 text-xs border-b border-line py-2">
+                    <input type="checkbox" checked={picked.includes(o.id)} onChange={(e) => setReview({plan, ids:e.target.checked ? [...picked,o.id] : picked.filter(id=>id!==o.id)})}/>
+                    <span className="flex-1">{o.orderNumber} · {o.productionDate} · {o.machine}</span><span className="tabular">{money(o.net,{decimals:2})}</span>
+                  </label>
+                ))}
+              </div>
+              <p className="text-xs text-ink-2">{picked.length} selected · Net Workloss removed: {money(plan.missingSourceOrders!.filter(o=>picked.includes(o.id)).reduce((sum,o)=>sum+o.net,0),{decimals:2})}</p>
+            </div>
+          ) : null}
           {plan && item.status !== 'imported' ? (
             <div className="mt-4 flex flex-wrap items-center justify-end gap-3 border-t border-line pt-3">
               {duplicateFile ? (
@@ -533,8 +551,8 @@ function FileReview({
               <Button variant="ghost" size="sm" onClick={onCheck}>
                 Check again
               </Button>
-              <Button variant="primary" size="sm" disabled={item.status === 'importing' || (duplicateFile && !force)} onClick={onImport}>
-                {item.status === 'importing' ? 'Importing…' : 'Import'}
+              <Button variant="primary" size="sm" disabled={item.status === 'importing' || (duplicateFile && !force)} onClick={() => onImport(picked)}>
+                {item.status === 'importing' ? 'Importing…' : picked.length ? `Import & exclude ${picked.length} selected` : 'Import'}
               </Button>
             </div>
           ) : null}

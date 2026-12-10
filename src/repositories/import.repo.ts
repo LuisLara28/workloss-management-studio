@@ -98,10 +98,23 @@ export interface OrderPlan {
   existingComponents: Record<string, unknown>[];
 }
 
+export interface MissingSourceOrder {
+  id: number;
+  orderNumber: string;
+  productionDate: string;
+  machine: string;
+  net: number;
+  finished: number;
+  previous: Record<string, unknown>;
+}
+
 export interface WorklossPlan extends BasePlan {
   kind: 'workloss_detail';
   reportDate: string;
   orders: OrderPlan[];
+  /** Candidates, not automatically excluded: manual review of complete source scope is required. */
+  missingSourceOrders?: MissingSourceOrder[];
+  confirmedMissingIds?: number[];
   stats: {
     newOrders: number;
     replacedOrders: number;
@@ -322,7 +335,8 @@ export async function planWorkloss(
     o.existing = e;
     o.existingComponents = compsByOrder.get(Number(e.id)) ?? [];
     const latest = str(e.latest_report_date);
-    if (latest && latest > o.reportDate) {
+    const missingOn = str(e.source_missing_on);
+    if ((latest && latest > o.reportDate) || (missingOn && missingOn > o.reportDate)) {
       o.action = 'older';
       continue;
     }
@@ -343,7 +357,7 @@ export async function planWorkloss(
       round(num(e.produced_qty)) === round(o.produced) &&
       round(num(e.rejected_qty)) === round(o.rejected) &&
       (str(e.order_status) ?? null) === o.orderStatus &&
-      Number(e.is_demo) === 0;
+      Number(e.is_demo) === 0 && !missingOn;
     o.action = sameOrder && before === componentSignature(o.components) ? 'unchanged' : 'replace';
   }
 
@@ -357,6 +371,32 @@ export async function planWorkloss(
   };
   const active = orders.filter((o) => o.action === 'insert' || o.action === 'replace');
   const reportDates = orders.map((o) => o.reportDate).sort();
+  const missingSourceOrders: MissingSourceOrder[] = [];
+  // Scope is only a candidate range. A filename and min/max dates cannot prove an export is complete.
+  // Do not offer exclusions if there are failed/excluded rows, mixed snapshot dates or no reliable file date.
+  if (orders.length && meta.fileReportDate && !meta.errors.length && !meta.excludedRows
+      && new Set(reportDates).size === 1 && !meta.options.keepAllSnapshots) {
+    const dates = orders.map((o) => o.productionDate).sort();
+    const snapshot = reportDates[0]!;
+    const present = new Set(orders.map((o) => o.orderNumber));
+    const candidates = await db.select<Record<string, unknown>>(
+      `SELECT po.*, m.code AS reconciliation_machine,
+        COALESCE((SELECT SUM(w.net_workloss) FROM workloss_records w WHERE w.production_order_id=po.id),0) AS reconciliation_net,
+        COALESCE((SELECT SUM(w.finished_goods_cost) FROM workloss_records w WHERE w.production_order_id=po.id),0) AS reconciliation_finished
+       FROM production_orders po JOIN machines m ON m.id=po.machine_id
+       WHERE po.production_date BETWEEN ? AND ? AND po.is_demo=0 AND po.source_missing_on IS NULL
+         AND po.latest_report_date IS NOT NULL AND po.latest_report_date < ?
+       ORDER BY ABS(reconciliation_net) DESC, po.order_number`,
+      [dates[0]!, dates.at(-1)!, snapshot],
+    );
+    for (const row of candidates) {
+      if (present.has(String(row.order_number))) continue;
+      const { reconciliation_machine, reconciliation_net, reconciliation_finished, ...previous } = row;
+      missingSourceOrders.push({id:Number(row.id), orderNumber:String(row.order_number), productionDate:String(row.production_date),
+        machine:String(reconciliation_machine), net:Number(reconciliation_net), finished:Number(reconciliation_finished), previous});
+    }
+    if (missingSourceOrders.length) warnings.push(`${missingSourceOrders.length} existing orders are absent from this file's observed date range. Review only if the export has the same full scope. No orders are excluded without explicit selection.`);
+  }
 
   return {
     kind: 'workloss_detail',
@@ -368,6 +408,7 @@ export async function planWorkloss(
     warnings,
     reportDate: reportDates[reportDates.length - 1] ?? fallbackDate,
     orders,
+    missingSourceOrders,
     stats: {
       newOrders: orders.filter((o) => o.action === 'insert').length,
       replacedOrders: orders.filter((o) => o.action === 'replace').length,
@@ -649,7 +690,7 @@ function workloss(plan: WorklossPlan): { statements: Statement[]; counts: Omit<I
               subprogram_id = (SELECT s.id FROM subprograms s JOIN programs p ON p.id = s.program_id WHERE p.code = ? AND s.code = ?),
               machine_id = (SELECT id FROM machines WHERE code = ?), class_id = (SELECT id FROM workloss_classes WHERE code = ?),
               flame_setup = ?, production_date = ?, run_datetime = ?, shift = ?, shift_date = ?, produced_qty = ?, rejected_qty = ?,
-              order_status = ?, latest_report_date = ?, import_batch_id = ?, is_demo = 0, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
+              order_status = ?, latest_report_date = ?, import_batch_id = ?, source_missing_on = NULL, is_demo = 0, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
             WHERE id = ?`,
       params: [o.stockItem, o.program, o.program, o.subprogram, o.machine, o.cls, o.subprogram, o.productionDate, o.runDatetime, o.shift,
         o.shiftDate, o.produced, o.rejected, o.orderStatus, o.reportDate, BATCH, Number(o.existing!.id)],
@@ -681,13 +722,20 @@ function workloss(plan: WorklossPlan): { statements: Statement[]; counts: Omit<I
     ),
   );
 
+  const selected = new Set(plan.confirmedMissingIds ?? []);
+  const confirmed = (plan.missingSourceOrders ?? []).filter((o) => selected.has(o.id));
+  if (confirmed.length !== selected.size) throw new Error('Invalid reconciliation selection. Check the file again.');
+  for (const o of confirmed) {
+    s.push(...journal([{table:'production_orders', id:o.id, op:'update', previous:o.previous}]));
+    s.push({sql: 'UPDATE production_orders SET source_missing_on = ?, updated_at = strftime(\'%Y-%m-%dT%H:%M:%fZ\',\'now\') WHERE id = ?', params:[plan.reportDate,o.id]});
+  }
   s.push(journalInserts('production_orders'), journalInserts('workloss_records'));
   // Bake orders of this file (or earlier ones still unlinked) find the lamination order of their laminate.
   s.push({ sql: LINK_BAKE_ORDERS_SQL });
   // Defect rows imported before their order (Jomar before Cognos) are linked now.
   s.push(...promotePendingDefects(BATCH), journalInserts('defect_records'));
   s.push(...errorStatements(plan.errors));
-  s.push(auditStatement(`${plan.file.fileName}: ${inserts.length} new orders, ${replaces.length} updated, ${plan.stats.unchangedOrders} unchanged`));
+  s.push(auditStatement(`${plan.file.fileName}: ${inserts.length} new orders, ${replaces.length} updated, ${plan.stats.unchangedOrders} unchanged, ${confirmed.length} confirmed missing (retained)`));
   return { statements: s, counts };
 }
 
@@ -799,6 +847,14 @@ function catalog(plan: CatalogPlan): { statements: Statement[]; counts: Omit<Imp
 
 /** Applies a plan in one transaction. Nothing is written if any statement fails. */
 export async function executeImport(db: DbAdapter, plan: ImportPlan): Promise<ImportResult> {
+  if (plan.kind === 'workloss_detail' && plan.confirmedMissingIds?.length) {
+    // Reject a stale preview instead of excluding an order changed by another import.
+    const picked = (plan.missingSourceOrders ?? []).filter((o) => plan.confirmedMissingIds!.includes(o.id));
+    for (const o of picked) {
+      const current = (await db.select<Record<string, unknown>>('SELECT * FROM production_orders WHERE id = ?', [o.id]))[0];
+      if (!current || Object.keys(o.previous).some((key) => current[key] !== o.previous[key])) throw new Error('A reconciliation candidate changed. Check the file again.');
+    }
+  }
   const { statements, counts } = plan.kind === 'workloss_detail' ? workloss(plan) : plan.kind === 'defect_detail' ? defects(plan) : catalog(plan);
   const results = await db.transaction(statements);
   return { batchId: results[0]!.lastInsertId, ...counts };
