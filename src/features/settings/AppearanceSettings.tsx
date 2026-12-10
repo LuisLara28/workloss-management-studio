@@ -1,4 +1,5 @@
 import { ChartStudio } from './ChartStudio';
+import { MaterialStudio } from './MaterialStudio';
 import { MotionStudio } from './MotionStudio';
 import { ThemeGallery } from './ThemeGallery';
 import { PrintOptionsPanel } from '@/features/reports/PrintOptionsPanel';
@@ -78,34 +79,8 @@ export function AppearanceSettings() {
       <Row title="Background and motion" description="An animated background in the colors of the active theme, glass cards and edge light. Each theme can keep its own settings. Calculations, filters and reports never depend on them.">
         <MotionStudio />
       </Row>
-      <Row title="Material Studio" description="Choose a surface independently of the color theme. Glass uses translucent cards; Neumorphism uses softly raised surfaces; Hybrid combines both.">
-        <div className="w-full space-y-3">
-          <div className="flex flex-wrap gap-2">
-            {(['theme', 'flat', 'glass', 'neumorphism', 'hybrid'] as const).map((material) => (
-              <button key={material} type="button" aria-pressed={a.material === material} onClick={() => update({ material })} className={cn('rounded-lg border px-3 py-2 text-xs capitalize', a.material === material ? 'border-ink font-medium' : 'border-line text-ink-2')}>{material === 'glass' ? 'Glassmorphism' : material}</button>
-            ))}
-          </div>
-          {a.material !== 'theme' && a.material !== 'flat' && (
-            <div className="grid gap-3 sm:grid-cols-3">
-              {([
-                ['materialOpacity', 'Glass opacity', 50, 100, '%'],
-                ['materialBlur', 'Glass blur', 0, 24, ' px'],
-                ['materialDepth', 'Relief depth', 0, 20, ' px'],
-              ] as const).filter(([key]) => a.material === 'hybrid' || (a.material === 'neumorphism' ? key === 'materialDepth' : key !== 'materialDepth')).map(([key, label, min, max, unit]) => (
-                <label key={key} className="block text-xs text-ink-2">
-                  <span className="flex justify-between">{label}<span>{a[key]}{unit}</span></span>
-                  <input type="range" min={min} max={max} value={a[key]} onChange={(e) => update({ [key]: Number(e.target.value) })} className="mt-2 w-full accent-current" />
-                </label>
-              ))}
-            </div>
-          )}
-          <div className="wms-card rounded-xl border border-line p-4">
-            <div className="text-xs text-ink-2">Material preview · sample data</div>
-            <div className="mt-2 text-3xl font-medium tracking-tight">2.41%</div>
-            <div className="mt-1 text-xs text-ink-3">Net Workloss · illustrative only</div>
-            <div className="mt-3 flex h-9 items-end gap-1" aria-hidden="true">{[32,56,45,77,60,85,66,93,72].map((v,i) => <div key={i} className="flex-1 rounded-t-sm" style={{height: `${v}%`,background:'var(--viz-workloss)'}} />)}</div>
-          </div>
-        </div>
+      <Row title="Material Studio 2.0" description="Choose surfaces independently of the theme, customize light and relief, and override KPI cards or secondary controls. Explicit materials take priority over Motion Studio glass; Follow theme preserves the original behavior.">
+        <MaterialStudio />
       </Row>
       <Row title="Global Chart Studio" description="Follow the selected identity or keep your own visualization settings. Sample data only."><ChartStudio /></Row>
       <Row title="PDF appearance" description="Choose a light or dark report, follow the workspace mode, and select an independent vector material. Follow the active theme or choose another one, use Chart Studio or the print theme's chart presets, and choose labels, density and the content profile. Report Center shows the exact pages.">

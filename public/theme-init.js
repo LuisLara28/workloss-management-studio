@@ -29,11 +29,30 @@
   el.dataset.barStyle = ['solid','gradient','glass','striped','segmented','dots','lollipop'].indexOf(a.barStyle) >= 0 ? a.barStyle : 'gradient';
   el.dataset.lineStyle = a.lineStyle === 'straight' ? 'straight' : 'smooth';
   el.dataset.motion = a.animations === false ? 'off' : 'on';
-  el.dataset.material = ['theme','flat','glass','neumorphism','hybrid'].indexOf(a.material) >= 0 ? a.material : 'theme';
+  var materials=['theme','flat','glass','frosted-glass','smoked-glass','liquid-glass','neumorphism','hybrid','soft-matte','brushed-metal'];
+  el.dataset.material=materials.indexOf(a.material)>=0?a.material:'theme';
+  function materialFor(v,scope) {
+    var m=materials.indexOf(v)>=0?v:el.dataset.material;
+    return m==='hybrid'?(scope==='controls'?'neumorphism':'glass'):m;
+  }
+  el.dataset.materialCards=materialFor(a.materialCards,'cards');
+  el.dataset.materialKpis=materialFor(a.materialKpis,'kpis');
+  var controls=a.materialControls;
+  if(materials.indexOf(controls)<0 && el.dataset.material!=='hybrid' && el.dataset.material!=='neumorphism') controls='theme';
+  el.dataset.materialControls=materialFor(controls,'controls');
+  el.dataset.materialRelief=a.materialRelief==='inset'?'inset':'raised';
   function clamp(v, min, max, fallback) { return typeof v === 'number' && isFinite(v) ? Math.max(min, Math.min(max, v)) : fallback; }
-  el.style.setProperty('--material-opacity', String(clamp(a.materialOpacity, 50, 100, 82) / 100));
+  el.style.setProperty('--material-opacity', clamp(a.materialOpacity, 50, 100, 82) + '%');
   el.style.setProperty('--material-blur', clamp(a.materialBlur, 0, 24, 12) + 'px');
-  el.style.setProperty('--material-depth', clamp(a.materialDepth, 0, 20, 8) + 'px');
+  var depth=clamp(a.materialDepth,0,20,8), angle=clamp(a.materialAngle,0,360,135);
+  el.style.setProperty('--material-depth',depth+'px');
+  el.style.setProperty('--material-saturation',clamp(a.materialSaturation,70,180,125)+'%');
+  el.style.setProperty('--material-reflection',clamp(a.materialReflection,0,100,35)+'%');
+  el.style.setProperty('--material-border',clamp(a.materialBorder,0,100,40)+'%');
+  el.style.setProperty('--material-tint',clamp(a.materialTint,0,20,5)+'%');
+  el.style.setProperty('--material-angle',angle+'deg');
+  el.style.setProperty('--material-x',(Math.cos((angle-90)*Math.PI/180)*depth).toFixed(2)+'px');
+  el.style.setProperty('--material-y',(Math.sin((angle-90)*Math.PI/180)*depth).toFixed(2)+'px');
   var w = Number(a.sidebarWidth);
   el.style.setProperty('--sidebar-w', (w >= 200 && w <= 320 ? w : 232) + 'px');
 })();

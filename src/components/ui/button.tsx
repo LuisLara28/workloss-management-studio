@@ -30,6 +30,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     <button
       ref={ref}
       type={type}
+      data-material-control={variant === 'secondary' ? 'secondary' : undefined}
       className={cn(
         'inline-flex shrink-0 items-center font-medium whitespace-nowrap transition-[background-color,border-color,opacity,color] duration-150 disabled:pointer-events-none disabled:opacity-45 active:translate-y-px',
         variants[variant],
