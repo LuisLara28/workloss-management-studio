@@ -19,7 +19,7 @@ export const BACKGROUND_INFO: Record<BackgroundStyle, { label: string; text: str
   material: { label: 'Material Flow', text: 'Soft textile-like waves' },
   network: { label: 'Data Network', text: 'Sparse points and their connections' },
   'liquid-glass': { label: 'Liquid Glass', text: 'Translucent light and soft reflections' },
-  'obsidian-flow': {label:'Obsidian Flow',text:'Cinematic folded graphite surfaces, soft metallic reflections and slow ambient light'},
+  'obsidian-flow': {label:'Obsidian Flow',text:'Sculptural obsidian with GPU surface lighting; Canvas fallback in low-power mode or when WebGL is unavailable'},
   'ambient-particles': {label:'Ambient Particles',text:'Soft luminous particles drifting through the theme colors'},
   static: { label: 'Static', text: 'The theme background, no animation' },
   custom: { label: 'Custom media', text: 'Your own MP4, WebM or image, stored on this computer' },

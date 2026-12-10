@@ -243,7 +243,7 @@ export function MotionStudio() {
           );
         })}
       </div>
-      <p className="-mt-1 text-2xs text-ink-3">{BACKGROUND_INFO[p.background].text}.{paused ? ` ${paused}` : ''}</p>
+      <p className="-mt-1 text-2xs text-ink-3">{BACKGROUND_INFO[p.background].text}.{p.background==='obsidian-flow'&&m.lowPower?' Low-performance mode is active; showing the Canvas fallback. Turn it off to try the GPU renderer.':''}{paused ? ` ${paused}` : ''}</p>
 
       <div className="grid grid-cols-1 gap-x-8 gap-y-4 md:grid-cols-2">
         <Control label="Animate background" hint="Stops while the window is minimized or not in focus.">
@@ -322,7 +322,7 @@ export function MotionStudio() {
               ) : null}
             </>
           ) : (
-            <p className="mt-1 text-2xs text-ink-3">Not estimated for custom media. Use Theme veil and Material Studio opacity to maintain readable headings.</p>
+            <p className="mt-1 text-2xs text-ink-3">Not estimated for this background. Adjust background opacity and Material Studio surface opacity for readable text.</p>
           )}
         </div>
       </div>

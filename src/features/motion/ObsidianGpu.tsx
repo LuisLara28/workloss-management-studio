@@ -1,0 +1,67 @@
+import {useEffect,useRef} from 'react';
+import {subscribe} from './clock';
+import {onThemeChange,readPalette} from './palette';
+import {OBSIDIAN_VERTEX,OBSIDIAN_FRAGMENT} from './obsidian-shader';
+
+interface Props { running:boolean; speed:number; intensity:number; preview:boolean; onUnavailable:()=>void }
+function compile(gl:WebGLRenderingContext,type:number,source:string):WebGLShader{
+  const shader=gl.createShader(type);
+  if(!shader)throw new Error('Unable to allocate shader');
+  gl.shaderSource(shader,source);gl.compileShader(shader);
+  if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)){
+    const message=gl.getShaderInfoLog(shader);gl.deleteShader(shader);throw new Error(message??'Shader compilation failed');
+  }
+  return shader;
+}
+export function ObsidianGpu({running,speed,intensity,preview,onUnavailable}:Props){
+  const canvas=useRef<HTMLCanvasElement>(null);
+  const live=useRef({speed,intensity,onUnavailable});live.current={speed,intensity,onUnavailable};
+  const repaint=useRef<()=>void>(()=>{});
+  const time=useRef(41);
+  useEffect(()=>{
+    const el=canvas.current;
+    if(!el)return;
+    const gl=el.getContext('webgl',{alpha:false,antialias:false,depth:false,stencil:false,preserveDrawingBuffer:true,powerPreference:'low-power',failIfMajorPerformanceCaveat:true});
+    if(!gl){live.current.onUnavailable();return;}
+    let vert:WebGLShader|null=null,frag:WebGLShader|null=null,program:WebGLProgram|null=null,buffer:WebGLBuffer|null=null;
+    let off=()=>{},offTheme=()=>{};
+    let observer:ResizeObserver|null=null,disposed=false;
+    const lost=(event:Event)=>{event.preventDefault();live.current.onUnavailable();};
+    const cleanup=()=>{
+      disposed=true;off();offTheme();observer?.disconnect();el.removeEventListener('webglcontextlost',lost);repaint.current=()=>{};
+      if(buffer)gl.deleteBuffer(buffer);if(program)gl.deleteProgram(program);if(vert)gl.deleteShader(vert);if(frag)gl.deleteShader(frag);
+    };
+    try{
+      vert=compile(gl,gl.VERTEX_SHADER,OBSIDIAN_VERTEX);frag=compile(gl,gl.FRAGMENT_SHADER,OBSIDIAN_FRAGMENT);
+      program=gl.createProgram();buffer=gl.createBuffer();
+      if(!program||!buffer)throw new Error('Unable to allocate renderer');
+      gl.attachShader(program,vert);gl.attachShader(program,frag);gl.linkProgram(program);
+      if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program)??'Link failed');
+      gl.useProgram(program);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+      const position=gl.getAttribLocation(program,'aPosition');gl.enableVertexAttribArray(position);gl.vertexAttribPointer(position,2,gl.FLOAT,false,0,0);
+      const u=(name:string)=>gl.getUniformLocation(program!,name);
+      const res=u('uResolution'),tm=u('uTime'),strength=u('uIntensity'),dark=u('uDark'),base=u('uBase'),accent=u('uAccent');
+      let palette=readPalette(),last:number|null=null;
+      const draw=()=>{
+        if(disposed||gl.isContextLost())return;
+        const rect=el.parentElement?.getBoundingClientRect();if(!rect||!rect.width||!rect.height)return;
+        // Pixel cap limits ray-marching cost on high resolution monitors. Small picker tiles remain sharp.
+        const factor=preview?1:Math.min(.75,Math.sqrt(520000/(rect.width*rect.height)));
+        const w=Math.max(16,Math.round(rect.width*factor)),h=Math.max(16,Math.round(rect.height*factor));
+        if(el.width!==w||el.height!==h){el.width=w;el.height=h;}
+        gl.viewport(0,0,w,h);gl.useProgram(program);
+        gl.uniform2f(res,w,h);gl.uniform1f(tm,time.current);gl.uniform1f(strength,live.current.intensity);gl.uniform1f(dark,palette.dark?1:0);
+        gl.uniform3f(base,palette.base[0]/255,palette.base[1]/255,palette.base[2]/255);
+        gl.uniform3f(accent,palette.accent[0]/255,palette.accent[1]/255,palette.accent[2]/255);
+        gl.drawArrays(gl.TRIANGLES,0,3);
+      };
+      repaint.current=draw;el.addEventListener('webglcontextlost',lost);
+      draw();observer=new ResizeObserver(draw);if(el.parentElement)observer.observe(el.parentElement);
+      offTheme=onThemeChange(()=>{palette=readPalette();draw();});
+      if(running&&!preview)off=subscribe(15,seconds=>{if(last!==null)time.current+=Math.min(.2,seconds-last)*live.current.speed;last=seconds;draw();});
+      return cleanup;
+    }catch(e){console.warn('Obsidian GPU unavailable; using Canvas 2D',e);cleanup();live.current.onUnavailable();}
+  },[running,preview]);
+  useEffect(()=>{repaint.current();},[intensity]);
+  return <canvas ref={canvas} className="wms-motion-canvas" data-renderer="webgl"/>;
+}

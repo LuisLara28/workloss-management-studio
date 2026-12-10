@@ -5,6 +5,7 @@ import { loadMedia } from './media-store';
 import { onThemeChange, readPalette, type MotionPalette } from './palette';
 import type { BackgroundStyle, MediaRef, MotionPrefs } from './prefs';
 import { isCanvasBackground, RENDERERS, type CanvasBackground } from './renderers';
+import { ObsidianGpu } from './ObsidianGpu';
 
 export interface AnimatedBackgroundProps {
   prefs: MotionPrefs;
@@ -37,7 +38,9 @@ export const AnimatedBackground = memo(function AnimatedBackground({ prefs, moti
   return (
     <div className={cn('wms-motion-layer', className)} aria-hidden data-motion-bg={style} style={style==='custom'?{['--custom-veil' as string]:prefs.mediaVeil}:undefined}>
       <div className="wms-motion-paint" style={layerStyle}>
-        {isCanvasBackground(style) ? (
+        {style==='obsidian-flow' ? (
+          <ObsidianLayer running={running} speed={prefs.speed} intensity={prefs.intensity} low={lowPower} preview={Boolean(preview)}/>
+        ) : isCanvasBackground(style) ? (
           <CanvasLayer key={style} name={style} running={running} speed={prefs.speed} intensity={prefs.intensity} low={lowPower} preview={Boolean(preview)} />
         ) : style === 'liquid-glass' ? (
           <LiquidGlass running={running} />
@@ -48,6 +51,12 @@ export const AnimatedBackground = memo(function AnimatedBackground({ prefs, moti
     </div>
   );
 });
+
+function ObsidianLayer({running,speed,intensity,low,preview}:{running:boolean;speed:number;intensity:number;low:boolean;preview:boolean}){
+  const [unavailable,setUnavailable]=useState(false);
+  if(low||unavailable)return <CanvasLayer name="obsidian-flow" running={running} speed={speed} intensity={intensity} low={true} preview={preview}/>;
+  return <ObsidianGpu running={running} speed={speed} intensity={intensity} preview={preview} onUnavailable={()=>setUnavailable(true)}/>;
+}
 
 function CanvasLayer({ name, running, speed, intensity, low, preview }: { name: CanvasBackground; running: boolean; speed: number; intensity: number; low: boolean; preview: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
