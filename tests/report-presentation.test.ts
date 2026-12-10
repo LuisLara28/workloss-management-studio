@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { loadDemoData } from '@/repositories/demo.repo';
 import { listTargets } from '@/repositories/performance-targets.repo';
 import { generateDemoDataset } from '@/services/demo/generator';
-import { buildReport, type ReportContext } from '@/services/reports/builders';
+import { buildReport, defaultDailyRollingEnd, type ReportContext } from '@/services/reports/builders';
 import type { Report, ReportSection } from '@/services/reports/model';
 import { PRINT_STYLES, printIdentity } from '@/services/reports/presentation/identity';
 import { pageToSvg } from '@/services/reports/presentation/svg';
@@ -39,6 +39,13 @@ function withPrograms(r: Report, n: number, rename?: (i: number) => string): Rep
 function walk(nodes: readonly SceneNode[], fn: (n: SceneNode) => void) { for (const n of nodes) { fn(n); if (n.t === 'group') walk(n.children, fn); } }
 
 describe('report presentation engine', () => {
+  it('defaults the latest daily report to the Cognos extraction cutoff, not the last costed day', () => {
+    expect(defaultDailyRollingEnd('2026-12-08','2026-12-08','2026-12-10','2026-12-10')).toBe('2026-12-09');
+    expect(defaultDailyRollingEnd('2026-12-07','2026-12-08','2026-12-10','2026-12-10')).toBe('2026-12-07');
+    expect(defaultDailyRollingEnd('2026-12-08','2026-12-08',null,'2026-12-10')).toBe('2026-12-08');
+    expect(defaultDailyRollingEnd('2026-12-08','2026-12-08','2026-12-08','2026-12-10')).toBe('2026-12-08');
+  });
+
   it('uses an independent rolling cutoff without changing the daily metrics', async () => {
     const header = { title: '', plant: '', author: '', notes: '' };
     const end = '2026-12-01';

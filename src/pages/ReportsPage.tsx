@@ -24,7 +24,7 @@ import { resolvePrintOptions } from '@/services/reports/presentation/options';
 import { useTargets } from '@/features/targets/use-targets';
 import { saveFile } from '@/services/export';
 import { DEFAULT_REPORT_PRIORITY, type ReportPriority } from '@/services/reports/priority';
-import { buildReport, reportPeriod } from '@/services/reports/builders';
+import { buildReport, defaultDailyRollingEnd, reportPeriod } from '@/services/reports/builders';
 import { REPORT_INFO, REPORT_KINDS, type Drill, type Report, type ReportKind } from '@/services/reports/model';
 import type { ExecutiveOptions } from '@/services/executive.service';
 import { cn } from '@/utils/cn';
@@ -45,7 +45,8 @@ export function ReportsPage() {
   const [kind, setKind] = usePageSession<ReportKind>('reports.kind', 'weekly');
   const [day, setDay] = usePageSession('reports.day', '');
   const [rollingOverride, setRollingOverride] = usePageSession<{reportDate:string; end:string} | null>('reports.rollingOverride', null);
-  const rollingEndDate = kind === 'daily' && rollingOverride?.reportDate === day ? rollingOverride.end : day;
+  const automaticRollingEnd = defaultDailyRollingEnd(day, bounds.data?.lastDate ?? null, bounds.data?.lastReportDate ?? null, todayISO());
+  const rollingEndDate = kind === 'daily' ? (rollingOverride?.reportDate === day ? rollingOverride.end : automaticRollingEnd) : day;
   const [title, setTitle] = usePageSession('reports.title', '');
   const [plant, setPlant] = usePageSession('reports.plant', '');
   const [author, setAuthor] = usePageSession('reports.author', '');
@@ -206,8 +207,11 @@ export function ReportsPage() {
               <Field label="Rolling 28 days end date" hint={rollingEndDate ? `Covers ${date(shiftISO(rollingEndDate,-27), 'MMM d')} – ${date(rollingEndDate, 'MMM d, yyyy')}. Daily figures retain the report date.` : undefined}>
                 <TextInput type="date" value={rollingEndDate} max={todayISO()} onChange={(e) => setRollingOverride(e.target.value ? {reportDate:day,end:e.target.value} : null)} />
               </Field>
-              <Button size="sm" variant="ghost" onClick={() => setRollingOverride(null)}>Use report date</Button>
-              <p className="text-2xs text-ink-3">To reconcile Cognos, select the last RunDate in its summary, including zero-cost days.</p>
+              <div className="flex flex-wrap gap-1">
+                <Button size="sm" variant="ghost" onClick={() => setRollingOverride(null)}>Use automatic Cognos cutoff</Button>
+                <Button size="sm" variant="ghost" onClick={() => setRollingOverride({reportDate:day,end:day})}>Use report date</Button>
+              </div>
+              <p className="text-2xs text-ink-3">{rollingOverride?.reportDate === day ? 'Manual cutoff.' : 'Automatic: latest daily report ends one calendar day before the latest Cognos extraction; historical reports use their report date.'} Adjust to match the last RunDate in the source summary, including zero-cost days.</p>
             </div>
           ) : null}
           <Field label="Title">

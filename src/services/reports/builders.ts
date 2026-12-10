@@ -46,6 +46,16 @@ export interface ReportOptions {
   priority?: Partial<ReportPriority>;
 }
 
+/** Latest daily report follows the latest Cognos extraction's previous calendar day.
+ * Historical daily reports keep their own date unless the user specifies a cutoff.
+ * Source convention (D-1) is inferred from the Cognos rolling summary and can be overridden.
+ */
+export function defaultDailyRollingEnd(day: string, lastCompleteDay: string | null, lastReportDate: string | null, today: string): string {
+  if (!day || day !== lastCompleteDay || !lastReportDate || lastReportDate > today) return day;
+  const sourceEnd = shiftISO(lastReportDate, -1);
+  return sourceEnd >= day ? sourceEnd : day;
+}
+
 export function reportPeriod(kind: ReportKind, date: string): { from: string; to: string } | null {
   switch (kind) {
     case 'daily':
@@ -232,7 +242,7 @@ async function historySections(ctx:ReportContext,f:WorklossFilter):Promise<Repor
 function periodTrend(p: PerformanceData): ReportSection {
   return { id:'period-trend', title:'Daily Workloss trend', kind:'combo', bar:{label:'Net Workloss $',format:'acct'}, line:{label:'Workloss %',format:'pct'},
     points:p.rows.filter(r=>(r.costRows??0)>0).map(r=>({label:r.date,bar:r.net,line:r.rate,target:r.target,partial:r.status==='incomplete'||r.status==='pending'})),
-    note:`Rolling period: ${rolling28.from} to ${rolling28.to}. Observed cost days only; missing days are not zeros. Daily target and signed adjustments retained.` };
+    note:`Period: ${p.from} to ${p.to}. Observed cost days only; missing days are not zeros. Daily target and signed adjustments retained.` };
 }
 
 function dailyTable(p: PerformanceData): ReportSection {
