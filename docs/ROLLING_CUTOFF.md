@@ -1,0 +1,3 @@
+# Daily report rolling cutoff
+
+Report Center now has an independent Rolling 28 days end date for Daily reports. The default remains the daily report date. Select the actual last RunDate of a comparable Cognos summary to reconcile the window. The inclusive start is end minus 27 calendar days. The daily cards and breakdown continue to use the daily report date. Preview and PDF use the actual window metadata, and rolling sections carry the date range in their notes. A changed daily report date resets the effective override. This does not change imports, financial formulas or the discrepancy between Cognos summary and detail FGC. Tests are included but need to run locally.

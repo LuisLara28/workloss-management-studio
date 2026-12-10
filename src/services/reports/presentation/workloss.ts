@@ -148,8 +148,9 @@ function trendPanel(g: Draw, ctx: Ctx, b: Box): boolean {
   const trend = find(input.report.sections, daily ? 'rolling-28-trend' : 'period-trend', 'combo');
   if (!trend && !(daily && stats)) return false;
   const p = input.report.header.period;
-  const to = p?.to ?? trend?.points.at(-1)?.label ?? '';
-  const from = daily ? format(addDays(parseISO(to), -27), 'yyyy-MM-dd') : p?.from ?? to;
+  const rolling = daily ? input.report.header.rollingPeriod : undefined;
+  const to = rolling?.to ?? p?.to ?? trend?.points.at(-1)?.label ?? '';
+  const from = rolling?.from ?? (daily ? format(addDays(parseISO(to), -27), 'yyyy-MM-dd') : p?.from ?? to);
   const days = comboDays(trend);
   const pad = ctx.sp.pad;
   g.card(b.x, b.y, b.w, b.h, { accent: c.workloss });

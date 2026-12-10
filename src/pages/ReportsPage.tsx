@@ -28,7 +28,7 @@ import { buildReport, reportPeriod } from '@/services/reports/builders';
 import { REPORT_INFO, REPORT_KINDS, type Drill, type Report, type ReportKind } from '@/services/reports/model';
 import type { ExecutiveOptions } from '@/services/executive.service';
 import { cn } from '@/utils/cn';
-import { todayISO } from '@/utils/dates';
+import { shiftISO, todayISO } from '@/utils/dates';
 import { errorMessage } from '@/utils/errors';
 import { date } from '@/utils/format';
 
@@ -44,6 +44,8 @@ export function ReportsPage() {
   const [priority,setPriority]=usePageSession<ReportPriority>('reports.priority',DEFAULT_REPORT_PRIORITY);
   const [kind, setKind] = usePageSession<ReportKind>('reports.kind', 'weekly');
   const [day, setDay] = usePageSession('reports.day', '');
+  const [rollingOverride, setRollingOverride] = usePageSession<{reportDate:string; end:string} | null>('reports.rollingOverride', null);
+  const rollingEndDate = kind === 'daily' && rollingOverride?.reportDate === day ? rollingOverride.end : day;
   const [title, setTitle] = usePageSession('reports.title', '');
   const [plant, setPlant] = usePageSession('reports.plant', '');
   const [author, setAuthor] = usePageSession('reports.author', '');
@@ -70,7 +72,7 @@ export function ReportsPage() {
   const cfg = settings.data?.calcConfig;
   const selection = filters ? { machineIds: filters.machineIds, programIds: filters.programIds, classIds: filters.classIds } : null;
   const q = useQuery({
-    queryKey: ['report', kind, day, selection, cfg, targets.data, settings.data?.fiscalYearStartMonth, kind === 'executive' ? exec : null, priority, bounds.data?.lastDate],
+    queryKey: ['report', kind, day, rollingEndDate, selection, cfg, targets.data, settings.data?.fiscalYearStartMonth, kind === 'executive' ? exec : null, priority, bounds.data?.lastDate],
     enabled: Boolean(cfg && targets.data && selection && (day || !REPORT_INFO[kind].usesDate)),
     queryFn: async () =>
       buildReport(
@@ -83,7 +85,7 @@ export function ReportsPage() {
           today: todayISO(),
           fiscalYearStartMonth: settings.data!.fiscalYearStartMonth,
         },
-        { kind, date: day || todayISO(), header: { title: '', plant: '', author: '', notes: '' }, executive: exec, priority },
+        { kind, date: day || todayISO(), rollingEndDate: kind === 'daily' ? rollingEndDate || undefined : undefined, header: { title: '', plant: '', author: '', notes: '' }, executive: exec, priority },
       ),
   });
 
@@ -199,6 +201,15 @@ export function ReportsPage() {
           ) : (
             <p className="text-xs text-ink-3">Status report: shows records as they are today.</p>
           )}
+          {kind === 'daily' && day ? (
+            <div className="space-y-1">
+              <Field label="Rolling 28 days end date" hint={rollingEndDate ? `Covers ${date(shiftISO(rollingEndDate,-27), 'MMM d')} – ${date(rollingEndDate, 'MMM d, yyyy')}. Daily figures retain the report date.` : undefined}>
+                <TextInput type="date" value={rollingEndDate} max={todayISO()} onChange={(e) => setRollingOverride(e.target.value ? {reportDate:day,end:e.target.value} : null)} />
+              </Field>
+              <Button size="sm" variant="ghost" onClick={() => setRollingOverride(null)}>Use report date</Button>
+              <p className="text-2xs text-ink-3">To reconcile Cognos, select the last RunDate in its summary, including zero-cost days.</p>
+            </div>
+          ) : null}
           <Field label="Title">
             <TextInput value={title} onChange={(e) => setTitle(e.target.value)} placeholder={REPORT_INFO[kind].label} />
           </Field>

@@ -38,7 +38,9 @@ export interface ReportOptions {
   kind: ReportKind;
   /** Report date for dated reports (usually the latest production date). */
   date: string;
-  header: Omit<ReportHeader, 'period' | 'generatedAt' | 'filters'>;
+  header: Omit<ReportHeader, 'period' | 'rollingPeriod' | 'generatedAt' | 'filters'>;
+  /** Optional explicit cutoff matching the source summary, independent of the daily production date. */
+  rollingEndDate?: string;
   /** Executive Summary: machine and classes to review. */
   executive?: ExecutiveOptions;
   priority?: Partial<ReportPriority>;
@@ -230,7 +232,7 @@ async function historySections(ctx:ReportContext,f:WorklossFilter):Promise<Repor
 function periodTrend(p: PerformanceData): ReportSection {
   return { id:'period-trend', title:'Daily Workloss trend', kind:'combo', bar:{label:'Net Workloss $',format:'acct'}, line:{label:'Workloss %',format:'pct'},
     points:p.rows.filter(r=>(r.costRows??0)>0).map(r=>({label:r.date,bar:r.net,line:r.rate,target:r.target,partial:r.status==='incomplete'||r.status==='pending'})),
-    note:'Observed cost days only; missing days are not zeros. Daily target and signed adjustments retained.' };
+    note:`Rolling period: ${rolling28.from} to ${rolling28.to}. Observed cost days only; missing days are not zeros. Daily target and signed adjustments retained.` };
 }
 
 function dailyTable(p: PerformanceData): ReportSection {
@@ -277,14 +279,14 @@ function toItems(ctx: ReportContext, rows: { id: number | null; code: string; su
 // Builders -----------------------------------------------------------------------------------------
 
 
-async function daily(ctx: ReportContext, date: string, priority?:Partial<ReportPriority>): Promise<ReportSection[]> {
+async function daily(ctx: ReportContext, date: string, priority?:Partial<ReportPriority>, rollingEndDate = date): Promise<ReportSection[]> {
   const d = await loadDayDetail(ctx.db, ctx.filter, date, ctx.cfg, ctx.targets, ctx.today);
   const day = { ...ctx.filter, from: date, to: date };
   const [focus,allDefects]=await Promise.all([prepareFocus(ctx,day,priority),topDefects(ctx.db,day,ctx.cfg,-1)]);
 
   const rolling28 = await loadPerformance(
     ctx.db,
-    { ...ctx.filter, from: shiftISO(date, -27), to: date },
+    { ...ctx.filter, from: shiftISO(rollingEndDate, -27), to: rollingEndDate },
     ctx.cfg,
     ctx.targets,
     ctx.latestProductionDate,
@@ -713,11 +715,16 @@ const filtersText = (f: WorklossFilter) =>
 
 export async function buildReport(ctx: ReportContext, opts: ReportOptions): Promise<Report> {
   const period = reportPeriod(opts.kind, opts.date);
+  const rollingEndDate = opts.rollingEndDate || opts.date;
+  if (opts.kind === 'daily' && (!/^\d{4}-\d{2}-\d{2}$/.test(rollingEndDate) || !Number.isFinite(parseISO(rollingEndDate).getTime()) || format(parseISO(rollingEndDate), 'yyyy-MM-dd') !== rollingEndDate)) {
+    throw new Error('Invalid Rolling 28 days end date.');
+  }
+  const rollingPeriod = opts.kind === 'daily' ? { from: shiftISO(rollingEndDate, -27), to: rollingEndDate } : undefined;
   const f = { ...ctx.filter, ...(period ?? { from: opts.date, to: opts.date }) };
   let sections: ReportSection[];
   switch (opts.kind) {
     case 'daily':
-      sections = await daily(ctx, opts.date,opts.priority);
+      sections = await daily(ctx, opts.date,opts.priority,rollingEndDate);
       break;
     case 'weekly':
     case 'monthly':
@@ -752,6 +759,7 @@ export async function buildReport(ctx: ReportContext, opts: ReportOptions): Prom
       ...opts.header,
       title: opts.header.title || REPORT_INFO[opts.kind].label,
       period,
+      ...(rollingPeriod ? { rollingPeriod } : {}),
       filters: REPORT_INFO[opts.kind].usesDate ? filtersText(ctx.filter) : 'Status on the generation date',
       generatedAt: new Date().toISOString(),
     },

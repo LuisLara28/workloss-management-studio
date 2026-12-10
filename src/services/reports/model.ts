@@ -132,6 +132,8 @@ export interface ReportHeader {
   notes: string;
   /** Inclusive period the numbers cover, or null for status reports. */
   period: { from: string; to: string } | null;
+  /** Independent calendar window used by the Daily report's Rolling 28 days panel. */
+  rollingPeriod?: { from: string; to: string };
   filters: string;
   generatedAt: string;
 }

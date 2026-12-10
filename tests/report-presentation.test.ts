@@ -39,6 +39,21 @@ function withPrograms(r: Report, n: number, rename?: (i: number) => string): Rep
 function walk(nodes: readonly SceneNode[], fn: (n: SceneNode) => void) { for (const n of nodes) { fn(n); if (n.t === 'group') walk(n.children, fn); } }
 
 describe('report presentation engine', () => {
+  it('uses an independent rolling cutoff without changing the daily metrics', async () => {
+    const header = { title: '', plant: '', author: '', notes: '' };
+    const end = '2026-12-01';
+    const report = await buildReport(ctx, { kind: 'daily', date: ANCHOR, rollingEndDate: end, header });
+    expect(report.header.period).toEqual({from:ANCHOR,to:ANCHOR});
+    expect(report.header.rollingPeriod).toEqual({from:'2026-11-04',to:end});
+    expect(report.sections.find(s=>s.id==='kpis')).toEqual(daily.sections.find(s=>s.id==='kpis'));
+    const reference = await buildReport(ctx,{kind:'program_trend',date:end,header});
+    const rolling = report.sections.find(s=>s.id==='rolling-28-kpis');
+    const expected = reference.sections.find(s=>s.id==='kpis');
+    if (rolling?.kind !== 'kpis' || expected?.kind !== 'kpis') throw new Error('Missing rolling KPIs');
+    expect(rolling.items).toEqual(expected.items.slice(0,7));
+    expect(printReport(report).pageTexts[0]).toContain('Nov 4 – Dec 1, 2026');
+  });
+
   it('prints the Daily report as two summary pages plus the program review, with no empty page', () => {
     const before = JSON.stringify(daily);
     const out = printReport(daily);
