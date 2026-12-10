@@ -269,7 +269,7 @@ function priorityPanel(g: Draw, ctx: Ctx, b: Box): boolean {
       g.text(inner.x + 26, ry + 15, r.label, 'semibold', 9.4, c.ink, { maxWidth: inner.w - 120 });
       g.text(inner.x + inner.w - 10, ry + 16, formatCell(r.net, 'acct'), ctx.id.fonts.numeric, 13, c.ink, { anchor: 'end' });
       barMark(g, ctx.chart.bar, inner.x + 26, ry + 24, ((inner.w - 36) * Math.max(0, r.net)) / max, 7, c.workloss, 'right');
-      const facts = [r.cls ? `Class ${r.cls}` : '', r.machine, r.rate !== null ? `WL ${pctText(r.rate)}` : '', r.fgc !== null ? `FGC ${compactMoney(r.fgc)}` : ''].filter(Boolean).join('  ·  ');
+      const facts = [r.label.includes(' · Class ') || r.label.endsWith(' · Unclassified') ? '' : r.cls ? `Class ${r.cls}` : '', r.machine, r.rate !== null ? `WL ${pctText(r.rate)}` : '', r.fgc !== null ? `FGC ${compactMoney(r.fgc)}` : ''].filter(Boolean).join('  ·  ');
       g.text(inner.x + 26, ry + 47, facts, 'body', 7.8, c.ink2, { maxWidth: inner.w - 36 });
     });
   } else {
@@ -277,7 +277,7 @@ function priorityPanel(g: Draw, ctx: Ctx, b: Box): boolean {
     const ranked: RankRow[] = rows.map((r, i) => ({
       label: `${i + 1}. ${r.label}`, value: r.net, color: c.workloss, valueText: formatCell(r.net, 'acct'),
       detail: r.rate !== null ? `WL ${pctText(r.rate)}` : undefined,
-      sub: [r.cls ? `Class ${r.cls}` : '', r.machine].filter(Boolean).join('  ·  ') || undefined,
+      sub: [r.label.includes(' · Class ') || r.label.endsWith(' · Unclassified') ? '' : r.cls ? `Class ${r.cls}` : '', r.machine].filter(Boolean).join('  ·  ') || undefined,
     }));
     rankedBars(g, { x: inner.x, y, w: inner.w, h: avail }, ranked, ctx.chart, { max, rowH, valueW: 72 });
   }

@@ -169,7 +169,7 @@ function comboBreakdown(id: string, title: string, items: DayBreakdownItem[]): R
     note: 'Only positive-loss groups are charted; the official totals retain all signed adjustments. Machine groups follow the listed machine scope.' };
 }
 
-type FocusProgram = DayBreakdownItem &type FocusProgram = DayBreakdownItem & { id:number; programId:number; classId:number|null; classCode:string; key:string; machines:string[]; share:number|null; positiveShare:number; defect:number; previous:NonNullable<import('./model').ProgramDetailModel['previous']> };
+type FocusProgram = DayBreakdownItem & { id:number; programId:number; classId:number|null; classCode:string; key:string; machines:string[]; share:number|null; positiveShare:number; defect:number; previous:NonNullable<import('./model').ProgramDetailModel['previous']> };
 async function prepareFocus(ctx:ReportContext,f:WorklossFilter,priority?:Partial<ReportPriority>) {
   const prev=previousRange(f.from,f.to);
   const [programs, defects, previous, total] = await Promise.all([
@@ -191,13 +191,13 @@ async function prepareFocus(ctx:ReportContext,f:WorklossFilter,priority?:Partial
   }));
   return {plan,selected,defectsByKey,programs};
 }
-of prepareFocus>>;
+type FocusData=Awaited<ReturnType<typeof prepareFocus>>;
 function focusSections(focus:FocusData,chartId:string):ReportSection[] {
   const {plan:p,selected}=focus;
   const rule=`Positive Net Workloss programs: Net WL >= ${usd(p.rules.minNet)} AND >= ${pctText(p.rules.minPositiveShare)} of positive named-program loss, OR positive included defect cost >= ${usd(p.rules.minDefect)}. Highest Net WL first; max 5. ${p.belowCount} below rules; ${p.cappedCount} eligible beyond limit.`;
   return [
     {id:'priority-summary',title:'Investigation focus',kind:'kpis',items:[
-      {label:'Priority program/class groups',value:selected.length,format:'int'},
+      {label:'Priority programs',value:selected.length,format:'int'},
       {label:'Selected Net Workloss',value:p.selectedNet,format:'acct'},
       {label:'Share of period Net WL',value:p.selectedShare,format:'pct'},
       {label:'Positive loss coverage',value:p.positiveCoverage,format:'pct'},
