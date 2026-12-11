@@ -47,7 +47,8 @@ Observations from reviewing the commits since v1.7.0. No change was needed unles
 | 10 Production time model | Implemented, tested (Phase 2b); checked in the browser build with the Sep–Nov files | Downtime › Where the time went: calendar → not recorded → scheduled → excluded → planned → availability → operating → performance → quality → productive, waterfall, proportional bars per machine, hours per day, checks and formulas; overlaps counted once, midnight split, untimed events keep their duration; performance and quality only from the OEE export. Matches approved Flame OEE availability within 0.01 pp on October. Not done: a shift calendar (none in the sources), event timeline per machine |
 | 11 OEE Studio — calculation configuration | Partly implemented, tested (Phase 2c) | Targets (OEE, A, P, Q), performance-above-100 % display (never capped) and decimals by level (machine + program, program + class, stock item, program, machine, process, global) with inheritance, effective dates, history and audit; shown on Flame tiles and the time model. Not done: PPT definition switch for Flame OEE, production standards and ideal rates, rework, units, department level |
 | 12–13 OEE visualization, loss analysis | Partial | Flame OEE approved; pillars by day (1.7.0); loss category per downtime reason (Phase 2a). Pending: chart modes, Six Big Losses view |
-| 14–16 Program Intelligence, comparison | Partial | Program Investigation and Program + Class reports. Pending: visual explorer, program dashboard, comparison studio |
+| 14–15 Program Explorer and program dashboard | Implemented, tested (Phase 3b); checked with demo data | Program Explorer (Improve › Program Explorer): Program + Class or Program total, KPI cards, compact cards and list, search (program, class, PLM from the construction catalog), sort, filters (above target, open investigations), paging; each card: Workloss %, Net, FG cost, unexplained, good and affected qty, machines, main defect, target status, SVG sparkline of weekly Workloss %, trend, recurrence, open investigations, program-level downtime. Program profile: KPIs, weekly Workloss with target, machines, defects, production order concentration, program-linked downtime by reason, related investigations and actions. Not done: OEE per program, defect heatmaps, chart capture as evidence, bento layout |
+| 16 Program Comparison Studio | Pending (Phase 3c) | |
 | 17 Program Validation & Handover | Implemented, visually validated (MTD) | Preserve |
 | 18–21 TBP investigations, evidence, A3, Gantt | Partial | Investigations, actions and projects modules exist (form based). TBP workspace pending |
 | 22 Report Design Studio | Partial | SVG and vector PDF engine with identities. New report types pending |
@@ -77,7 +78,7 @@ Phase 2 is complete for the items above.
 ## Phase 3
 
 1. ~~Downtime analytics~~ (done, Phase 3a).
-2. Program Explorer and program dashboard.
+2. ~~Program Explorer and program dashboard~~ (done, Phase 3b).
 3. Program comparison.
 4. OEE Studio visualization and loss analysis.
 

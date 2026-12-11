@@ -21,6 +21,7 @@ const DataManagementPage = lazy(() => import('@/pages/DataManagementPage').then(
 const PlantIntelligencePage = lazy(() => import('@/pages/PlantIntelligencePage').then((m) => ({ default: m.PlantIntelligencePage })));
 const AnalyticsPage = lazy(() => import('@/pages/AnalyticsPage').then((m) => ({ default: m.AnalyticsPage })));
 const ProductionOrdersPage = lazy(() => import('@/pages/ProductionOrdersPage').then((m) => ({ default: m.ProductionOrdersPage })));
+const ProgramExplorerPage = lazy(() => import('@/pages/ProgramExplorerPage').then((m) => ({ default: m.ProgramExplorerPage })));
 const ProgramInvestigationPage = lazy(() => import('@/pages/ProgramInvestigationPage').then((m) => ({ default: m.ProgramInvestigationPage })));
 const InvestigationsPage = lazy(() => import('@/pages/InvestigationsPage').then((m) => ({ default: m.InvestigationsPage })));
 const ActionTrackerPage = lazy(() => import('@/pages/ActionTrackerPage').then((m) => ({ default: m.ActionTrackerPage })));
@@ -67,6 +68,7 @@ const router = createHashRouter([
       { path: 'analytics', element: <AnalyticsPage /> },
       { path: 'plant', element: <PlantIntelligencePage /> },
       { path: 'orders', element: <ProductionOrdersPage /> },
+      { path: 'programs', element: <ProgramExplorerPage /> },
       { path: 'program-investigation', element: <ProgramInvestigationPage /> },
       { path: 'investigations', element: <InvestigationsPage /> },
       { path: 'actions', element: <ActionTrackerPage /> },

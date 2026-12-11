@@ -1,5 +1,6 @@
 import {
   BarChart3,
+  Boxes,
   ClipboardList,
   Database,
   FileBarChart2,
@@ -45,6 +46,7 @@ export const ROUTES: RouteMeta[] = [
     id: 'downtime', path: '/downtime', label: 'Downtime', icon: TimerOff, group: 'Monitor', key: 'n',
     summary: 'Machine event log of every machine: unplanned downtime by reason, machine and shift, with each event traceable.',
   },
+  { id: 'programs', path: '/programs', label: 'Program Explorer', icon: Boxes, group: 'Improve', key: 'm', summary: 'Browse programs by Program + Class as visual cards and open each program’s profile.' },
   { id: 'program-investigation', path: '/program-investigation', label: 'Program Investigation', icon: Search, group: 'Improve', key: 'g', summary: 'Explore program performance, construction metadata and linked production orders.' },
   {
     id: 'investigations', path: '/investigations', label: 'Investigations', icon: ClipboardList, group: 'Improve', key: 'i',
