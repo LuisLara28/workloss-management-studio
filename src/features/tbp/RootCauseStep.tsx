@@ -54,6 +54,7 @@ export function RootCauseStep({ h, doc, causes, categories }: { h: TbpHeader; do
         {CAUSE_STATUSES.map((s) => <span key={s} className="flex items-center gap-1.5"><StatusChip status={s} /> <span className="tabular">{counts[s]}</span></span>)}
         <span className="flex items-center gap-1.5"><StatusChip status="verified" root /> <span className="tabular">{roots}</span></span>
       </div>
+      {h.legacy.rootCause && !causes.length ? <Note>Root cause recorded before the TBP steps: {h.legacy.rootCause}. Add it as a cause and verify it to use it here.</Note> : null}
       {view === 'board' ? <Board causes={causes} categories={categories} onOpen={open} h={h} /> : null}
       {view === 'fishbone' ? <Group><Fishbone problem={problem} causes={causes} categories={categories} onOpen={(c) => open(c)} /></Group> : null}
       {view === 'whys' ? <Whys causes={causes} categories={categories} onOpen={open} problem={problem} /> : null}

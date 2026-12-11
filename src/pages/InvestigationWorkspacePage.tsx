@@ -1,4 +1,4 @@
-import { ArrowLeft, Ban, Camera, Check, PencilLine } from 'lucide-react';
+import { ArrowLeft, Ban, Camera, Check, FileText, PencilLine } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
@@ -79,6 +79,7 @@ function Workspace({ id }: { id: number }) {
           <span className={cn('text-2xs', state === 'error' ? 'text-bad' : 'text-ink-3')} title={error ?? undefined} aria-live="polite">{SAVE_TEXT[state]}{state === 'error' && error ? `: ${error}` : ''}</span>
           <Button size="sm" variant="ghost" onClick={() => setBlock(h.blockedReason ?? '')}><Ban size={12} /> {h.blockedReason ? 'Blocked…' : 'Mark blocked'}</Button>
           <Button size="sm" variant="ghost" onClick={() => openInvestigation(id)}><PencilLine size={12} /> Quick edit</Button>
+          <Link to={`/investigations/${id}/a3`} className="inline-flex h-7 items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 text-xs text-ink hover:border-line-strong"><FileText size={12} /> A3</Link>
         </div>
       </header>
 

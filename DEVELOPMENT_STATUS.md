@@ -137,6 +137,16 @@ Phase 3 is complete for the items above. Next: Phase 4 (TBP investigations, evid
 - "Add to investigation" on Program Explorer (weekly Workloss), Downtime and Flame Productivity.
 - Not yet: capture from Report Center pages.
 
+### 4c — A3 Storyboard Builder (done)
+
+- `/investigations/:id/a3` (A3 button in the workspace): the story assembled from the TBP steps, causes, work items and
+  evidence, drawn with the report engine (same vector scene for preview and PDF) in any print theme, light or dark.
+- Executive A3: one A3 landscape page, sections in two columns (reorder, hide, move left/right, choose the evidence
+  chart per section). Content that does not fit is cut at a block or line and listed as overflow; text is never
+  shrunk. Detailed report: the same sections flowing over A4 landscape pages, nothing cut.
+- Investigations from before TBP show their root cause, containment, corrective and preventive text where the TBP
+  steps are still empty.
+
 ## Known issues
 
 - WebGL context not explicitly released on unmount (see above).

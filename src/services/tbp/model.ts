@@ -109,8 +109,15 @@ export const TbpDataSchema = z
       })
       .default({ items: [] }),
     a3: z
-      .object({ order: z.array(z.string().max(40)).max(20).default([]), hidden: z.array(z.string().max(40)).max(20).default([]) })
-      .default({ order: [], hidden: [] }),
+      .object({
+        order: z.array(z.string().max(40)).max(20).default([]),
+        hidden: z.array(z.string().max(40)).max(20).default([]),
+        /** Column of each section on the one-page A3 (1 left, 2 right); missing = the section's default. */
+        columns: z.record(z.string().max(40), z.union([z.literal(1), z.literal(2)])).default({}),
+        /** Evidence snapshots shown in each section (ids); missing = the newest snapshot tagged with the section's step. */
+        evidence: z.record(z.string().max(40), z.array(z.number().int().positive()).max(3)).default({}),
+      })
+      .default({ order: [], hidden: [], columns: {}, evidence: {} }),
   })
   .passthrough();
 export type TbpData = z.infer<typeof TbpDataSchema>;
