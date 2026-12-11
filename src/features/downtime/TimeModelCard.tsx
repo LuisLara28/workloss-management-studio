@@ -8,6 +8,7 @@ import { h1, pct1 } from '@/features/flame/sections';
 import { KpiStatusBadge } from '@/features/productivity/labels';
 import { TIME_EXPLANATIONS, type MachineTime, type TimeBreakdown, type TimeModel } from '@/services/productivity/time-model';
 import { num, shortDate } from '@/utils/format';
+import { applyPerformancePolicy, pctWith, versusTarget, type ResolvedOee } from '@/services/productivity/oee-settings';
 
 /** Time categories: losses on one warm ramp (darker = earlier in the cascade), time kept in cool tones. */
 const C = {
@@ -157,22 +158,30 @@ const Legend = () => (
   </div>
 );
 
-export function TimeModelCard({ model, loading }: { model: TimeModel | undefined; loading: boolean }) {
+export function TimeModelCard({ model, loading, settings }: { model: TimeModel | undefined; loading: boolean; settings?: ResolvedOee }) {
   if (loading || !model) return <Skeleton className="h-96" />;
   const t = model.total;
+  const decimals = settings?.decimals ?? 1;
+  const performance = applyPerformancePolicy(t.performance, settings?.performanceOver100 ?? 'show_flagged');
+  // The policy only changes how performance above 100 % is shown; OEE becomes Not available with it, never capped.
+  const oee = performance.value === null && t.performance.value !== null ? { value: null, reason: performance.reason } : t.oee;
+  const target = versusTarget(oee.value, settings?.oeeTarget ?? null);
   const partial = model.withStandards.length > 0 && model.withStandards.length < model.machines.length;
   const kpis: { label: string; value: string; detail: string }[] = [
     { label: 'Planned Production Time', value: `${h1(t.ppt)} h`, detail: `${pct1(t.calendar > 0 ? t.ppt / t.calendar : null)} of calendar time` },
     { label: 'Operating time', value: `${h1(t.operating)} h`, detail: `Availability ${pct1(t.availability.value)}` },
     {
       label: 'Performance · Quality',
-      value: `${pct1(t.performance.value)} · ${pct1(t.quality.value)}`,
-      detail: t.performance.value === null ? (t.performance.reason ?? 'Not available') : partial ? `Machines with standards only: ${model.withStandards.join(', ')}` : 'From the OEE export',
+      value: `${performance.value === null ? 'n/a' : pctWith(performance.value, decimals)} · ${pctWith(t.quality.value, decimals)}`,
+      detail: performance.value === null ? (performance.reason ?? 'Not available') : partial ? `Machines with standards only: ${model.withStandards.join(', ')}` : 'From the OEE export',
     },
     {
       label: 'OEE (time model)',
-      value: pct1(t.oee.value),
-      detail: t.oee.value === null ? (t.oee.reason ?? 'Not available') : partial ? `Over ${model.withStandards.join(', ')}` : 'Fully productive ÷ planned time',
+      value: oee.value === null ? 'Not available' : pctWith(oee.value, decimals),
+      detail:
+        oee.value === null
+          ? (oee.reason ?? 'Not available')
+          : `${partial ? `Over ${model.withStandards.join(', ')}` : 'Fully productive ÷ planned time'}${target ? ` · target ${pctWith(settings!.oeeTarget, decimals)} (${target.gap >= 0 ? '+' : '−'}${Math.abs(target.gap * 100).toFixed(decimals)} pp)` : ''}`,
     },
   ];
   return (

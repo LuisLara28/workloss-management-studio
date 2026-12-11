@@ -9,6 +9,7 @@ import { useFlameData, useFlameSelection, type MachineChoice } from '@/features/
 import { OrderSheet } from '@/features/flame/OrderSheet';
 import { CascadeCard, KpiTiles, OrdersCard, PillarsCard, ProgramsCard, ShiftsCard, TrendCard } from '@/features/flame/sections';
 import { KpiStatusBadge, monthLabel } from '@/features/productivity/labels';
+import { useResolvedOee } from '@/features/productivity/oee';
 import type { FlameOrder } from '@/services/productivity/flame';
 
 /**
@@ -22,6 +23,8 @@ export function FlameProductivityPage() {
   const [order, setOrder] = useState<FlameOrder | null>(null);
   const d = q.data;
   const days = d ? [...new Set(d.daily.map((r) => r.date))].sort() : [];
+  // Targets of the last day shown: the machine when one is selected, otherwise the flame process (CC Group FLM).
+  const oeeSettings = useResolvedOee(sel.machine === 'both' ? { process: 'FLM' } : { machine: sel.machine, process: 'FLM' }, days[days.length - 1]);
 
   return (
     <div className="mx-auto max-w-[1600px] px-6 pb-10">
@@ -43,7 +46,7 @@ export function FlameProductivityPage() {
         </Card>
       ) : (
         <div className="space-y-(--gap)">
-          <KpiTiles k={d.total} prev={d.previousTotal} prevLabel={sel.previous ? monthLabel(sel.previous) : null} />
+          <KpiTiles k={d.total} prev={d.previousTotal} prevLabel={sel.previous ? monthLabel(sel.previous) : null} settings={oeeSettings} />
           <TrendCard daily={d.daily} machine={sel.machine} />
           <PillarsCard daily={d.daily} />
           <CascadeCard k={d.total} events={d.events} />

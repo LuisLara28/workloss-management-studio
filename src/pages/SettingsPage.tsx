@@ -7,6 +7,7 @@ import { GeneralSettings } from '@/features/settings/GeneralSettings';
 import { MasterDataSettings } from '@/features/settings/MasterDataSettings';
 import { ProductivitySourceSettings } from '@/features/settings/ProductivitySourceSettings';
 import { DowntimeClassificationSettings } from '@/features/settings/DowntimeClassificationSettings';
+import { OeeSettings } from '@/features/settings/OeeSettings';
 import { RulesSettings } from '@/features/settings/RulesSettings';
 import { TargetsSettings } from '@/features/settings/TargetsSettings';
 import { useModuleView } from '@/hooks/use-module-view';
@@ -32,6 +33,8 @@ export function SettingsPage() {
         <DefectClassificationSettings />
       ) : section === 'downtime' ? (
         <DowntimeClassificationSettings />
+      ) : section === 'oee' ? (
+        <OeeSettings />
       ) : section === 'productivity' ? (
         <ProductivitySourceSettings />
       ) : (

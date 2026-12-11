@@ -8,6 +8,8 @@ import { Segmented } from '@/components/ui/segmented';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useDowntimeData, useDowntimeSelection, useTimeModel } from '@/features/downtime/data';
 import { TimeModelCard } from '@/features/downtime/TimeModelCard';
+import { useResolvedOee } from '@/features/productivity/oee';
+import { daysOfMonths } from '@/services/productivity/time-model';
 import { EventsSheet, type EventsOpen } from '@/features/downtime/EventsSheet';
 import { DowntimeShiftsCard, DowntimeTiles, DowntimeTrendCard, IssuesCard, MachinesCard, MatrixCard, ParetoCard, ProgramsCard } from '@/features/downtime/sections';
 import { monthLabel } from '@/features/productivity/labels';
@@ -22,6 +24,7 @@ export function DowntimePage() {
   const sel = useDowntimeSelection();
   const q = useDowntimeData(sel.filter, sel.ready);
   const tm = useTimeModel(sel.filter, sel.months, sel.selectedMachines, sel.ready);
+  const oeeSettings = useResolvedOee({ machine: sel.machine !== 'all' ? sel.machine : null, process: sel.group !== 'all' ? sel.group : null }, daysOfMonths(sel.months).at(-1));
   const [events, setEvents] = useState<EventsOpen | null>(null);
   const d = q.data;
   const t = useMemo(() => (d ? totals(d.daily) : null), [d]);
@@ -61,7 +64,7 @@ export function DowntimePage() {
       ) : (
         <div className="space-y-(--gap)">
           <DowntimeTiles t={t} />
-          <TimeModelCard model={tm.data} loading={tm.isLoading} />
+          <TimeModelCard model={tm.data} loading={tm.isLoading} settings={oeeSettings} />
           <ParetoCard rows={d.daily} onOpen={(query, title) => openEvents(query, title)} />
           <ProgramsCard rows={d.programs} orderCounts={d.programOrders} onOpen={(query, title) => openEvents(query, title)} />
           <DowntimeTrendCard rows={d.daily} />

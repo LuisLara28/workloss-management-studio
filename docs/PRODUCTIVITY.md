@@ -281,6 +281,23 @@ On the October 2026 files the event-log availability of SLF01 and SLF02 equals t
 within 0.01 percentage points (tests/time-model.test.ts, real folder). Over September–November SLF02 has 137.8 h of
 overlapping events, counted once by the model.
 
+## OEE calculation settings (Phase 2c, migration 016)
+
+Settings › **OEE calculation** (`src/services/productivity/oee-settings.ts`, `src/repositories/oee-settings.repo.ts`).
+Targets (OEE, availability, performance, quality), the display of performance above 100 % and the decimals of OEE
+percentages, by level with effective dates. Each value comes from the most specific level that sets it on the date:
+machine + program → program + class → stock item → program → machine → process (CC Group) → global → built-in
+default; blank inherits. A change applies from a date: the row in force the day before ends there and rows starting
+later are superseded, so the settings of any past date can be read back; every change is audited. Rows of one scope
+never overlap (trigger). A "Which settings apply" panel shows every value and the level it comes from.
+
+Used by Flame Productivity (tiles: target and gap; the machine, or the FLM process for both machines) and the time
+model card (OEE target). Performance above 100 % is never capped: it is shown and flagged, or, if a level says so,
+shown as Not available with the reason (OEE is then Not available too). OEE stays A × P × Q of summed components.
+Not configurable yet: the Planned Production Time definition of Flame OEE (approved Cognos formula; the event-log view
+is the time model), production standards and ideal rates (StdHours of the OEE export), rework and units of production.
+A department level is not offered: machines are not linked to departments in the sources.
+
 ## Open business decisions (specification section 8)
 
 Decided 2026-12-08: End Of Shift and Break are planned stops; flame quantities are yards; Flame OEE approved.

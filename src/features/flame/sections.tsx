@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardHeader } from '@/components/ui/card';
 import { DataTable } from '@/components/ui/data-table';
 import { Segmented } from '@/components/ui/segmented';
+import { applyPerformancePolicy, oeeAfterPolicy, pctWith, versusTarget, type ResolvedOee } from '@/services/productivity/oee-settings';
 import { KpiStatusBadge, RatioCell, monthLabel } from '@/features/productivity/labels';
 import type { CrewRow, EventLite, OeeRowLite } from '@/repositories/productivity-flame.repo';
 import {
@@ -36,13 +37,17 @@ function Delta({ now, before, label }: { now: number | null; before: number | nu
   );
 }
 
-export function KpiTiles({ k, prev, prevLabel }: { k: FlameOee; prev: FlameOee | null; prevLabel: string | null }) {
+export function KpiTiles({ k, prev, prevLabel, settings }: { k: FlameOee; prev: FlameOee | null; prevLabel: string | null; settings?: ResolvedOee }) {
   const c = lossCascade(k);
-  const tiles: { label: string; r: Ratio; before: number | null | undefined; detail: ReactNode }[] = [
-    { label: 'OEE', r: k.oee, before: prev?.oee.value, detail: <>Productive {h1(c.hours.productive)} h of {h1(c.hours.planned)} h planned</> },
-    { label: 'Availability', r: k.availability, before: prev?.availability.value, detail: <>Run {h1(k.components.R)} h of {h1(c.hours.planned)} h planned</> },
-    { label: 'Performance', r: k.performance, before: prev?.performance.value, detail: <>Standard {h1(k.components.S)} h for {h1(k.components.R)} h run</> },
-    { label: 'Quality', r: k.quality, before: prev?.quality.value, detail: <>Good {yd(k.components.F)} yd of {yd(k.components.Q)} yd run</> },
+  const policy = settings?.performanceOver100 ?? 'show_flagged';
+  const decimals = settings?.decimals ?? 1;
+  const performance = applyPerformancePolicy(k.performance, policy);
+  const oee = oeeAfterPolicy(k.availability, performance, k.quality);
+  const tiles: { label: string; r: Ratio; before: number | null | undefined; target: number | null; detail: ReactNode }[] = [
+    { label: 'OEE', r: oee, before: prev?.oee.value, target: settings?.oeeTarget ?? null, detail: <>Productive {h1(c.hours.productive)} h of {h1(c.hours.planned)} h planned</> },
+    { label: 'Availability', r: k.availability, before: prev?.availability.value, target: settings?.availabilityTarget ?? null, detail: <>Run {h1(k.components.R)} h of {h1(c.hours.planned)} h planned</> },
+    { label: 'Performance', r: performance, before: prev?.performance.value, target: settings?.performanceTarget ?? null, detail: <>Standard {h1(k.components.S)} h for {h1(k.components.R)} h run</> },
+    { label: 'Quality', r: k.quality, before: prev?.quality.value, target: settings?.qualityTarget ?? null, detail: <>Good {yd(k.components.F)} yd of {yd(k.components.Q)} yd run</> },
   ];
   return (
     <div className="grid gap-(--gap) sm:grid-cols-2 xl:grid-cols-4">
@@ -53,8 +58,17 @@ export function KpiTiles({ k, prev, prevLabel }: { k: FlameOee; prev: FlameOee |
             <Delta now={t.r.value} before={t.before} label={prevLabel} />
           </div>
           <p className={cn('mt-1 text-[28px] leading-none font-medium tabular', t.r.value !== null && t.r.value > 1 && 'text-warn-ink')} title={t.r.reason}>
-            {pct1(t.r.value)}
+            {t.r.value === null && t.r.reason?.startsWith('Not available') ? <span className="text-lg text-ink-3">Not available</span> : pctWith(t.r.value, decimals)}
           </p>
+          {t.target !== null && (() => {
+            const v = versusTarget(t.r.value, t.target);
+            return (
+              <p className={cn('mt-1 text-2xs tabular', v === null ? 'text-ink-3' : v.met ? 'text-good-ink' : 'text-bad-ink')}>
+                Target {pctWith(t.target, decimals)}{v ? ` · ${v.gap >= 0 ? '+' : '−'}${Math.abs(v.gap * 100).toFixed(decimals)} pp` : ''}
+              </p>
+            );
+          })()}
+          {t.r.value !== null && t.r.value > 1 && <p className="mt-1 text-2xs text-warn-ink">Above 100 %: check the production standard</p>}
           <p className="mt-1.5 text-2xs text-ink-3">{t.detail}</p>
         </Card>
       ))}

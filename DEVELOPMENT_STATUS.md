@@ -45,7 +45,8 @@ Observations from reviewing the commits since v1.7.0. No change was needed unles
 | 8 Downtime Classification Studio | Implemented, tested (Phase 2a); checked in the browser build with the Sep–Nov productivity files | Standardized reasons with every field of the specification (planned and OEE treatment independent), seeded examples, mapping of imported descriptions with bulk classification, retroactive or from a date, impact preview, history and audit, Unclassified queue (never assumed planned; counted as unplanned by the 2026-12-08 decision and reported). Downtime page follows it (Pareto by description or standardized reason). Migration 015 (additive; figures unchanged). Not done: per-machine mapping from the screen (supported by the data model and tests), icons as pictures |
 | 9 Downtime analytics | Partial | Pareto, trend, machine, machine × reason, shift, program (1.7.0). Pending: frequency vs duration, heatmaps, waterfall, metric selector |
 | 10 Production time model | Implemented, tested (Phase 2b); checked in the browser build with the Sep–Nov files | Downtime › Where the time went: calendar → not recorded → scheduled → excluded → planned → availability → operating → performance → quality → productive, waterfall, proportional bars per machine, hours per day, checks and formulas; overlaps counted once, midnight split, untimed events keep their duration; performance and quality only from the OEE export. Matches approved Flame OEE availability within 0.01 pp on October. Not done: a shift calendar (none in the sources), event timeline per machine |
-| 11–13 OEE Studio, loss analysis | Partial | Flame OEE approved; pillars by day (1.7.0). Pending: configuration levels, targets, chart modes, Six Big Losses |
+| 11 OEE Studio — calculation configuration | Partly implemented, tested (Phase 2c) | Targets (OEE, A, P, Q), performance-above-100 % display (never capped) and decimals by level (machine + program, program + class, stock item, program, machine, process, global) with inheritance, effective dates, history and audit; shown on Flame tiles and the time model. Not done: PPT definition switch for Flame OEE, production standards and ideal rates, rework, units, department level |
+| 12–13 OEE visualization, loss analysis | Partial | Flame OEE approved; pillars by day (1.7.0); loss category per downtime reason (Phase 2a). Pending: chart modes, Six Big Losses view |
 | 14–16 Program Intelligence, comparison | Partial | Program Investigation and Program + Class reports. Pending: visual explorer, program dashboard, comparison studio |
 | 17 Program Validation & Handover | Implemented, visually validated (MTD) | Preserve |
 | 18–21 TBP investigations, evidence, A3, Gantt | Partial | Investigations, actions and projects modules exist (form based). TBP workspace pending |
@@ -69,7 +70,9 @@ Phase 1 is complete.
 
 1. ~~Downtime classification and source mapping~~ (done, Phase 2a).
 2. ~~Production time model~~ (done, Phase 2b).
-3. OEE calculation settings.
+3. ~~OEE calculation settings~~ (done in part, Phase 2c; see section 11).
+
+Phase 2 is complete for the items above. Next: Phase 3 (manufacturing intelligence).
 
 ## Known issues
 
