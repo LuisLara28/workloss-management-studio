@@ -84,6 +84,19 @@ Phase 2 is complete for the items above.
 
 Phase 3 is complete for the items above. Next: Phase 4 (TBP investigations, evidence, A3, Gantt).
 
+## Themes and report headers (1.11.0, requested 2026-12-11)
+
+- Twelve themes instead of sixteen. Retired because they repeated another theme's hue family, card and texture:
+  Data Flow → Bento Analytics, Carbon Intelligence → Command Center, Frosted Industrial → Immersive Industrial,
+  Midnight Neon → Aurora Analytics. A saved choice (style, report style, per-theme motion settings) moves to the
+  replacement on load (`RETIRED_STYLES`, `public/theme-init.js`); nothing is deleted from the database.
+- Report header redesign: text in a left column (title, period, context), artwork only on the right side of the band,
+  one composition of a few large shapes anchored to the edge and fading toward the text. No tiled patterns.
+  Continuation pages use a plain gradient band. Studio and Swiss headers are typographic (no motif).
+- Tiled app backgrounds (grid squares in Field, Command and Blueprint, diagonal lines in Ember Slate) replaced by soft
+  washes.
+- CSS rules of the retired themes in `index.css` and `palettes.css` are left in place; they no longer match anything.
+
 ## Known issues
 
 - WebGL context not explicitly released on unmount (see above).

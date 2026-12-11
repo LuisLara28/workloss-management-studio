@@ -64,7 +64,8 @@
 }
 [data-style='field'][data-theme] {
   --identity-radius: 9px; --identity-control: 5px; --identity-panel-radius: 6px;
-  --identity-texture: repeating-linear-gradient(0deg,transparent 0 27px,color-mix(in srgb,var(--ink) 4%,transparent) 27px 28px),repeating-linear-gradient(90deg,transparent 0 27px,color-mix(in srgb,var(--ink) 4%,transparent) 27px 28px);
+  /* No tiled grid: a single soft signal glow keeps the instrument feel without a repeated pattern. */
+  --identity-wash: radial-gradient(ellipse at 100% 0%,color-mix(in srgb,var(--series-1) 9%,transparent),transparent 50%);
   --identity-shadow: none; --identity-kpi-tint: 5%; --identity-bar-radius: 2px;
 }
 [data-style='data-flow'][data-theme] {
@@ -85,7 +86,7 @@
 }
 [data-style='command'][data-theme] {
   --identity-radius: 5px; --identity-control: 4px; --identity-panel-radius: 5px;
-  --identity-texture: repeating-linear-gradient(0deg,transparent 0 19px,color-mix(in srgb,var(--ink) 3%,transparent) 19px 20px),repeating-linear-gradient(90deg,transparent 0 19px,color-mix(in srgb,var(--ink) 3%,transparent) 19px 20px);
+  --identity-wash: linear-gradient(180deg,color-mix(in srgb,var(--series-1) 6%,transparent),transparent 40%);
   --identity-shadow: inset 0 1px 0 color-mix(in srgb,var(--ink) 6%,transparent);
   --identity-kpi-tint: 5%; --identity-bar-radius: 1px; --identity-label-radius: 2px;
 }
@@ -143,13 +144,12 @@ html[data-style='data-flow'] .dot-ok {background:var(--series-1);}
 /* V9: new materials use the same semantic tokens as the dashboard. */
 [data-style='blueprint'][data-theme] {
  --identity-radius:3px; --identity-control:3px; --identity-panel-radius:4px; --identity-bar-radius:0px; --identity-shadow:none;
- --identity-texture:repeating-linear-gradient(0deg,transparent 0 23px,color-mix(in srgb,var(--series-1) 10%,transparent) 23px 24px),repeating-linear-gradient(90deg,transparent 0 23px,color-mix(in srgb,var(--series-1) 10%,transparent) 23px 24px);
+ --identity-wash:radial-gradient(ellipse at 100% 0%,color-mix(in srgb,var(--series-1) 12%,transparent),transparent 55%),radial-gradient(ellipse at 0% 100%,color-mix(in srgb,var(--series-1) 6%,transparent),transparent 50%);
  --identity-edge:var(--line-strong);
 }
 [data-style='ember-slate'][data-theme] {
  --identity-radius:12px 12px 4px 12px; --identity-control:7px; --identity-panel-radius:10px;
  --identity-wash:radial-gradient(ellipse at 95% 90%,color-mix(in srgb,var(--series-1) 26%,transparent),transparent 55%);
- --identity-texture:repeating-linear-gradient(155deg,transparent 0 18px,color-mix(in srgb,var(--ink) 3%,transparent) 18px 19px);
  --identity-shadow:0 12px 28px -20px var(--series-1);
 }
 [data-style='dune'][data-theme] {

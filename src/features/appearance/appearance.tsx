@@ -1,7 +1,7 @@
 import { MotionConfig } from 'motion/react';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { z } from 'zod';
-import { effectiveCharts } from './theme-identities';
+import { BAR_STYLES, effectiveCharts } from './theme-identities';
 import { DEFAULT_MATERIAL, MaterialSchema, effectiveMaterials, materialVariables } from './material-settings';
 export { MATERIALS } from './material-settings';
 import { getDb } from '@/database/client';
@@ -13,12 +13,18 @@ import { getRawSetting, setSetting } from '@/repositories/settings.repo';
  * tokens (CSS variables on <html>) and the navigation frame (single sidebar or icon rail + context panel).
  * Stored in SQLite (setting `ui.appearance`) and mirrored to localStorage so the first paint is already right.
  */
-export const STYLES = ['glass', 'studio', 'field', 'data-flow', 'swiss', 'bento', 'command', 'frosted', 'verdant', 'carbon', 'aurora', 'blueprint', 'ember-slate', 'dune', 'midnight-neon', 'immersive-industrial'] as const;
+export const STYLES = ['glass', 'studio', 'field', 'swiss', 'bento', 'command', 'verdant', 'aurora', 'blueprint', 'ember-slate', 'dune', 'immersive-industrial'] as const;
+/**
+ * Styles retired in 1.11.0 because they repeated others (same hue family, card and texture). A saved choice moves to
+ * the closest remaining style, here and in public/theme-init.js.
+ */
+export const RETIRED_STYLES: Readonly<Record<string, (typeof STYLES)[number]>> = {'data-flow':'bento',carbon:'command',frosted:'immersive-industrial','midnight-neon':'aurora'};
+export const currentStyle = (v: unknown): unknown => (typeof v === 'string' && Object.hasOwn(RETIRED_STYLES, v) ? RETIRED_STYLES[v] : v);
 /** 'theme' takes the accent of the style's own palette (styles/palettes.css); the others are fixed colours. */
 export const ACCENTS = ['theme', 'blue', 'ink', 'lime', 'violet', 'cyan'] as const;
 export const DENSITIES = ['comfortable', 'compact', 'spacious'] as const;
 
-export const BAR_STYLES = ['solid', 'gradient', 'glass', 'striped', 'segmented', 'dots', 'lollipop'] as const;
+export { BAR_STYLES };
 export const LINE_STYLES = ['straight', 'smooth'] as const;
 export const HERO_STYLES = ['area', 'bar', 'dots', 'line', 'matrix'] as const;
 
@@ -29,7 +35,7 @@ export const AppearanceSchema = z.object({
   pdfMode: z.enum(['light', 'dark', 'active']).default('light'),
   pdfMaterial: z.enum(PRINT_MATERIALS).default('theme'),
   workspaceLayout: z.enum(['theme','classic','immersive']).default('theme'),
-  pdfStyle: z.enum(['active', ...STYLES]).default('active'),
+  pdfStyle: z.preprocess(currentStyle, z.enum(['active', ...STYLES])).default('active'),
   pdfCharts: z.enum(['current','theme','custom']).default('current'),
   /** Print-only chart treatments, used when pdfCharts is 'custom'. 'theme' keeps the print theme's preset. */
   pdfBarStyle: z.enum(['theme', ...BAR_STYLES]).default('theme'),
@@ -42,7 +48,7 @@ export const AppearanceSchema = z.object({
   barStyle: z.enum(BAR_STYLES).default('gradient'),
   lineStyle: z.enum(LINE_STYLES).default('smooth'),
   heroStyle: z.enum(HERO_STYLES).default('area'),
-  style: z.enum(STYLES),
+  style: z.preprocess(currentStyle, z.enum(STYLES)),
   accent: z.enum(ACCENTS),
   density: z.enum(DENSITIES),
   /** Width of the main sidebar (Studio) or of the context panel (Field), in px. */
@@ -59,18 +65,14 @@ export const STYLE_DEFAULTS: Record<Appearance['style'], Pick<Appearance, 'accen
   glass: { accent: 'theme', density: 'comfortable', sidebarWidth: 240 },
   studio: { accent: 'theme', density: 'comfortable', sidebarWidth: 232 },
   field: { accent: 'theme', density: 'compact', sidebarWidth: 248 },
-  'data-flow': { accent: 'theme', density: 'comfortable', sidebarWidth: 240 },
   swiss: { accent: 'theme', density: 'spacious', sidebarWidth: 232 },
   bento: { accent: 'theme', density: 'comfortable', sidebarWidth: 240 },
   command: { accent: 'theme', density: 'compact', sidebarWidth: 224 },
-  frosted: { accent: 'theme', density: 'comfortable', sidebarWidth: 224 },
   verdant: { accent: 'theme', density: 'comfortable', sidebarWidth: 224 },
-  carbon: { accent: 'theme', density: 'comfortable', sidebarWidth: 224 },
   aurora: { accent: 'theme', density: 'comfortable', sidebarWidth: 224 },
   'blueprint': { accent: 'theme', density: 'comfortable', sidebarWidth: 224 },
   'ember-slate': { accent: 'theme', density: 'comfortable', sidebarWidth: 224 },
   'dune': { accent: 'theme', density: 'comfortable', sidebarWidth: 224 },
-  'midnight-neon': { accent: 'theme', density: 'comfortable', sidebarWidth: 224 },
   'immersive-industrial': { accent: 'theme', density: 'comfortable', sidebarWidth: 232 },
 
 };

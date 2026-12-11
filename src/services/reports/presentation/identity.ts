@@ -1,6 +1,6 @@
 import paletteCss from '@/styles/palettes.css?raw';
 import surfaceCss from '@/index.css?raw';
-import { THEME_IDENTITIES } from '@/features/appearance/theme-identities';
+import { THEME_IDENTITIES, BAR_STYLES } from '@/features/appearance/theme-identities';
 import { mixHex, readableOn, contrast, type FontKey, type Stop } from './scene';
 
 /**
@@ -11,10 +11,10 @@ export type PrintStyle = keyof typeof THEME_IDENTITIES;
 export const PRINT_STYLES = Object.keys(THEME_IDENTITIES) as PrintStyle[];
 export type Mode = 'light' | 'dark';
 
-export type MotifKind = 'pearl' | 'editorial' | 'gauge' | 'network' | 'swiss' | 'tiles' | 'scanlines' | 'weave' | 'canopy' | 'twill' | 'ribbons' | 'grid' | 'facets' | 'contours' | 'circuit';
+export type MotifKind = 'pearl' | 'editorial' | 'gauge' | 'swiss' | 'modules' | 'trace' | 'canopy' | 'ribbons' | 'drafting' | 'shards' | 'contours' | 'beams';
 export type HeaderKind = 'band' | 'editorial' | 'split' | 'tiles';
 export type CardKind = 'glass' | 'outline' | 'soft' | 'tile' | 'notch' | 'leaf' | 'console' | 'rule' | 'slab' | 'neumorphism';
-export type BarStyle = (typeof THEME_IDENTITIES)[PrintStyle]['barStyle'];
+export type BarStyle = (typeof BAR_STYLES)[number];
 export type LineStyle = 'straight' | 'smooth';
 export type TrendStyle = 'bars' | 'area' | 'points' | 'lollipop';
 
@@ -116,6 +116,8 @@ interface Spec {
   numeric?: FontKey;
   header: HeaderKind;
   motif: MotifKind;
+  /** Second motif colour when the theme's rate colour is not the right light (amber edge light, ember glow). */
+  alt?: (c: PrintColors) => string;
   card: CardKind;
   chip: PrintIdentity['chip'];
   radius: number;
@@ -133,41 +135,35 @@ const SPECS: Record<PrintStyle, Spec> = {
   studio: { name: 'Studio', description: 'Editorial graphite with serif headlines and quiet rules.', texture: 'Editorial rules', display: 'serif', header: 'editorial', motif: 'editorial', card: 'rule', chip: 'none', radius: 4,
     stops: (c) => [c.ink, mixHex(c.ink, c.rate, 0.25)] },
   field: { name: 'Field', description: 'Instrument panels, lime signals and compact figures.', texture: 'Gauge ticks', display: 'bold', numeric: 'mono', header: 'band', motif: 'gauge', card: 'slab', chip: 'square', radius: 4, tracking: 0.2,
-    stops: (c) => [dark(c.ink, 0.15), mixHex(c.ink, c.accent, 0.32)] },
-  'data-flow': { name: 'Data Flow', description: 'Indigo to cyan network with a digital dot rhythm.', texture: 'Node network', display: 'grotesk', header: 'band', motif: 'network', card: 'glass', chip: 'circle', radius: 14,
-    stops: (c) => [dark(c.accent, 0.4), c.accent, mixHex(c.rate, c.accent, 0.25)] },
-  swiss: { name: 'Swiss Minimal', description: 'Strict grid, solid blocks and strong type.', texture: 'Modular grid', display: 'bold', header: 'split', motif: 'swiss', card: 'rule', chip: 'square', radius: 0, tracking: -0.1,
+    // Instrument black in both modes (in dark reports the ink is light, so it cannot be the base).
+    stops: (c) => ['#151913', mixHex('#151913', c.accent, 0.32)] },
+  swiss: { name: 'Swiss Minimal', description: 'Strict grid, solid blocks and strong type.', texture: 'Typographic grid', display: 'bold', header: 'split', motif: 'swiss', card: 'rule', chip: 'square', radius: 0, tracking: -0.1,
     stops: (c) => [c.accent, c.accent] },
-  bento: { name: 'Bento Analytics', description: 'Rounded modules in lavender and sage.', texture: 'Modular tiles', display: 'rounded', header: 'tiles', motif: 'tiles', card: 'tile', chip: 'squircle', radius: 14,
+  bento: { name: 'Bento Analytics', description: 'Rounded modules in lavender and sage.', texture: 'Rounded modules', display: 'rounded', header: 'tiles', motif: 'modules', card: 'tile', chip: 'squircle', radius: 14,
     stops: (c) => [dark(c.accent, 0.2), c.accent, mixHex(c.accent, c.cat[1]!, 0.45)] },
-  command: { name: 'Command Center', description: 'Petrol console, scan lines and mono readouts.', texture: 'Scan lines', display: 'monoBold', numeric: 'monoBold', header: 'band', motif: 'scanlines', card: 'console', chip: 'square', radius: 2,
+  command: { name: 'Command Center', description: 'Petrol console, signal traces and mono readouts.', texture: 'Signal trace', display: 'monoBold', numeric: 'monoBold', header: 'band', motif: 'trace', card: 'console', chip: 'square', radius: 2,
     stops: (c) => [dark(c.accent, 0.62), dark(c.accent, 0.38)] },
-  frosted: { name: 'Frosted Industrial', description: 'Steel blue glass with a woven technical texture.', texture: 'Technical weave', display: 'bold', header: 'band', motif: 'weave', card: 'glass', chip: 'squircle', radius: 10,
-    stops: (c) => [dark(c.accent, 0.32), c.accent, light(c.accent, 0.22)] },
   verdant: { name: 'Verdant Canopy', description: 'Forest greens, leaf forms and organic contours.', texture: 'Leaf canopy', display: 'rounded', header: 'band', motif: 'canopy', card: 'leaf', chip: 'leaf', radius: 14, cardRadii: [14, 5, 14, 5],
     stops: (c) => [dark(c.accent, 0.42), c.accent, mixHex(c.rate, c.accent, 0.55)] },
-  carbon: { name: 'Carbon Intelligence', description: 'Graphite twill, segmented bars and digital figures.', texture: 'Carbon twill', display: 'grotesk', numeric: 'mono', header: 'band', motif: 'twill', card: 'slab', chip: 'square', radius: 4,
-    stops: (c) => [dark(c.ink, 0.25), mixHex(c.ink, c.accent, 0.28)] },
   aurora: { name: 'Aurora Analytics', description: 'Atmospheric gradients and luminous ribbons.', texture: 'Aurora ribbons', display: 'rounded', header: 'band', motif: 'ribbons', card: 'glass', chip: 'circle', radius: 16,
     stops: (c) => [dark(c.accent, 0.45), c.accent, mixHex(c.cat[2]!, c.accent, 0.35), mixHex(c.rate, c.cat[2]!, 0.4)] },
-  blueprint: { name: 'Blueprint', description: 'Engineering grids, dimension lines and precise marks.', texture: 'Drafting grid', display: 'monoBold', numeric: 'mono', header: 'band', motif: 'grid', card: 'notch', chip: 'square', radius: 2,
+  blueprint: { name: 'Blueprint', description: 'Engineering drawings, centre lines and precise marks.', texture: 'Drafting lines', display: 'monoBold', numeric: 'mono', header: 'band', motif: 'drafting', card: 'notch', chip: 'square', radius: 2,
     stops: (c) => [dark(c.accent, 0.3), c.accent] },
-  'ember-slate': { name: 'Ember Slate', description: 'Volcanic slate with a warm ember glow.', texture: 'Rock facets', display: 'grotesk', header: 'band', motif: 'facets', card: 'glass', chip: 'squircle', radius: 12,
+  'ember-slate': { name: 'Ember Slate', description: 'Volcanic slate with a warm ember glow.', texture: 'Slate shards', display: 'grotesk', header: 'band', motif: 'shards', alt: () => '#f39a63', card: 'glass', chip: 'squircle', radius: 12,
     stops: () => ['#29232a', '#47313a', '#74452e'] },
   dune: { name: 'Dune', description: 'Sandstone tones and topographic contour lines.', texture: 'Topographic contours', display: 'serif', header: 'band', motif: 'contours', card: 'soft', chip: 'circle', radius: 12,
     stops: (c) => [dark(c.accent, 0.35), dark(c.accent, 0.08), light(c.accent, 0.12)] },
-  'immersive-industrial': { name: 'Immersive Industrial', description: 'Graphite architecture, amber edge light and blue steel.', texture: 'Technical grid', display: 'grotesk', numeric:'mono', header:'split', motif:'grid', card:'glass', chip:'squircle', radius:10, stops:()=>['#14212c','#34404a','#795127'] },
-  'midnight-neon': { name: 'Midnight Neon', description: 'Night circuitry in violet and cyan.', texture: 'Circuit traces', display: 'grotesk', header: 'band', motif: 'circuit', card: 'glass', chip: 'circle', radius: 10,
-    stops: (c) => [dark(c.accent, 0.62), dark(c.accent, 0.3)] },
+  'immersive-industrial': { name: 'Immersive Industrial', description: 'Graphite architecture, amber edge light and blue steel.', texture: 'Lit planes', display: 'grotesk', numeric:'mono', header:'band', motif:'beams', alt: () => '#f2b868', card:'glass', chip:'squircle', radius:10, stops:()=>['#14212c','#34404a','#795127'] },
 };
 
 const HERO_TO_TREND: Record<string, TrendStyle> = { area: 'area', bar: 'bars', dots: 'points', line: 'area', matrix: 'bars' };
 
 export function printIdentity(style: string | undefined, mode: Mode = 'light'): PrintIdentity {
-  const s: PrintStyle = PRINT_STYLES.includes(style as PrintStyle) ? (style as PrintStyle) : 'frosted';
+  const s: PrintStyle = PRINT_STYLES.includes(style as PrintStyle) ? (style as PrintStyle) : 'glass';
   const spec = SPECS[s];
   const c = colors(s, mode);
-  const raw = spec.stops(c);
+  // Dark reports take the band a step deeper: light accents built for dark UI read washed out behind white type.
+  const raw = spec.stops(c).map((col) => (mode === 'dark' ? dark(col, 0.32) : col));
   // Header text is white: the first stops are darkened until it reaches 4.5:1 where the title sits.
   const first = readableOn(raw[0]!, '#ffffff', 4.5);
   const stops = raw.map((color, i) => ({ offset: raw.length === 1 ? 0 : i / (raw.length - 1), color: i === 0 ? first : i === 1 && contrast(color, '#ffffff') < 3 ? readableOn(color, '#ffffff', 3) : color }));
@@ -181,7 +177,7 @@ export function printIdentity(style: string | undefined, mode: Mode = 'light'): 
       ink: editorial && spec.header === 'editorial' ? c.ink : '#ffffff',
       subInk: editorial && spec.header === 'editorial' ? c.ink2 : mixHex('#ffffff', first, 0.22),
       motifInk: '#ffffff',
-      motifAlt: light(c.rate, 0.35),
+      motifAlt: spec.alt?.(c) ?? light(c.rate, 0.35),
     },
     motif: spec.motif,
     radius: { card: spec.radius, chip: Math.min(spec.radius, 8), bar: Math.min(3, spec.radius / 3) },

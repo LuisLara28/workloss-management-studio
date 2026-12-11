@@ -159,9 +159,9 @@ describe('report presentation engine', () => {
   });
 
   it('supports dark and independent vector report materials without changing the figures', () => {
-    const light = printReport(daily, { style: 'frosted' });
+    const light = printReport(daily, { style: 'immersive-industrial' });
     for (const material of ['glass', 'neumorphism', 'flat'] as const) {
-      const dark = printReport(daily, { style: 'frosted', prefs: { pdfMode: 'dark', pdfMaterial: material } });
+      const dark = printReport(daily, { style: 'immersive-industrial', prefs: { pdfMode: 'dark', pdfMaterial: material } });
       expect(dark.pages).toBe(light.pages);
       expect(dark.pageTexts).toEqual(light.pageTexts);
       expect(dark.scene.pages.every((page) => page.background !== '#ffffff')).toBe(true);

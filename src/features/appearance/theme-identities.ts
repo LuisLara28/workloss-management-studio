@@ -1,25 +1,24 @@
+/** Every bar treatment the charts and reports can draw (presets use a subset). */
+export const BAR_STYLES = ['solid', 'gradient', 'glass', 'striped', 'segmented', 'dots', 'lollipop'] as const;
+
 /** Presentation presets. Custom values remain stored independently of the active theme. */
 export const THEME_IDENTITIES = {
   glass: { title:'Liquid glass', barStyle:'glass', lineStyle:'smooth', heroStyle:'area' },
   studio: { title:'Editorial graphite', barStyle:'solid', lineStyle:'straight', heroStyle:'line' },
   field: { title:'Field instrumentation', barStyle:'striped', lineStyle:'straight', heroStyle:'bar' },
-  'data-flow': { title:'Digital network', barStyle:'dots', lineStyle:'straight', heroStyle:'matrix' },
   swiss: { title:'Swiss precision', barStyle:'solid', lineStyle:'straight', heroStyle:'bar' },
   bento: { title:'Modular workspace', barStyle:'gradient', lineStyle:'smooth', heroStyle:'dots' },
   command: { title:'Operations console', barStyle:'segmented', lineStyle:'straight', heroStyle:'bar' },
-  frosted: { title:'Frozen steel', barStyle:'gradient', lineStyle:'straight', heroStyle:'bar' },
   verdant: { title:'Forest canopy', barStyle:'lollipop', lineStyle:'smooth', heroStyle:'bar' },
-  carbon: { title:'Carbon composite', barStyle:'segmented', lineStyle:'straight', heroStyle:'line' },
   aurora: { title:'Northern lights', barStyle:'gradient', lineStyle:'smooth', heroStyle:'area' },
   'blueprint': {title:'Engineering blueprint',barStyle:'striped',lineStyle:'straight',heroStyle:'line'},
   'ember-slate': {title:'Volcanic slate',barStyle:'gradient',lineStyle:'smooth',heroStyle:'line'},
   'dune': {title:'Desert contours',barStyle:'lollipop',lineStyle:'smooth',heroStyle:'dots'},
-  'midnight-neon': {title:'Night circuit',barStyle:'dots',lineStyle:'smooth',heroStyle:'matrix'},
   'immersive-industrial': {title:'Industrial landscape',barStyle:'glass',lineStyle:'straight',heroStyle:'line'},
 } as const;
 
 type IdentityStyle = keyof typeof THEME_IDENTITIES;
-type ChartOptions = { barStyle: typeof THEME_IDENTITIES[IdentityStyle]['barStyle']; lineStyle:'straight'|'smooth'; heroStyle:'area'|'bar'|'dots'|'line'|'matrix' };
+type ChartOptions = { barStyle: (typeof BAR_STYLES)[number]; lineStyle:'straight'|'smooth'; heroStyle:'area'|'bar'|'dots'|'line'|'matrix' };
 export function effectiveCharts<T extends ChartOptions & { style:IdentityStyle; chartMode:'theme'|'custom' }>(a:T): ChartOptions {
   if (a.chartMode==='custom') return {barStyle:a.barStyle,lineStyle:a.lineStyle,heroStyle:a.heroStyle};
   const {barStyle,lineStyle,heroStyle}=THEME_IDENTITIES[a.style];

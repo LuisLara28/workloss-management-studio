@@ -21,10 +21,13 @@
   } catch (e) {
     /* defaults */
   }
-  el.dataset.style = ['glass', 'studio', 'field', 'data-flow', 'swiss', 'bento', 'command', 'frosted', 'verdant', 'carbon', 'aurora', 'blueprint', 'ember-slate', 'dune', 'midnight-neon','immersive-industrial'].indexOf(a.style) >= 0 ? a.style : 'glass';
+  // Styles retired in 1.11.0 move to the closest remaining one (RETIRED_STYLES in src/features/appearance/appearance.tsx).
+  var retired = {'data-flow':'bento',carbon:'command',frosted:'immersive-industrial','midnight-neon':'aurora'};
+  if (Object.prototype.hasOwnProperty.call(retired, a.style)) a.style = retired[a.style];
+  el.dataset.style = ['glass', 'studio', 'field', 'swiss', 'bento', 'command', 'verdant', 'aurora', 'blueprint', 'ember-slate', 'dune', 'immersive-industrial'].indexOf(a.style) >= 0 ? a.style : 'glass';
   el.dataset.accent = ['theme', 'blue', 'ink', 'lime', 'violet', 'cyan'].indexOf(a.accent) >= 0 ? a.accent : 'theme';
   el.dataset.density = ['compact', 'comfortable', 'spacious'].indexOf(a.density) >= 0 ? a.density : 'comfortable';
-  var presets = {glass:['glass','smooth'],studio:['solid','straight'],field:['striped','straight'],'data-flow':['dots','straight'],swiss:['solid','straight'],bento:['gradient','smooth'],command:['segmented','straight'],frosted:['gradient','straight'],verdant:['lollipop','smooth'],carbon:['segmented','straight'],aurora:['gradient','smooth'],blueprint:['striped','straight'],'ember-slate':['gradient','smooth'],dune:['lollipop','smooth'],'midnight-neon':['dots','smooth'],'immersive-industrial':['glass','straight']};
+  var presets = {glass:['glass','smooth'],studio:['solid','straight'],field:['striped','straight'],swiss:['solid','straight'],bento:['gradient','smooth'],command:['segmented','straight'],verdant:['lollipop','smooth'],aurora:['gradient','smooth'],blueprint:['striped','straight'],'ember-slate':['gradient','smooth'],dune:['lollipop','smooth'],'immersive-industrial':['glass','straight']};
   if (a.chartMode !== 'custom') { a.barStyle = presets[el.dataset.style][0]; a.lineStyle = presets[el.dataset.style][1]; }
   el.dataset.barStyle = ['solid','gradient','glass','striped','segmented','dots','lollipop'].indexOf(a.barStyle) >= 0 ? a.barStyle : 'gradient';
   el.dataset.lineStyle = a.lineStyle === 'straight' ? 'straight' : 'smooth';

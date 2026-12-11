@@ -16,19 +16,19 @@ const SAMPLE_TARGET = 2.9;
 
 type Nav = 'rail' | 'sidebar' | 'top' | 'floating';
 const NAV: Record<PrintStyle, Nav> = {
-  glass: 'rail', studio: 'sidebar', field: 'rail', 'data-flow': 'top', swiss: 'sidebar', bento: 'top', command: 'rail', frosted: 'floating',
-  verdant: 'floating', carbon: 'floating', aurora: 'top', blueprint: 'sidebar', 'ember-slate': 'floating', dune: 'sidebar', 'midnight-neon': 'floating', 'immersive-industrial':'floating',
+  glass: 'rail', studio: 'sidebar', field: 'rail', swiss: 'sidebar', bento: 'top', command: 'rail',
+  verdant: 'floating', aurora: 'top', blueprint: 'sidebar', 'ember-slate': 'floating', dune: 'sidebar', 'immersive-industrial':'floating',
 };
 type Widget = 'donut' | 'gauge' | 'table' | 'ranking';
 /** Arrangement of the miniature: KPI row on top, chart beside stacked KPIs, or a hero chart above the cards. */
 type Layout = 'row' | 'stack' | 'hero';
 const LAYOUT: Record<PrintStyle, Layout> = {
-  glass: 'row', studio: 'hero', field: 'stack', 'data-flow': 'hero', swiss: 'row', bento: 'stack', command: 'stack', frosted: 'row',
-  verdant: 'hero', carbon: 'stack', aurora: 'hero', blueprint: 'row', 'ember-slate': 'stack', dune: 'hero', 'midnight-neon': 'row', 'immersive-industrial':'stack',
+  glass: 'row', studio: 'hero', field: 'stack', swiss: 'row', bento: 'stack', command: 'stack',
+  verdant: 'hero', aurora: 'hero', blueprint: 'row', 'ember-slate': 'stack', dune: 'hero', 'immersive-industrial':'stack',
 };
 const WIDGET: Record<PrintStyle, Widget> = {
-  glass: 'gauge', studio: 'table', field: 'gauge', 'data-flow': 'donut', swiss: 'table', bento: 'donut', command: 'gauge', frosted: 'ranking',
-  verdant: 'ranking', carbon: 'table', aurora: 'donut', blueprint: 'table', 'ember-slate': 'ranking', dune: 'donut', 'midnight-neon': 'gauge', 'immersive-industrial':'ranking',
+  glass: 'gauge', studio: 'table', field: 'gauge', swiss: 'table', bento: 'donut', command: 'gauge',
+  verdant: 'ranking', aurora: 'donut', blueprint: 'table', 'ember-slate': 'ranking', dune: 'donut', 'immersive-industrial':'ranking',
 };
 
 function canvasColor(id: PrintIdentity): string {
@@ -192,15 +192,14 @@ export function coverScene(style: PrintStyle, mode: Mode, m: Measurer, w = 320, 
   const stops = mode === 'light' ? id.header.stops : id.header.stops.map((s) => ({ ...s, color: mixHex(s.color, '#000000', 0.35) }));
   if (id.header.kind === 'editorial') {
     g.rect(0, 0, w, bandH, mixHex(id.colors.paper, id.colors.surface2, 0.5));
-    drawMotif(g, 'editorial', 0, 6, w, bandH - 12, { ink: id.colors.ink, alt: id.colors.rate, strength: 0.8 });
     g.rect(0, bandH - 3, w, 3, id.colors.ink);
   } else if (id.header.kind === 'split') {
     g.rect(0, 0, w * 0.44, bandH, stops[0]!.color);
     g.rect(w * 0.44, 0, w * 0.56, bandH, mixHex(id.colors.paper, id.colors.surface2, 0.4));
-    drawMotif(g, 'swiss', w * 0.44, 0, w * 0.56, bandH, { ink: id.colors.ink, alt: stops[0]!.color });
+    g.rect(w * 0.44 + 12, 10, 18, 3, stops[0]!.color);
   } else {
     g.rect(0, 0, w, bandH, { kind: 'linear', x1: 0, y1: 0, x2: w, y2: bandH * 0.6, stops });
-    g.clip(rectPath(0, 0, w, bandH), (cl) => drawMotif(cl, id.motif, 0, 0, w, bandH, { ink: id.header.motifInk, alt: id.header.motifAlt }, 5));
+    g.clip(rectPath(0, 0, w, bandH), (cl) => drawMotif(cl, id.motif, w * 0.3, 0, w * 0.7, bandH, { ink: id.header.motifInk, alt: id.header.motifAlt }));
   }
   miniDashboard(g, w * 0.12, h * 0.26, w * 0.76, h * 0.7, id, 0.95);
   return { width: w, height: h, label: `${id.name} theme cover`, background: bg, nodes: g.nodes };

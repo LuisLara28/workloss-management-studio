@@ -3,11 +3,11 @@ import { AppearanceSchema, DEFAULT_APPEARANCE, BAR_STYLES } from '@/features/app
 import { PRESET_LAYOUTS, isValidLayout } from '@/features/dashboard/layout';
 describe('chart studio preferences',()=>{
   it('retains old style and fills in presentation defaults',()=>{
-    const a=AppearanceSchema.parse({style:'frosted',accent:'cyan',density:'comfortable',sidebarWidth:224,animations:true,revision:2});
-    expect(a.style).toBe('frosted'); expect(a.barStyle).toBe('gradient'); expect(a.heroStyle).toBe('area');
+    const a=AppearanceSchema.parse({style:'blueprint',accent:'cyan',density:'comfortable',sidebarWidth:224,animations:true,revision:2});
+    expect(a.style).toBe('blueprint'); expect(a.barStyle).toBe('gradient'); expect(a.heroStyle).toBe('area');
   });
   it('accepts every new style and every bar treatment independently',()=>{
-    for(const style of ['verdant','carbon','aurora']) for(const barStyle of BAR_STYLES) expect(AppearanceSchema.parse({...DEFAULT_APPEARANCE,style,barStyle}).barStyle).toBe(barStyle);
+    for(const style of ['verdant','command','aurora']) for(const barStyle of BAR_STYLES) expect(AppearanceSchema.parse({...DEFAULT_APPEARANCE,style,barStyle}).barStyle).toBe(barStyle);
   });
   it('keeps the intelligence layout valid',()=>expect(isValidLayout(PRESET_LAYOUTS.intelligence)).toBe(true));
 });

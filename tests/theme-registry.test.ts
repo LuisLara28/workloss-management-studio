@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { STYLES } from '@/features/appearance/appearance';
+import { AppearanceSchema, DEFAULT_APPEARANCE, RETIRED_STYLES, STYLES } from '@/features/appearance/appearance';
+import { MotionStoreSchema } from '@/features/motion/prefs';
 import { THEME_IDENTITIES } from '@/features/appearance/theme-identities';
 import { SUGGESTED } from '@/features/motion/prefs';
 
@@ -8,8 +9,8 @@ import { SUGGESTED } from '@/features/motion/prefs';
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
 describe('theme registry', () => {
-  it('has sixteen themes, each with an identity and a suggested background', () => {
-    expect(STYLES).toHaveLength(16);
+  it('has twelve themes, each with an identity and a suggested background', () => {
+    expect(STYLES).toHaveLength(12);
     for (const s of STYLES) {
       expect(THEME_IDENTITIES[s], s).toBeDefined();
       expect(SUGGESTED[s], s).toBeDefined();
@@ -32,5 +33,23 @@ describe('theme registry', () => {
       expect(css, `palette ${s}`).toContain(`[data-style='${s}']`);
       expect(css, `dark palette ${s}`).toMatch(new RegExp(`\\[data-style='${s}'\\]\\[data-theme='dark'\\]|\\[data-theme='dark'\\]\\[data-style='${s}'\\]`));
     }
+  });
+
+  it('moves a saved retired theme to its replacement instead of rejecting the preferences', () => {
+    for (const [old, next] of Object.entries(RETIRED_STYLES)) {
+      expect(STYLES as readonly string[], old).not.toContain(old);
+      const a = AppearanceSchema.parse({ ...DEFAULT_APPEARANCE, style: old, pdfStyle: old });
+      expect(a.style).toBe(next);
+      expect(a.pdfStyle).toBe(next);
+    }
+    const js = read('public/theme-init.js');
+    const retired = js.match(/var retired = \{([^}]+)\}/)?.[1] ?? '';
+    for (const [old, next] of Object.entries(RETIRED_STYLES)) expect(retired, old).toMatch(new RegExp(`'?${old}'?:'${next}'`));
+  });
+
+  it('drops per-theme motion settings of retired themes without losing the others', () => {
+    const parsed = MotionStoreSchema.safeParse({ themes: { carbon: {}, glass: {} } });
+    expect(parsed.success).toBe(true);
+    if (parsed.success) expect(Object.keys(parsed.data.themes)).toEqual(['glass']);
   });
 });

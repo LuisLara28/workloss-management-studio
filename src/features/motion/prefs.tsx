@@ -28,9 +28,7 @@ export const BACKGROUND_INFO: Record<BackgroundStyle, { label: string; text: str
 
 /** A background that suits each theme; offered in Appearance Studio, never applied without a choice. */
 export const SUGGESTED: Record<Appearance['style'], BackgroundStyle> = {
-  glass: 'liquid-glass', studio: 'topography', field: 'topography', 'data-flow': 'network', swiss: 'static', bento: 'aurora', command: 'network',
-  frosted: 'liquid-glass', verdant: 'material', carbon: 'topography', aurora: 'aurora', blueprint: 'topography', 'ember-slate': 'material', dune: 'material',
-  'midnight-neon': 'network', 'immersive-industrial':'industrial-landscape',
+  glass: 'liquid-glass', studio: 'topography', field: 'topography', swiss: 'static', bento: 'aurora', command: 'network', verdant: 'material', aurora: 'aurora', blueprint: 'topography', 'ember-slate': 'material', dune: 'material', 'immersive-industrial':'industrial-landscape',
 };
 
 export const MediaRefSchema = z.object({ id: z.string(), name: z.string(), kind: z.enum(['video', 'image']), mime: z.string(), size: z.number(), width:z.number().positive().optional(), height:z.number().positive().optional(), duration:z.number().positive().optional() });
@@ -69,7 +67,8 @@ export const MotionStoreSchema = z.object({
   /** One set of settings for every theme (true) or one per theme (false). */
   shared: z.boolean().default(false),
   all: MotionPrefsSchema.default(DEFAULT_MOTION),
-  themes: z.partialRecord(z.enum(STYLES), MotionPrefsSchema).default({}),
+  // Entries for retired styles are dropped instead of failing the whole record.
+  themes: z.preprocess((v) => (v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([k]) => (STYLES as readonly string[]).includes(k))) : v), z.partialRecord(z.enum(STYLES), MotionPrefsSchema)).default({}),
   /** Low-performance mode: auto (detected), on or off. */
   lowPower: z.enum(['auto', 'on', 'off']).default('auto'),
   /** Where the background is drawn: every page (1.7.0 default) or the Overview only. */
