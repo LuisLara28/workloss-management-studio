@@ -48,7 +48,7 @@ Observations from reviewing the commits since v1.7.0. No change was needed unles
 | 11 OEE Studio — calculation configuration | Partly implemented, tested (Phase 2c) | Targets (OEE, A, P, Q), performance-above-100 % display (never capped) and decimals by level (machine + program, program + class, stock item, program, machine, process, global) with inheritance, effective dates, history and audit; shown on Flame tiles and the time model. Not done: PPT definition switch for Flame OEE, production standards and ideal rates, rework, units, department level |
 | 12–13 OEE visualization, loss analysis | Partial | Flame OEE approved; pillars by day (1.7.0); loss category per downtime reason (Phase 2a). Pending: chart modes, Six Big Losses view |
 | 14–15 Program Explorer and program dashboard | Implemented, tested (Phase 3b); checked with demo data | Program Explorer (Improve › Program Explorer): Program + Class or Program total, KPI cards, compact cards and list, search (program, class, PLM from the construction catalog), sort, filters (above target, open investigations), paging; each card: Workloss %, Net, FG cost, unexplained, good and affected qty, machines, main defect, target status, SVG sparkline of weekly Workloss %, trend, recurrence, open investigations, program-level downtime. Program profile: KPIs, weekly Workloss with target, machines, defects, production order concentration, program-linked downtime by reason, related investigations and actions. Not done: OEE per program, defect heatmaps, chart capture as evidence, bento layout |
-| 16 Program Comparison Studio | Pending (Phase 3c) | |
+| 16 Program Comparison Studio | Implemented, tested (Phase 3c); checked with demo data | Compare up to six Program + Class cards from the Explorer, or from a program profile its machines, shifts, classes, this period against the previous one, and before / after a countermeasure date. Absolute impact (Net, FG cost, unexplained, orders, produced) and normalized performance (Workloss %, unexplained %, Net per 1,000 produced, Net per order, affected share) in separate tables with one scale per row; weekly Workloss % on one scale, aligned by period start. Not done: synchronized filters across saved comparisons, export |
 | 17 Program Validation & Handover | Implemented, visually validated (MTD) | Preserve |
 | 18–21 TBP investigations, evidence, A3, Gantt | Partial | Investigations, actions and projects modules exist (form based). TBP workspace pending |
 | 22 Report Design Studio | Partial | SVG and vector PDF engine with identities. New report types pending |
@@ -79,7 +79,7 @@ Phase 2 is complete for the items above.
 
 1. ~~Downtime analytics~~ (done, Phase 3a).
 2. ~~Program Explorer and program dashboard~~ (done, Phase 3b).
-3. Program comparison.
+3. ~~Program comparison~~ (done, Phase 3c).
 4. OEE Studio visualization and loss analysis.
 
 ## Known issues

@@ -81,3 +81,25 @@ describe('program dashboard', () => {
     expect(all.orders).toHaveLength(4);
   });
 });
+
+describe('program comparison', () => {
+  it('measures each item with the same formula and keeps absolute and normalized figures apart', async () => {
+    const { compareItems, previousPeriod, beforeAfter } = await import('@/repositories/program-compare.repo');
+    const db = await seed();
+    const opal = { ...f, programIds: [1] };
+    const honda = { ...f, programIds: [2] };
+    const [a, b] = await compareItems(db, cfg, [{ label: 'Opal', filter: opal }, { label: 'Honda', filter: honda }]);
+    expect(a!.measures.netWorkloss).toBe(105);
+    expect(a!.netPer1000).toBeCloseTo((105 / 3200) * 1000, 12);
+    expect(a!.netPerOrder).toBeCloseTo(105 / 4, 12);
+    expect(a!.affectedShare).toBeCloseTo(64 / 3200, 12);
+    expect(b!.measures.netWorkloss).toBe(3);
+    // 2026-11-01 is a Sunday: its week starts on Monday 2026-10-26, so the first order week (Nov 2) is index 1.
+    expect(a!.weekly[0]!.index).toBe(1);
+    expect(b!.weekly[0]!.index).toBe(4);
+    const [before, after] = beforeAfter(opal, '2026-11-15');
+    const [x, y] = await compareItems(db, cfg, [{ label: 'Before', filter: before }, { label: 'After', filter: after }]);
+    expect(x!.measures.netWorkloss + y!.measures.netWorkloss).toBe(105);
+    expect(previousPeriod(f)).toMatchObject({ from: '2026-10-02', to: '2026-10-31' });
+  });
+});

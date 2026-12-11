@@ -10,6 +10,10 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useSettings } from '@/app/queries';
 import { getDb } from '@/database/client';
 import { programDashboard, type ProgramCard } from '@/repositories/program-explorer.repo';
+import { beforeAfter, previousPeriod, type CompareItem } from '@/repositories/program-compare.repo';
+import { listMachines } from '@/repositories/masterdata.repo';
+import { TextInput } from '@/components/ui/form';
+import { useState } from 'react';
 import { analyzeRecurrence } from '@/services/calc/engine';
 import type { WorklossFilter } from '@/types/filters';
 import { money, num, pct, shortDate } from '@/utils/format';
@@ -35,8 +39,15 @@ function Bars({ rows, value, label, fmt }: { rows: { key: string; v: number; det
   );
 }
 
-export function ProgramProfile({ card, filter, periodLabel, onBack }: { card: ProgramCard; filter: WorklossFilter; periodLabel: string; onBack: () => void }) {
+export function ProgramProfile({
+  card, filter, periodLabel, onBack, siblings, onCompare,
+}: { card: ProgramCard; filter: WorklossFilter; periodLabel: string; onBack: () => void; siblings: CompareItem[]; onCompare: (title: string, items: CompareItem[]) => void }) {
   const cfg = useSettings().data?.calcConfig;
+  const machinesQ = useQuery({ queryKey: ['machines-list'], queryFn: async () => listMachines(await getDb()) });
+  const [at, setAt] = useState('');
+  const own: WorklossFilter = { ...filter, programIds: [card.programId], ...(card.cls !== null ? { classIdExact: card.classId } : {}) };
+  const name = `${card.program}${card.cls === null ? '' : card.cls === 'Unclassified' ? ' · Unclassified' : ` · Class ${card.cls}`}`;
+  const byMachine = (machinesQ.data ?? []).filter((m) => card.machines.includes(m.code)).map((m) => ({ label: m.code, filter: { ...own, machineIds: [m.id] } }));
   const q = useQuery({
     enabled: Boolean(cfg),
     queryKey: ['program-dashboard', card.key, filter, cfg],
@@ -69,6 +80,17 @@ export function ProgramProfile({ card, filter, periodLabel, onBack }: { card: Pr
           <p className="text-2xs text-ink-3">{periodLabel} · machines {card.machines.join(', ') || '—'}</p>
         </div>
         <div className="flex items-center gap-2"><TargetBadge c={card} /><Trend delta={card.trend} /></div>
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5 text-xs">
+        <span className="text-ink-3">Compare:</span>
+        <Button size="sm" variant="ghost" disabled={byMachine.length < 2} onClick={() => onCompare(`${name} by machine`, byMachine)}>Machines</Button>
+        <Button size="sm" variant="ghost" onClick={() => onCompare(`${name} by shift`, ['Day', 'Night'].map((s) => ({ label: `${s} shift`, filter: { ...own, shifts: [s] } })))}>Shifts</Button>
+        <Button size="sm" variant="ghost" onClick={() => onCompare(`${name}: this period and the one before`, [{ label: 'Previous period', filter: previousPeriod(own) }, { label: 'This period', filter: own }])}>Previous period</Button>
+        <Button size="sm" variant="ghost" disabled={siblings.length < 2} onClick={() => onCompare(`${card.program}: classes`, siblings)}>Classes</Button>
+        <span className="ml-2 inline-flex items-center gap-1">
+          <span className="w-36"><TextInput type="date" className="h-7" value={at} min={filter.from} max={filter.to} onChange={(e) => setAt(e.target.value)} aria-label="Countermeasure date" /></span>
+          <Button size="sm" variant="ghost" disabled={!at || at <= filter.from || at > filter.to} onClick={() => { const [b, a] = beforeAfter(own, at); onCompare(`${name}: before and after ${at}`, [{ label: 'Before', filter: b }, { label: 'After', filter: a }]); }}>Before / after</Button>
+        </span>
       </div>
       <div className="grid gap-2 sm:grid-cols-3 xl:grid-cols-6">
         {kpis.map(([l, v, s]) => (

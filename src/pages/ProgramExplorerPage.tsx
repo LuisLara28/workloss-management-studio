@@ -13,6 +13,9 @@ import { getDb } from '@/database/client';
 import { CATALOG_KEY, normalize, type ConstructionCatalog } from '@/features/program-investigation/catalog';
 import { CompactProgramCard, KpiProgramCard, ProgramListRow } from '@/features/programs/ProgramCards';
 import { ProgramProfile } from '@/features/programs/ProgramProfile';
+import { ComparisonView } from '@/features/programs/Comparison';
+import type { CompareItem } from '@/repositories/program-compare.repo';
+import type { ProgramCard } from '@/repositories/program-explorer.repo';
 import { listTargets } from '@/repositories/performance-targets.repo';
 import { programCards, sortCards, type ExplorerGrouping, type ExplorerSort } from '@/repositories/program-explorer.repo';
 import { getRawSetting } from '@/repositories/settings.repo';
@@ -52,6 +55,8 @@ export function ProgramExplorerPage() {
   const [onlyAbove, setOnlyAbove] = useState(false);
   const [onlyOpen, setOnlyOpen] = useState(false);
   const [limit, setLimit] = useState(PAGE);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [compare, setCompare] = useState<{ title: string; items: CompareItem[] } | null>(null);
   const filter = useMemo(() => ({ from, to, machineIds: [], programIds: [], classIds: [] }), [from, to]);
   const targets = useQuery({ queryKey: ['targets-list'], queryFn: async () => listTargets(await getDb()) });
   const cards = useQuery({
@@ -81,6 +86,16 @@ export function ProgramExplorerPage() {
     return sortCards(filtered, sort);
   }, [cards.data, query, sort, onlyAbove, onlyOpen, plmBy]);
   const card = selected ? (cards.data ?? []).find((c) => c.key === selected) : undefined;
+  const itemOf = (c: ProgramCard): CompareItem => ({
+    label: c.cls === null ? c.program : `${c.program} · ${c.cls === 'Unclassified' ? 'Unclassified' : `Class ${c.cls}`}`,
+    filter: { ...filter, programIds: [c.programId], ...(c.cls !== null ? { classIdExact: c.classId } : {}) },
+  });
+  const togglePick = (k: string) => setPicked((p) => (p.includes(k) ? p.filter((x) => x !== k) : p.length >= 6 ? p : [...p, k]));
+  const pickBox = (c: ProgramCard) => (
+    <label className="absolute right-3 bottom-2.5 z-10 flex items-center gap-1 rounded bg-surface/80 px-1 text-2xs text-ink-2" onClick={(e) => e.stopPropagation()}>
+      <input type="checkbox" checked={picked.includes(c.key)} onChange={() => togglePick(c.key)} aria-label={`Compare ${itemOf(c).label}`} /> Compare
+    </label>
+  );
   const periodLabel = from && to ? `${date(from)} – ${date(to)}` : '';
 
   return (
@@ -116,10 +131,19 @@ export function ProgramExplorerPage() {
         <span className="ml-auto text-2xs text-ink-3">{periodLabel}{cards.data && !card ? ` · ${list.length} of ${cards.data.length}` : ''}</span>
       </div>
 
-      {cards.isLoading || !cards.data ? (
+      {compare ? (
+        <ComparisonView title={compare.title} items={compare.items} onBack={() => setCompare(null)} />
+      ) : cards.isLoading || !cards.data ? (
         <div className="grid gap-(--gap) sm:grid-cols-2 xl:grid-cols-3">{[0, 1, 2, 3, 4, 5].map((i) => <Skeleton key={i} className="h-56" />)}</div>
       ) : card ? (
-        <ProgramProfile card={card} filter={filter} periodLabel={periodLabel} onBack={() => set({ program: null })} />
+        <ProgramProfile
+          card={card}
+          filter={filter}
+          periodLabel={periodLabel}
+          onBack={() => set({ program: null })}
+          siblings={(cards.data ?? []).filter((c) => c.programId === card.programId && c.cls !== null).map(itemOf)}
+          onCompare={(title, items) => setCompare({ title, items })}
+        />
       ) : !cards.data.length ? (
         <Card><EmptyState icon={Boxes} title="No programs in this period">Choose a longer period or import Workloss data.</EmptyState></Card>
       ) : view === 'list' ? (
@@ -132,15 +156,21 @@ export function ProgramExplorerPage() {
       ) : (
         <div className={view === 'compact' ? 'grid gap-2 sm:grid-cols-3 xl:grid-cols-6' : 'grid gap-(--gap) sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4'}>
           {list.slice(0, limit).map((c) =>
-            view === 'compact' ? (
-              <CompactProgramCard key={c.key} c={c} onOpen={() => set({ program: c.key })} />
-            ) : (
-              <KpiProgramCard key={c.key} c={c} plm={[...(plmBy.get(normalize(c.program)) ?? [])]} onOpen={() => set({ program: c.key })} />
-            ),
+            <div key={c.key} className="relative">
+              {view === 'compact' ? <CompactProgramCard c={c} onOpen={() => set({ program: c.key })} /> : <KpiProgramCard c={c} plm={[...(plmBy.get(normalize(c.program)) ?? [])]} onOpen={() => set({ program: c.key })} />}
+              {view !== 'compact' && pickBox(c)}
+            </div>,
           )}
         </div>
       )}
-      {!card && list.length > limit && (
+      {!card && !compare && picked.length > 0 && (
+        <div className="fixed bottom-24 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rounded-full border border-line bg-surface px-4 py-2 text-xs shadow-pop">
+          <span>{picked.length} selected (up to 6)</span>
+          <Button size="sm" variant="primary" disabled={picked.length < 2} onClick={() => setCompare({ title: 'Program comparison', items: (cards.data ?? []).filter((c) => picked.includes(c.key)).map(itemOf) })}>Compare</Button>
+          <Button size="sm" variant="ghost" onClick={() => setPicked([])}>Clear</Button>
+        </div>
+      )}
+      {!card && !compare && list.length > limit && (
         <div className="mt-3 flex justify-center"><Button size="sm" onClick={() => setLimit(limit + PAGE * 2)}>Show more ({list.length - limit} left)</Button></div>
       )}
     </div>
