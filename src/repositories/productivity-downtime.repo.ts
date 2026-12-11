@@ -27,6 +27,8 @@ export interface StdColumns {
   std_planned?: number | null;
   std_treatment?: 'availability_loss' | 'performance_loss' | 'excluded' | null;
   std_category?: string | null;
+  std_department?: string | null;
+  std_loss?: string | null;
 }
 export interface DayRow extends StdColumns {
   date: string;
@@ -35,12 +37,14 @@ export interface DayRow extends StdColumns {
   reason: string | null;
   events: number;
   hours: number | null;
+  /** Longest single event of the group (absent on rows built by hand). */
+  max_hours?: number | null;
 }
 /** Hours and events per start date, machine, status and reason. */
 export async function eventsDaily(db: DbAdapter, f: ProdFilter): Promise<DayRow[]> {
   const w = whereFor('events', f);
   return db.select<DayRow>(`
-    SELECT f.start_date AS date, f.machine, f.status, f.downtime_reason AS reason, COUNT(*) AS events, SUM(f.elapsed_hours) AS hours, ${CLASS_COLUMNS}
+    SELECT f.start_date AS date, f.machine, f.status, f.downtime_reason AS reason, COUNT(*) AS events, SUM(f.elapsed_hours) AS hours, MAX(f.elapsed_hours) AS max_hours, ${CLASS_COLUMNS}
     FROM prod_v_events f ${classJoin()} WHERE ${w.sql}
     GROUP BY f.start_date, f.machine, f.status, f.downtime_reason, ${CLASS_GROUP} ORDER BY f.start_date`, w.params);
 }
@@ -182,8 +186,8 @@ export async function eventsByProgram(db: DbAdapter, f: ProdFilter): Promise<Pro
     ), linked AS (
       SELECT e.*, ${link.select} FROM e ${link.joins}
     )
-    SELECT program, program_source, machine, status, reason, SUM(events) AS events, SUM(hours) AS hours, std_id, std_name, std_planned, std_treatment, std_category
-    FROM linked GROUP BY program, program_source, machine, status, reason, std_id, std_name, std_planned, std_treatment, std_category`, w.params);
+    SELECT program, program_source, machine, status, reason, SUM(events) AS events, SUM(hours) AS hours, std_id, std_name, std_planned, std_treatment, std_category, std_department, std_loss
+    FROM linked GROUP BY program, program_source, machine, status, reason, std_id, std_name, std_planned, std_treatment, std_category, std_department, std_loss`, w.params);
 }
 
 /** Distinct orders with unplanned downtime per linked program (an order counts once, whatever its reasons). */

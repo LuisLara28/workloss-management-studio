@@ -8,6 +8,7 @@ import { Segmented } from '@/components/ui/segmented';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useDowntimeData, useDowntimeSelection, useTimeModel } from '@/features/downtime/data';
 import { TimeModelCard } from '@/features/downtime/TimeModelCard';
+import { DowntimeAnalyticsCard } from '@/features/downtime/AnalyticsCard';
 import { useResolvedOee } from '@/features/productivity/oee';
 import { daysOfMonths } from '@/services/productivity/time-model';
 import { EventsSheet, type EventsOpen } from '@/features/downtime/EventsSheet';
@@ -66,6 +67,7 @@ export function DowntimePage() {
           <DowntimeTiles t={t} />
           <TimeModelCard model={tm.data} loading={tm.isLoading} settings={oeeSettings} />
           <ParetoCard rows={d.daily} onOpen={(query, title) => openEvents(query, title)} />
+          <DowntimeAnalyticsCard rows={d.daily} onOpen={(query, title) => openEvents(query, title)} onMachine={sel.setMachine} />
           <ProgramsCard rows={d.programs} orderCounts={d.programOrders} onOpen={(query, title) => openEvents(query, title)} />
           <DowntimeTrendCard rows={d.daily} />
           <div className="grid gap-(--gap) 2xl:grid-cols-2">

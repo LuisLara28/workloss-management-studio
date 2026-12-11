@@ -13,11 +13,12 @@ export const mappedReasonId = (f = 'f') => `CASE WHEN ${f}.status = 'DownTime' T
   ORDER BY m.machine IS NULL, m.effective_from IS NULL, m.effective_from DESC, m.id DESC LIMIT 1) END`;
 
 /** Joins the standardized reason of each event as `dr` (NULL columns when unclassified). */
-export const classJoin = (f = 'f') => `LEFT JOIN downtime_reasons dr ON dr.id = ${mappedReasonId(f)}`;
+export const classJoin = (f = 'f') => `LEFT JOIN downtime_reasons dr ON dr.id = ${mappedReasonId(f)} LEFT JOIN departments dd ON dd.id = dr.department_id`;
 
 /** Standardized reason columns returned with grouped event rows (see DayRow). */
-export const CLASS_COLUMNS = 'dr.id AS std_id, dr.name AS std_name, dr.planned AS std_planned, dr.oee_treatment AS std_treatment, dr.category AS std_category';
-export const CLASS_GROUP = 'dr.id, dr.name, dr.planned, dr.oee_treatment, dr.category';
+export const CLASS_COLUMNS =
+  'dr.id AS std_id, dr.name AS std_name, dr.planned AS std_planned, dr.oee_treatment AS std_treatment, dr.category AS std_category, dd.name AS std_department, dr.loss_category AS std_loss';
+export const CLASS_GROUP = 'dr.id, dr.name, dr.planned, dr.oee_treatment, dr.category, dd.name, dr.loss_category';
 
 /**
  * Unplanned downtime: DownTime whose standardized reason is unplanned, or that is still unclassified (counted as
