@@ -1,5 +1,24 @@
 # Release notes
 
+## 1.9.0 — 2026-12-11 (branch `manufacturing-expansion`, Phase 2)
+
+- **Downtime classification** (Settings): standardized reasons with planned or unplanned and, separately, how they
+  count in OEE (availability loss, performance loss, or excluded from planned time), Six Big Losses category,
+  department, owner, machines, processes, dates, color. Every imported DownTime description can be mapped to one,
+  several at a time, for every date or from a date, with an impact preview and history. New descriptions wait in an
+  Unclassified queue and are never assumed planned. End Of Shift and Break keep the 2026-12-08 decision, so no figure
+  changes until you classify something. The Downtime page follows the classification (Pareto by description or by
+  standardized reason) and shows the unclassified hours.
+- **Where the time went** (Downtime): calendar → scheduled → planned → operating → productive time per machine and for
+  the selection, with waterfall, proportional bars, hours per day, checks (overlapping events, events past the period,
+  events over 24 h, unclassified downtime, machines without standards, performance above 100 %) and the formula of
+  every metric. Overlaps are counted once; performance and quality only where the OEE export gives them.
+- **OEE calculation** (Settings): targets for OEE, availability, performance and quality, how to show performance
+  above 100 % (never capped) and decimals, by machine + program, program + class, stock item, program, machine,
+  process or globally, with effective dates and history. Flame Productivity tiles show the target and the gap.
+- Database migrations 015 (downtime classification), 016 (OEE settings), additive; automatic backup before them.
+  Workloss figures and the approved Flame OEE formula are unchanged.
+
 ## 1.8.0 — 2026-12-11 (branch `manufacturing-expansion`, Phase 0 and Phase 1)
 
 - **Numbers & regional** (Settings): region, decimal and thousands marks, currency written as symbol or code, negatives
