@@ -6,6 +6,7 @@ import { RegionalSettings } from '@/features/settings/RegionalSettings';
 import { GeneralSettings } from '@/features/settings/GeneralSettings';
 import { MasterDataSettings } from '@/features/settings/MasterDataSettings';
 import { ProductivitySourceSettings } from '@/features/settings/ProductivitySourceSettings';
+import { DowntimeClassificationSettings } from '@/features/settings/DowntimeClassificationSettings';
 import { RulesSettings } from '@/features/settings/RulesSettings';
 import { TargetsSettings } from '@/features/settings/TargetsSettings';
 import { useModuleView } from '@/hooks/use-module-view';
@@ -29,6 +30,8 @@ export function SettingsPage() {
         <MasterDataSettings />
       ) : section === 'defects' ? (
         <DefectClassificationSettings />
+      ) : section === 'downtime' ? (
+        <DowntimeClassificationSettings />
       ) : section === 'productivity' ? (
         <ProductivitySourceSettings />
       ) : (

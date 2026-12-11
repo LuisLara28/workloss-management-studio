@@ -34,7 +34,7 @@ describe('Downtime rules', () => {
     const t = totals(rows);
     expect([t.running, t.planned, t.unplanned, t.unplannedEvents]).toEqual([12, 4, 4, 4]);
     expect(t.availability.value).toBe(12 / 16);
-    expect(plannedStops(rows)).toEqual([{ reason: 'Break', hours: 4, events: 5 }]);
+    expect(plannedStops(rows)).toEqual([{ reason: 'Break', standard: null, treatment: 'excluded', hours: 4, events: 5 }]);
   });
 });
 

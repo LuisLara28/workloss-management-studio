@@ -14,8 +14,8 @@ import type { EventListQuery } from '@/repositories/productivity-downtime.repo';
 import { NO_REASON, totals } from '@/services/productivity/downtime';
 
 /**
- * Downtime (Manufacturing Performance Studio): every machine of the Cognos machine event log. End Of Shift and Break are
- * planned stops; every other DownTime reason is unplanned downtime. Reads productivity data only.
+ * Downtime (Manufacturing Performance Studio): every machine of the Cognos machine event log, classified by
+ * Settings › Downtime classification (unclassified descriptions count as unplanned). Reads productivity data only.
  */
 export function DowntimePage() {
   const sel = useDowntimeSelection();
@@ -70,7 +70,8 @@ export function DowntimePage() {
           <IssuesCard counts={d.issues} onOpen={(query, title) => openEvents(query, title)} />
           <p className="text-2xs text-ink-3">
             Source: active Machine Run Details snapshots (<Link to="/productivity" className="underline underline-offset-2">Productivity Data</Link>). Hours are ElapsedTime on the event
-            start date; End Of Shift and Break are planned stops (decision of 2026-12-08).
+            start date; planned or unplanned and the OEE treatment come from{' '}
+            <Link to="/settings?section=downtime" className="underline underline-offset-2">Settings › Downtime classification</Link> (End Of Shift and Break planned and excluded, decision of 2026-12-08).
           </p>
         </div>
       )}

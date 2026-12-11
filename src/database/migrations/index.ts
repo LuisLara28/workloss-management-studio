@@ -15,5 +15,6 @@ import { migration011 } from './011_productivity_engine';
 import { migration012 } from './012_source_reconciliation';
 import { migration013 } from './013_cognos_summaries';
 import { migration014 } from './014_master_lifecycle';
+import { migration015 } from './015_downtime_classification';
 
-export const MIGRATIONS: Migration[] = [migration001, migration002, migration003, migration004, migration005, migration006, migration007, migration008, migration009, migration010, migration011, migration012, migration013, migration014];
+export const MIGRATIONS: Migration[] = [migration001, migration002, migration003, migration004, migration005, migration006, migration007, migration008, migration009, migration010, migration011, migration012, migration013, migration014, migration015];

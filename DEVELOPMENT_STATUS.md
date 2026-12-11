@@ -42,7 +42,7 @@ Observations from reviewing the commits since v1.7.0. No change was needed unles
 | 5 Data integrity, Cognos reconciliation | Implemented, tested (Phase 1b); visually checked with demo data, not yet against a real Cognos summary | Data › Reconciliation › Official summary: type the official totals (Finished goods cost, Pre-Lam as allocated or adjusted, Net Workloss, Unexplained, Workloss %, orders) and optionally paste a breakdown by date, machine or program. Compared with the application for the same period, same scope and formula; verdict separates source/scope differences from calculation differences and checks the typed rate against the typed amounts. Coverage card (days with production, newest export, last import, confirmed-missing orders). History with audit trail (migration 013, additive). Report footers now print data coverage and freshness for the period. Existing: missing-order review on import, Excel vs Studio order audit, snapshot history. Not done: import of the official summary from a Cognos file (typed or pasted only), per-shift breakdown |
 | 6 Numerical and regional settings | Implemented, tested (Phase 1a) | Settings › Numbers & regional: region, decimal and thousands marks, currency written as symbol, code first or code last, custom symbol, negative amounts in parentheses, abbreviations on/off and letter case, decimals per kind (currency, percent, quantity, duration), 12/24 h, first day of the week, display currency with explicit rate, date and source (footnote on every report page), live preview. Applied through `utils/format.ts`, which already fed screens, charts, tables, report preview, PDF and CSV. Remaining: some chart axes write percentages by hand (`Math.round(v*100)%`), units of measure are not configurable, no per-report or per-chart override yet |
 | 7 Master data | Implemented, tested (Phase 1c); merge flow visually checked in the browser build with a synthetic import | Settings › Master data › Programs: search, name/customer/notes, effective dates (orders outside them are flagged, never moved), archive/restore (history keeps counting), merge into another program with preview, reason, one-transaction move of orders, subprograms (same-code ones combined), investigations and actions, merge history and exact undo; imports of a merged code land on the survivor. Usage view (references by id and by code) for programs, machines, owners and departments; delete only when nothing refers to the record, with the removed row kept in the audit log. Machine effective dates. Migration 014 (additive). Not done: bulk edit, master data import/export, merge for machines (machines are referenced by code in productivity and crew tables) |
-| 8 Downtime Classification Studio | Pending | Planned set is fixed (End Of Shift, Break); no mapping or classification table |
+| 8 Downtime Classification Studio | Implemented, tested (Phase 2a); checked in the browser build with the Sep–Nov productivity files | Standardized reasons with every field of the specification (planned and OEE treatment independent), seeded examples, mapping of imported descriptions with bulk classification, retroactive or from a date, impact preview, history and audit, Unclassified queue (never assumed planned; counted as unplanned by the 2026-12-08 decision and reported). Downtime page follows it (Pareto by description or standardized reason). Migration 015 (additive; figures unchanged). Not done: per-machine mapping from the screen (supported by the data model and tests), icons as pictures |
 | 9 Downtime analytics | Partial | Pareto, trend, machine, machine × reason, shift, program (1.7.0). Pending: frequency vs duration, heatmaps, waterfall, metric selector |
 | 10 Production time model | Partial | Flame loss cascade only |
 | 11–13 OEE Studio, loss analysis | Partial | Flame OEE approved; pillars by day (1.7.0). Pending: configuration levels, targets, chart modes, Six Big Losses |
@@ -63,7 +63,13 @@ Observations from reviewing the commits since v1.7.0. No change was needed unles
 3. ~~Master data lifecycle~~ (done, Phase 1c).
 4. ~~Historical personnel assignment validation and data validation~~ (done, Phase 1d).
 
-Phase 1 is complete. Next: Phase 2 (Downtime Classification Studio, production time model).
+Phase 1 is complete.
+
+## Phase 2
+
+1. ~~Downtime classification and source mapping~~ (done, Phase 2a).
+2. Production time model.
+3. OEE calculation settings.
 
 ## Known issues
 

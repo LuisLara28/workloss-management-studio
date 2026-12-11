@@ -230,6 +230,35 @@ into productive time and the hours lost to each pillar (they add up to the plann
 Tests: tests/program-link.test.ts (every source, priority, never-guess cases, reconciliation of program totals, event
 lists and coverage with the downtime totals) and the real-folder checks in tests/downtime.test.ts.
 
+## Downtime classification (Phase 2a, migration 015)
+
+Settings › **Downtime classification**. Two tables (`src/database/migrations/015_downtime_classification.ts`):
+
+- `downtime_reasons`: standardized reasons with code, name, description, category, subcategory, **planned** (planned
+  or unplanned), **OEE treatment** (availability loss, performance loss, or excluded from Planned Production Time),
+  Six Big Losses category, responsible department, default owner, applicable machines and processes, effective and end
+  dates, color, icon and active status. Planned and the OEE treatment are independent: a planned changeover is still an
+  availability loss by default. Seeded with the editable examples of the specification.
+- `downtime_reason_mappings`: imported DownTime descriptions (upper-cased and trimmed; blank = no reason given) mapped
+  to a standardized reason, for every machine or one, for every date or from a date. Several descriptions can share a
+  reason. Rows are never edited: a retroactive change supersedes the rows it replaces (`superseded_at`), a
+  prospective one ends them the day before; every change writes `audit_logs`.
+
+Resolution (`src/repositories/downtime-class-sql.ts`): the event's own machine first, then every machine, on the event
+start date, latest start first. Seeds map End Of Shift → No production scheduled and Break → Breaks (planned,
+excluded): the plant decision of 2026-12-08, so every figure is unchanged after the migration. A description nobody has
+classified is **never assumed planned**: it counts as unplanned availability loss (the same decision), is listed in the
+Unclassified queue and is reported on the Downtime page until someone classifies it.
+
+The screen lists every imported description with its records, minutes, standardized reason, planned, OEE treatment,
+department and status (classified, unclassified, partly); bulk classification with an impact preview (events that move
+from one reason to another, with minutes) before applying; history per description.
+
+Downtime page: planned and unplanned, the tiles, Pareto (by imported description or by standardized reason), trend,
+machines, shifts, programs and event lists follow the classification. Event-log availability = (running +
+performance-loss stops) ÷ (running + performance-loss stops + availability-loss stops). Flame OEE keeps the approved
+Cognos definition (RunHours, DownHours and BreakHours of the OEE export).
+
 ## Open business decisions (specification section 8)
 
 Decided 2026-12-08: End Of Shift and Break are planned stops; flame quantities are yards; Flame OEE approved.

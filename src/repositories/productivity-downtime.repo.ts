@@ -1,6 +1,7 @@
 import type { DbAdapter, SqlValue } from '@/database/adapter';
 import { whereFor, type ProdFilter } from './productivity-kpi.repo';
 import { programLink, type ProgramSource } from './program-link';
+import { CLASS_COLUMNS, CLASS_GROUP, classJoin, UNPLANNED_SQL } from './downtime-class-sql';
 
 /**
  * Downtime queries over the active machine event log (Machine Run Details), every machine. Events are counted on their
@@ -19,7 +20,15 @@ export async function eventMachines(db: DbAdapter): Promise<EventMachine[]> {
     SELECT cc_group, machine, COUNT(*) AS events FROM prod_v_events GROUP BY cc_group, machine ORDER BY cc_group, machine`);
 }
 
-export interface DayRow {
+/** Standardized reason of grouped events (migration 015); null columns when unclassified. Absent on rows built by hand. */
+export interface StdColumns {
+  std_id?: number | null;
+  std_name?: string | null;
+  std_planned?: number | null;
+  std_treatment?: 'availability_loss' | 'performance_loss' | 'excluded' | null;
+  std_category?: string | null;
+}
+export interface DayRow extends StdColumns {
   date: string;
   machine: string;
   status: string | null;
@@ -31,9 +40,9 @@ export interface DayRow {
 export async function eventsDaily(db: DbAdapter, f: ProdFilter): Promise<DayRow[]> {
   const w = whereFor('events', f);
   return db.select<DayRow>(`
-    SELECT f.start_date AS date, f.machine, f.status, f.downtime_reason AS reason, COUNT(*) AS events, SUM(f.elapsed_hours) AS hours
-    FROM prod_v_events f WHERE ${w.sql}
-    GROUP BY f.start_date, f.machine, f.status, f.downtime_reason ORDER BY f.start_date`, w.params);
+    SELECT f.start_date AS date, f.machine, f.status, f.downtime_reason AS reason, COUNT(*) AS events, SUM(f.elapsed_hours) AS hours, ${CLASS_COLUMNS}
+    FROM prod_v_events f ${classJoin()} WHERE ${w.sql}
+    GROUP BY f.start_date, f.machine, f.status, f.downtime_reason, ${CLASS_GROUP} ORDER BY f.start_date`, w.params);
 }
 
 export interface HourRow extends DayRow {
@@ -44,9 +53,9 @@ export interface HourRow extends DayRow {
 export async function eventsByStartHour(db: DbAdapter, f: ProdFilter): Promise<HourRow[]> {
   const w = whereFor('events', f);
   return db.select<HourRow>(`
-    SELECT f.start_date AS date, substr(f.start_hms, 1, 2) AS hh, f.machine, f.status, f.downtime_reason AS reason, COUNT(*) AS events, SUM(f.elapsed_hours) AS hours
-    FROM prod_v_events f WHERE ${w.sql}
-    GROUP BY f.start_date, substr(f.start_hms, 1, 2), f.machine, f.status, f.downtime_reason`, w.params);
+    SELECT f.start_date AS date, substr(f.start_hms, 1, 2) AS hh, f.machine, f.status, f.downtime_reason AS reason, COUNT(*) AS events, SUM(f.elapsed_hours) AS hours, ${CLASS_COLUMNS}
+    FROM prod_v_events f ${classJoin()} WHERE ${w.sql}
+    GROUP BY f.start_date, substr(f.start_hms, 1, 2), f.machine, f.status, f.downtime_reason, ${CLASS_GROUP}`, w.params);
 }
 
 export interface EventRow {
@@ -66,20 +75,24 @@ export interface EventRow {
   /** Program linked to the event's order or stock item (program-link.ts), null when none. */
   program: string | null;
   program_source: ProgramSource | null;
+  /** Standardized reason of a DownTime event; null when unclassified or not DownTime. */
+  std_name?: string | null;
 }
-export type EventListKind = 'reason' | 'long' | 'no_duration' | 'no_reason' | 'program';
+export type EventListKind = 'reason' | 'standard' | 'long' | 'no_duration' | 'no_reason' | 'program';
 export interface EventListQuery {
   kind: EventListKind;
   /** For kind 'reason': the reason (null: DownTime without a reason). */
   reason?: string | null;
+  /** For kind 'standard': DownTime of a standardized reason (null: unclassified DownTime). */
+  standardId?: number | null;
   /** For kind 'program': unplanned downtime of the program (null: events without a linked program). */
   program?: string | null;
   limit?: number;
   offset?: number;
 }
 const LINK = programLink('f.order_num', 'f.item');
-/** Unplanned downtime: DownTime except the planned stops (End Of Shift, Break), as in services/productivity/downtime.ts. */
-const UNPLANNED = "f.status = 'DownTime' AND COALESCE(f.downtime_reason, '') NOT IN ('End Of Shift', 'Break')";
+/** Unplanned downtime by the classification (downtime-class-sql.ts); queries using it join classJoin(). */
+const UNPLANNED = UNPLANNED_SQL();
 
 function listWhere(q: EventListQuery): { sql: string; params: SqlValue[] } {
   switch (q.kind) {
@@ -87,6 +100,10 @@ function listWhere(q: EventListQuery): { sql: string; params: SqlValue[] } {
       return q.program === null || q.program === undefined
         ? { sql: `${UNPLANNED} AND ${LINK.program} IS NULL`, params: [] }
         : { sql: `${UNPLANNED} AND ${LINK.program} = ?`, params: [q.program] };
+    case 'standard':
+      return q.standardId === null || q.standardId === undefined
+        ? { sql: "f.status = 'DownTime' AND dr.id IS NULL", params: [] }
+        : { sql: "f.status = 'DownTime' AND dr.id = ?", params: [q.standardId] };
     case 'reason':
       return q.reason === null || q.reason === undefined
         ? { sql: "f.status = 'DownTime' AND f.downtime_reason IS NULL", params: [] }
@@ -106,11 +123,11 @@ export async function eventList(db: DbAdapter, f: ProdFilter, q: EventListQuery)
   const [rows, totals] = await Promise.all([
     db.select<EventRow>(`
       SELECT f.snapshot_id, f.row_number, f.machine, f.order_num, f.item, f.item_desc, f.start_date, f.start_hms, f.stop_hms, f.elapsed_hours AS hours,
-        f.status, f.downtime_reason AS reason, f.crosses_midnight, ${LINK.select}
-      FROM prod_v_events f ${LINK.joins} WHERE ${w.sql} AND ${l.sql}
+        f.status, f.downtime_reason AS reason, f.crosses_midnight, ${LINK.select}, dr.name AS std_name
+      FROM prod_v_events f ${LINK.joins} ${classJoin()} WHERE ${w.sql} AND ${l.sql}
       ORDER BY f.elapsed_hours IS NULL, f.elapsed_hours DESC, f.start_date, f.start_hms LIMIT ? OFFSET ?`, [...w.params, ...l.params, q.limit ?? 100, q.offset ?? 0]),
     db.select<{ total: number; hours: number | null }>(
-      `SELECT COUNT(*) AS total, SUM(f.elapsed_hours) AS hours FROM prod_v_events f ${q.kind === 'program' ? LINK.joins : ''} WHERE ${w.sql} AND ${l.sql}`,
+      `SELECT COUNT(*) AS total, SUM(f.elapsed_hours) AS hours FROM prod_v_events f ${q.kind === 'program' ? LINK.joins : ''} ${classJoin()} WHERE ${w.sql} AND ${l.sql}`,
       [...w.params, ...l.params],
     ),
   ]);
@@ -140,7 +157,7 @@ export async function reasonOrders(db: DbAdapter, f: ProdFilter, reason: string 
     ) o ${link.joins} ORDER BY o.hours DESC`, [...w.params, ...r.params, limit]);
 }
 
-export interface ProgramEventRow {
+export interface ProgramEventRow extends StdColumns {
   program: string | null;
   program_source: ProgramSource | null;
   machine: string;
@@ -159,14 +176,14 @@ export async function eventsByProgram(db: DbAdapter, f: ProdFilter): Promise<Pro
   const link = programLink('e.order_num', 'e.item');
   return db.select<ProgramEventRow>(`
     WITH e AS (
-      SELECT f.order_num, f.item, f.machine, f.status, f.downtime_reason AS reason, COUNT(*) AS events, SUM(f.elapsed_hours) AS hours
-      FROM prod_v_events f WHERE ${w.sql}
-      GROUP BY f.order_num, f.item, f.machine, f.status, f.downtime_reason
+      SELECT f.order_num, f.item, f.machine, f.status, f.downtime_reason AS reason, COUNT(*) AS events, SUM(f.elapsed_hours) AS hours, ${CLASS_COLUMNS}
+      FROM prod_v_events f ${classJoin()} WHERE ${w.sql}
+      GROUP BY f.order_num, f.item, f.machine, f.status, f.downtime_reason, ${CLASS_GROUP}
     ), linked AS (
       SELECT e.*, ${link.select} FROM e ${link.joins}
     )
-    SELECT program, program_source, machine, status, reason, SUM(events) AS events, SUM(hours) AS hours
-    FROM linked GROUP BY program, program_source, machine, status, reason`, w.params);
+    SELECT program, program_source, machine, status, reason, SUM(events) AS events, SUM(hours) AS hours, std_id, std_name, std_planned, std_treatment, std_category
+    FROM linked GROUP BY program, program_source, machine, status, reason, std_id, std_name, std_planned, std_treatment, std_category`, w.params);
 }
 
 /** Distinct orders with unplanned downtime per linked program (an order counts once, whatever its reasons). */
@@ -175,7 +192,7 @@ export async function programOrderCounts(db: DbAdapter, f: ProdFilter): Promise<
   const link = programLink('e.order_num', 'e.item');
   return db.select<{ program: string | null; orders: number }>(`
     WITH e AS (
-      SELECT DISTINCT f.order_num, f.item FROM prod_v_events f WHERE ${w.sql} AND ${UNPLANNED} AND f.order_num IS NOT NULL
+      SELECT DISTINCT f.order_num, f.item FROM prod_v_events f ${classJoin()} WHERE ${w.sql} AND ${UNPLANNED} AND f.order_num IS NOT NULL
     )
     SELECT ${link.program} AS program, COUNT(DISTINCT e.order_num) AS orders FROM e ${link.joins} GROUP BY 1`, w.params);
 }
@@ -188,7 +205,7 @@ export async function topOrders(db: DbAdapter, f: ProdFilter, q: EventListQuery,
   return db.select<ReasonOrderRow>(`
     SELECT o.*, ${link.select} FROM (
       SELECT f.machine, f.order_num, f.item, MIN(f.item_desc) AS item_desc, COUNT(*) AS events, SUM(f.elapsed_hours) AS hours
-      FROM prod_v_events f ${q.kind === 'program' ? LINK.joins : ''} WHERE ${w.sql} AND ${l.sql}
+      FROM prod_v_events f ${q.kind === 'program' ? LINK.joins : ''} ${classJoin()} WHERE ${w.sql} AND ${l.sql}
       GROUP BY f.machine, f.order_num, f.item ORDER BY hours DESC LIMIT ?
     ) o ${link.joins} ORDER BY o.hours DESC`, [...w.params, ...l.params, limit]);
 }

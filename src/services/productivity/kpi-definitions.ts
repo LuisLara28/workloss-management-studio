@@ -10,7 +10,7 @@ export const KPI_DEFINITIONS = [
   },
   {
     id: 'event_time', label: 'Machine event time, downtime by reason and event-log availability', where: 'Downtime; Flame Productivity; Productivity Data › Preliminary KPIs',
-    definition: 'ElapsedTime summed by machine, status and reason, on the event start date. End Of Shift and Break are planned stops; every other DownTime reason (and DownTime without a reason) is unplanned downtime. Availability = Running ÷ (Running + unplanned downtime).',
+    definition: 'ElapsedTime summed by machine, status and reason, on the event start date. Each DownTime description is classified in Settings › Downtime classification: planned or unplanned, and separately availability loss, performance loss or excluded from planned time (End Of Shift and Break: planned, excluded). Descriptions not classified yet count as unplanned availability loss. Availability = (Running + performance-loss stops) ÷ (Running + performance-loss stops + availability-loss stops).',
   },
   {
     id: 'inspection_ratio', label: 'Inspection standard-time ratio', where: 'Productivity Data › Preliminary KPIs',

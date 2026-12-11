@@ -10,8 +10,9 @@ import { KpiStatusBadge, RatioCell, monthLabel } from '@/features/productivity/l
 import type { DayRow, EventListQuery, HourRow, ProgramEventRow } from '@/repositories/productivity-downtime.repo';
 import { PROGRAM_SOURCE_LABEL, PROGRAM_SOURCES } from '@/repositories/program-link';
 import {
-  byMachine, byProgram, downtimeTrend, linkCoverage, machineReasonMatrix, pareto, plannedStops, shiftSplit, type ParetoRow, type ProgramSummary, type Totals,
+  byMachine, byProgram, downtimeTrend, linkCoverage, machineReasonMatrix, pareto, plannedStops, shiftSplit, type ParetoBy, type ParetoRow, type ProgramSummary, type Totals,
 } from '@/services/productivity/downtime';
+import { Link } from 'react-router';
 import type { Grain } from '@/services/productivity/flame';
 import { cn } from '@/utils/cn';
 import { num as fmtNum, shortDate } from '@/utils/format';
@@ -27,14 +28,23 @@ const num = (n: number) => fmtNum(n);
 export function DowntimeTiles({ t }: { t: Totals }) {
   const tiles: { label: string; value: ReactNode; detail: ReactNode; badge?: ReactNode }[] = [
     { label: 'Unplanned downtime', value: `${h1(t.unplanned)} h`, detail: `${num(t.unplannedEvents)} events · ${t.unplannedEvents ? h1(t.unplanned / t.unplannedEvents) : '—'} h per event` },
-    { label: 'Planned stops', value: `${h1(t.planned)} h`, detail: 'End Of Shift and Break; not a loss' },
+    { label: 'Planned downtime', value: `${h1(t.planned)} h`, detail: `${h1(t.excluded)} h excluded from planned time; the rest still counts in OEE` },
     { label: 'Running', value: `${h1(t.running)} h`, detail: `${num(t.events)} events in the selection` },
     {
-      label: 'Availability (event log)', value: pct1(t.availability.value), detail: 'Running ÷ (running + unplanned downtime)',
+      label: 'Availability (event log)', value: pct1(t.availability.value),
+      detail: t.performanceLoss > 0 ? 'Operating ÷ (operating + availability losses); operating includes performance-loss stops' : 'Running ÷ (running + downtime counted as availability loss)',
       badge: <KpiStatusBadge id="event_time" />,
     },
   ];
   return (
+    <div className="space-y-2">
+    {t.unclassified > 0 && (
+      <p className="rounded-lg border border-warn/40 bg-warn-soft px-3 py-2 text-xs text-warn-ink">
+        {h1(t.unclassified)} h of downtime ({num(t.unclassifiedEvents)} events) have a description nobody has classified yet; they are counted as unplanned
+        availability loss (plant decision of 2026-12-08).{' '}
+        <Link to="/settings?section=downtime" className="underline underline-offset-2">Classify them</Link>
+      </p>
+    )}
     <div className="grid gap-(--gap) sm:grid-cols-2 xl:grid-cols-4">
       {tiles.map((x) => (
         <Card key={x.label} className="px-4 py-3">
@@ -47,19 +57,30 @@ export function DowntimeTiles({ t }: { t: Totals }) {
         </Card>
       ))}
     </div>
+    </div>
   );
 }
 
 // Pareto ------------------------------------------------------------------------------------------------------
 
 export function ParetoCard({ rows, onOpen }: { rows: DayRow[]; onOpen: (q: EventListQuery, title: string) => void }) {
-  const p = useMemo(() => pareto(rows), [rows]);
+  const [by, setBy] = useState<ParetoBy>('source');
+  const p = useMemo(() => pareto(rows, by), [rows, by]);
   const stops = useMemo(() => plannedStops(rows), [rows]);
   const max = p[0]?.hours ?? 1;
-  const open = (r: ParetoRow) => onOpen({ kind: 'reason', reason: r.raw }, r.reason);
+  const open = (r: ParetoRow) => onOpen(by === 'standard' ? { kind: 'standard', standardId: r.standardId ?? null } : { kind: 'reason', reason: r.raw }, r.reason);
   return (
     <Card>
-      <CardHeader title="Unplanned downtime by reason" description="Every DownTime reason except End Of Shift and Break, largest first. Select a reason for its events, machines and orders." actions={<KpiStatusBadge id="event_time" />} />
+      <CardHeader
+        title="Unplanned downtime by reason"
+        description="Downtime classified as unplanned, plus descriptions not classified yet, largest first. Select a reason for its events, machines and orders."
+        actions={
+          <span className="flex items-center gap-2">
+            <Segmented label="Group by" value={by} onChange={setBy} options={[{ value: 'source', label: 'Imported description' }, { value: 'standard', label: 'Standardized reason' }]} />
+            <KpiStatusBadge id="event_time" />
+          </span>
+        }
+      />
       <div className="overflow-x-auto p-4 pt-3">
         <table className="w-full border-separate border-spacing-0 text-xs">
           <thead>
@@ -93,7 +114,7 @@ export function ParetoCard({ rows, onOpen }: { rows: DayRow[]; onOpen: (q: Event
         </table>
         {stops.length ? (
           <p className="mt-3 text-2xs text-ink-3">
-            Planned stops, not in the Pareto: {stops.map((s) => `${s.reason} ${h1(s.hours)} h (${num(s.events)} events)`).join(' · ')}.
+            Planned downtime, not in the Pareto: {stops.map((s) => `${s.reason} ${h1(s.hours)} h (${num(s.events)} events${s.treatment === 'excluded' ? ', excluded from planned time' : s.treatment === 'availability_loss' ? ', availability loss' : s.treatment === 'performance_loss' ? ', performance loss' : ''})`).join(' · ')}.
           </p>
         ) : null}
       </div>
@@ -120,7 +141,7 @@ export function DowntimeTrendCard({ rows }: { rows: DayRow[] }) {
         rows={[
           ...(focus ? [{ label: focus, value: `${h1(d.focus)} h`, color: 'var(--series-2)' }] : []),
           { label: 'Unplanned downtime', value: `${h1(d.unplanned)} h`, color: focus ? undefined : 'var(--series-2)' },
-          { label: 'Planned stops', value: `${h1(d.planned)} h` },
+          { label: 'Planned downtime', value: `${h1(d.planned)} h` },
           { label: 'Running', value: `${h1(d.running)} h` },
           { label: 'Availability', value: pct1(d.availability.value) },
         ]}

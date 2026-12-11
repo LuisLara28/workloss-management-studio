@@ -46,6 +46,7 @@ export const MODULE_VIEWS = {
     { value: 'master', label: 'Master data' },
     { value: 'rules', label: 'Calculation rules' },
     { value: 'defects', label: 'Defect classification' },
+    { value: 'downtime', label: 'Downtime classification' },
     // Shift schedule, supervisors and leaders: one place (it was also a Data Management tab, same component).
     { value: 'personnel', label: 'Personnel Management' },
     { value: 'productivity', label: 'Productivity sources' },
