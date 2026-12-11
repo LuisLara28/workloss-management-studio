@@ -31,6 +31,7 @@ const SettingsPage = lazy(() => import('@/pages/SettingsPage').then((m) => ({ de
 const DowntimePage = lazy(() => import('@/pages/DowntimePage').then((m) => ({ default: m.DowntimePage })));
 const FlameProductivityPage = lazy(() => import('@/pages/FlameProductivityPage').then((m) => ({ default: m.FlameProductivityPage })));
 const ProductivityPage = lazy(() => import('@/pages/ProductivityPage').then((m) => ({ default: m.ProductivityPage })));
+const InvestigationWorkspacePage = lazy(() => import('@/pages/InvestigationWorkspacePage').then((m) => ({ default: m.InvestigationWorkspacePage })));
 const ReportsPage = lazy(() => import('@/pages/ReportsPage').then((m) => ({ default: m.ReportsPage })));
 
 const queryClient = new QueryClient({
@@ -73,6 +74,7 @@ const router = createHashRouter([
       { path: 'programs', element: <ProgramExplorerPage /> },
       { path: 'program-investigation', element: <ProgramInvestigationPage /> },
       { path: 'investigations', element: <InvestigationsPage /> },
+      { path: 'investigations/:id', element: <InvestigationWorkspacePage /> },
       { path: 'actions', element: <ActionTrackerPage /> },
       { path: 'projects', element: <ProjectsPage /> },
       { path: 'flame', element: <FlameProductivityPage /> },

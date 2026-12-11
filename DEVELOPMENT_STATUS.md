@@ -105,6 +105,25 @@ Phase 3 is complete for the items above. Next: Phase 4 (TBP investigations, evid
 - Tested: Rust unit tests (versions, channels, names, tampered installer, staging), manifest script tests. Not yet run
   on Windows: the installer launch and app exit (first real test is the update after 1.11.0).
 
+## Phase 4
+
+### 4a — TBP investigation workspace (done)
+
+- Migration 017 (additive): `investigations.tbp_step` and `blocked_reason`; `investigation_tbp` (narrative JSON of
+  steps 1, 2, 3, 7, 8, validated by `services/tbp/model.ts`); `investigation_causes` (Ishikawa entries, 5 Whys chains
+  through `parent_id`, hypothesis/test/result; the database refuses `verified` without a result and a date); actions
+  gain `kind` (action, containment, countermeasure, activity, milestone), `tbp_step`, `cause_id`, impact, effort, cost,
+  risk, resources, baseline start/due and `standardized`. Existing investigations start at the step their status shows.
+- Investigations › a row opens `/investigations/:id`: step rail (where the team is, which steps have content), then
+  Clarify (with baseline trend), Break down (drill-down by 11 dimensions, Pareto with cumulative share, a reason per
+  level, point of cause), Target (baseline vs target), Root cause (categories with engineering questions, Ishikawa,
+  5 Whys, cause editor), Countermeasures (containment apart, root cause addressed, impact/effort/cost/risk, matrix),
+  Implement (Gantt with baseline, planned vs actual, slip, overdue), Evaluate (before/after from data at the point of
+  cause, projected/observed/verified savings apart, causality note, reopen), Standardize (standard updates,
+  countermeasures standardized, lessons, approval). Narrative autosaves. Mark blocked keeps the status.
+- One activity system: countermeasures and activities are actions (Action Tracker, notifications, action sheet).
+- Cause categories are a setting (`tbp.categories`, default 6M with prompts); an editor for them is still to do.
+
 ## Known issues
 
 - WebGL context not explicitly released on unmount (see above).

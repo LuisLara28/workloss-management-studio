@@ -92,6 +92,9 @@ export interface InvestigationRow {
   actionsOverdue: number;
   orders: number;
   isDemo: boolean;
+  /** TBP step the team is on (1–8) and the blocking reason, if any. */
+  tbpStep: number;
+  blockedReason: string | null;
 }
 
 export async function listInvestigations(db: DbAdapter, q: InvestigationListQuery, today = todayISO()): Promise<InvestigationRow[]> {
@@ -148,6 +151,8 @@ export async function listInvestigations(db: DbAdapter, q: InvestigationListQuer
     actionsOverdue: Number(r.actions_overdue),
     orders: Number(r.orders),
     isDemo: Number(r.is_demo) === 1,
+    tbpStep: Number(r.tbp_step ?? 1),
+    blockedReason: (r.blocked_reason as string | null) ?? null,
   }));
 }
 

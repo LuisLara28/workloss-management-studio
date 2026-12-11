@@ -204,9 +204,12 @@ export async function createAction(db: DbAdapter, input: QuickAction, today = to
     : undefined;
   const idx =
     s.push({
-      sql: `INSERT INTO actions (code, title, description, investigation_id, project_id, program_id, machine_id, owner_id, priority, status, created_date, due_date, board_order)
-            VALUES ((SELECT printf('ACT-%04d', value + 1) FROM id_counters WHERE name = 'action'), ?, ?, ?, ?, ?, ?, (SELECT id FROM owners WHERE name = ?), ?, ?, ?, ?, ?)`,
-      params: [v.title, v.description, v.investigationId, v.projectId, v.programId ?? inv?.program_id ?? null, v.machineId ?? inv?.machine_id ?? null, v.ownerName, v.priority, v.status, today, v.dueDate, order],
+      // The planned dates at creation are the baseline that planned versus actual is measured against.
+      sql: `INSERT INTO actions (code, title, description, investigation_id, project_id, program_id, machine_id, owner_id, priority, status, created_date, due_date, board_order,
+              kind, tbp_step, cause_id, start_date, baseline_start, baseline_due)
+            VALUES ((SELECT printf('ACT-%04d', value + 1) FROM id_counters WHERE name = 'action'), ?, ?, ?, ?, ?, ?, (SELECT id FROM owners WHERE name = ?), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      params: [v.title, v.description, v.investigationId, v.projectId, v.programId ?? inv?.program_id ?? null, v.machineId ?? inv?.machine_id ?? null, v.ownerName, v.priority, v.status, today, v.dueDate, order,
+        v.kind, v.tbpStep, v.causeId, v.startDate, v.startDate, v.dueDate],
     }) - 1;
   s.push({ sql: "UPDATE id_counters SET value = value + 1 WHERE name = 'action'" });
   s.push({ ...auditStatement('action', 0, 'create', `Action created: ${v.title}`, null), params: ['action', { $insertId: idx }, 'create', `Action created: ${v.title}`, null] });

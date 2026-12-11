@@ -11,16 +11,17 @@ import { Segmented } from '@/components/ui/segmented';
 import { getDb } from '@/database/client';
 import { MultiSelect } from '@/features/filters/MultiSelect';
 import { DueDate, PriorityLabel, StatusBadge } from '@/features/improvement/badges';
-import { useImprovementPanel } from '@/features/improvement/improvement-panel';
 import { useFilters } from '@/features/filters/filters-context';
 import { useStartInvestigation } from '@/features/investigations/start-investigation';
 import { listInvestigations, type InvestigationRow } from '@/repositories/investigations.repo';
 import { todayISO } from '@/utils/dates';
 import { date, money, num } from '@/utils/format';
 import { INVESTIGATION_STATUSES, STATUS_LABEL } from '@/validators/improvement.schema';
+import { TBP_STEPS } from '@/services/tbp/model';
+import { useNavigate } from 'react-router';
 
 export function InvestigationsPage() {
-  const panel = useImprovementPanel();
+  const navigate = useNavigate();
   const start = useStartInvestigation();
   const { filters } = useFilters();
   const [search, setSearch] = usePageSession('investigations.search', '');
@@ -54,6 +55,17 @@ export function InvestigationsPage() {
     { header: 'Owner', accessorKey: 'owner', cell: (c) => c.row.original.owner ?? <span className="text-ink-3">Unassigned</span> },
     { header: 'Priority', id: 'priority', accessorFn: (r) => r.priorityRank, cell: (c) => <PriorityLabel priority={c.row.original.priority} /> },
     { header: 'Status', accessorKey: 'status', cell: (c) => <StatusBadge status={c.row.original.status} /> },
+    {
+      header: 'TBP step',
+      id: 'tbp',
+      accessorFn: (r) => r.tbpStep,
+      cell: (c) => (
+        <span className="flex items-center gap-1.5 whitespace-nowrap text-xs">
+          <span className="tabular text-ink-3">{c.row.original.tbpStep}</span> {TBP_STEPS[c.row.original.tbpStep - 1]?.short}
+          {c.row.original.blockedReason ? <span className="rounded bg-bad-soft px-1 text-2xs font-medium text-bad-ink" title={c.row.original.blockedReason}>Blocked</span> : null}
+        </span>
+      ),
+    },
     { header: 'Impact', accessorKey: 'financialImpact', meta: { align: 'right' }, cell: (c) => money(c.row.original.financialImpact) },
     {
       header: 'Actions',
@@ -112,7 +124,7 @@ export function InvestigationsPage() {
         columns={columns}
         rowKey={(r) => r.id}
         loading={q.isLoading}
-        onRowClick={(r) => panel.openInvestigation(r.id)}
+        onRowClick={(r) => navigate(`/investigations/${r.id}`)}
         maxHeight="calc(100vh - 170px)"
         empty={
           <EmptyState icon={ClipboardList} title={scope === 'open' ? 'No open investigations' : 'No investigations yet'}>

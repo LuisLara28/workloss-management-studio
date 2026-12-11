@@ -105,6 +105,9 @@ export function buildDemoStatements(ds: DemoDataset): Statement[] {
         inv.validationResults, inv.due, inv.closure, JSON.stringify(inv.analysis), inv.program ? 'program' : 'manual'],
     );
     invIndex.set(inv.ref, i);
+    // Same starting step as migration 017 gives existing investigations: the step their status shows.
+    push(`UPDATE investigations SET tbp_step = CASE status WHEN 'root_cause_identified' THEN 5 WHEN 'action_required' THEN 6 WHEN 'in_validation' THEN 7
+            WHEN 'closed' THEN 8 WHEN 'under_investigation' THEN 2 ELSE 1 END WHERE id = ?`, [{ $insertId: i }]);
     push("UPDATE id_counters SET value = value + 1 WHERE name = 'investigation'");
     for (const order of inv.orders) {
       push(`INSERT OR IGNORE INTO investigation_orders (investigation_id, production_order_id) VALUES (?, ${ID.order})`, [{ $insertId: i }, order]);

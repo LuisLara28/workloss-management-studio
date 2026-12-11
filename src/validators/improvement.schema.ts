@@ -109,6 +109,11 @@ export const ActionEditSchema = z
   });
 export type ActionEdit = z.infer<typeof ActionEditSchema>;
 
+/** What an entry in the single activity system is (Action Tracker, investigations, Gantt). */
+export const ACTION_KINDS = ['action', 'containment', 'countermeasure', 'activity', 'milestone'] as const;
+export type ActionKind = (typeof ACTION_KINDS)[number];
+export const ACTION_KIND_LABEL: Record<ActionKind, string> = { action: 'Action', containment: 'Containment', countermeasure: 'Countermeasure', activity: 'Activity', milestone: 'Milestone' };
+
 export const QuickActionSchema = z.object({
   title: z.string().trim().min(3, 'Write a short title (3 characters or more)').max(200),
   investigationId: z.number().int().positive().nullable().default(null),
@@ -121,6 +126,10 @@ export const QuickActionSchema = z.object({
   programId: z.number().int().positive().nullable().default(null),
   machineId: z.number().int().positive().nullable().default(null),
   description: z.string().trim().max(4000).nullable().default(null),
+  kind: z.enum(ACTION_KINDS).default('action'),
+  tbpStep: z.number().int().min(1).max(8).nullable().default(null),
+  causeId: z.number().int().positive().nullable().default(null),
+  startDate: isoDate.nullable().default(null),
 });
 export type QuickAction = z.input<typeof QuickActionSchema>;
 

@@ -78,4 +78,6 @@ export const ROUTES: RouteMeta[] = [
   },
 ];
 
-export const routeByPath = (path: string) => ROUTES.find((r) => r.path === path) ?? ROUTES[0]!;
+/** Route of a path; a detail page (/investigations/12) belongs to its list's route. */
+export const routeByPath = (path: string) =>
+  ROUTES.find((r) => r.path === path) ?? ROUTES.find((r) => r.path !== '/' && path.startsWith(`${r.path}/`)) ?? ROUTES[0]!;

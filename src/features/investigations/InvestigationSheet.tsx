@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, RotateCcw, Save, Trash2, X } from 'lucide-react';
+import { Plus, RotateCcw, Save, Trash2, X, Workflow } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Field, Select, TextArea, TextInput } from '@/components/ui/form';
@@ -93,6 +94,9 @@ export function InvestigationSheet({ id, onClose }: { id: number | null; onClose
       actions={
         r ? (
           <div className="flex items-center gap-1.5">
+            <Link to={`/investigations/${r.id}`} onClick={onClose} className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs text-ink-2 hover:bg-surface-3 hover:text-ink">
+              <Workflow size={12} /> TBP workspace
+            </Link>
             {form?.status === 'closed' ? (
               <Button size="sm" variant="ghost" onClick={() => void save({ status: 'reopened' })}>
                 <RotateCcw size={12} /> Reopen

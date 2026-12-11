@@ -17,5 +17,6 @@ import { migration013 } from './013_cognos_summaries';
 import { migration014 } from './014_master_lifecycle';
 import { migration015 } from './015_downtime_classification';
 import { migration016 } from './016_oee_settings';
+import { migration017 } from './017_tbp_investigations';
 
-export const MIGRATIONS: Migration[] = [migration001, migration002, migration003, migration004, migration005, migration006, migration007, migration008, migration009, migration010, migration011, migration012, migration013, migration014, migration015, migration016];
+export const MIGRATIONS: Migration[] = [migration001, migration002, migration003, migration004, migration005, migration006, migration007, migration008, migration009, migration010, migration011, migration012, migration013, migration014, migration015, migration016, migration017];
