@@ -209,3 +209,19 @@ export async function topOrders(db: DbAdapter, f: ProdFilter, q: EventListQuery,
       GROUP BY f.machine, f.order_num, f.item ORDER BY hours DESC LIMIT ?
     ) o ${link.joins} ORDER BY o.hours DESC`, [...w.params, ...l.params, limit]);
 }
+
+/** Single events with start time and classification, for the production time model (services/productivity/time-model.ts). */
+export interface TimedEventRow extends StdColumns {
+  machine: string;
+  date: string;
+  start: string | null;
+  hours: number | null;
+  status: string | null;
+  reason: string | null;
+}
+export async function timedEvents(db: DbAdapter, f: ProdFilter): Promise<TimedEventRow[]> {
+  const w = whereFor('events', f);
+  return db.select<TimedEventRow>(`
+    SELECT f.machine, f.start_date AS date, f.start_hms AS start, f.elapsed_hours AS hours, f.status, f.downtime_reason AS reason, ${CLASS_COLUMNS}
+    FROM prod_v_events f ${classJoin()} WHERE ${w.sql}`, w.params);
+}

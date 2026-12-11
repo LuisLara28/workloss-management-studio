@@ -259,6 +259,28 @@ machines, shifts, programs and event lists follow the classification. Event-log 
 performance-loss stops) ÷ (running + performance-loss stops + availability-loss stops). Flame OEE keeps the approved
 Cognos definition (RunHours, DownHours and BreakHours of the OEE export).
 
+## Production time model (Phase 2b)
+
+Downtime › **Where the time went** (`src/services/productivity/time-model.ts`, `src/features/downtime/TimeModelCard.tsx`).
+For the selected months and machines: calendar time → not recorded → scheduled → excluded nonproduction time →
+Planned Production Time → availability losses → operating time → performance losses → quality losses → fully
+productive time; waterfall, proportional bar per machine, hours per day, checks and the formula of every metric.
+
+- Times come from the machine event log. An event with start time and duration is an interval: overlapping stretches
+  of a machine count once (for the event that started first); stretches after the last selected day are left out; an
+  event crossing midnight is split between its days. Events without a time or a duration keep their exported duration.
+  The card reconciles exported time = counted + overlaps + after the last day.
+- Scheduled time is the time the event log covers (no shift calendar exists in the sources; reported as a note).
+- DownTime counts by its classification: excluded, availability loss or performance loss (stops inside operating time).
+- Performance (StdHours ÷ RunHours) and quality (FQRun ÷ QtyRun) come from the OEE export, for SLF01 and SLF02 only;
+  other machines show Not available, nothing is estimated. Performance above 100 % is shown as it is, with a check.
+- Checks: no shift calendar, overlapping events, events past the last day, events over 24 h, negative operating time,
+  unclassified downtime, machines without production information, performance above 100 %, events without time.
+
+On the October 2026 files the event-log availability of SLF01 and SLF02 equals the approved Flame OEE availability
+within 0.01 percentage points (tests/time-model.test.ts, real folder). Over September–November SLF02 has 137.8 h of
+overlapping events, counted once by the model.
+
 ## Open business decisions (specification section 8)
 
 Decided 2026-12-08: End Of Shift and Break are planned stops; flame quantities are yards; Flame OEE approved.

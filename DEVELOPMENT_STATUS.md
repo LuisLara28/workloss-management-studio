@@ -44,7 +44,7 @@ Observations from reviewing the commits since v1.7.0. No change was needed unles
 | 7 Master data | Implemented, tested (Phase 1c); merge flow visually checked in the browser build with a synthetic import | Settings › Master data › Programs: search, name/customer/notes, effective dates (orders outside them are flagged, never moved), archive/restore (history keeps counting), merge into another program with preview, reason, one-transaction move of orders, subprograms (same-code ones combined), investigations and actions, merge history and exact undo; imports of a merged code land on the survivor. Usage view (references by id and by code) for programs, machines, owners and departments; delete only when nothing refers to the record, with the removed row kept in the audit log. Machine effective dates. Migration 014 (additive). Not done: bulk edit, master data import/export, merge for machines (machines are referenced by code in productivity and crew tables) |
 | 8 Downtime Classification Studio | Implemented, tested (Phase 2a); checked in the browser build with the Sep–Nov productivity files | Standardized reasons with every field of the specification (planned and OEE treatment independent), seeded examples, mapping of imported descriptions with bulk classification, retroactive or from a date, impact preview, history and audit, Unclassified queue (never assumed planned; counted as unplanned by the 2026-12-08 decision and reported). Downtime page follows it (Pareto by description or standardized reason). Migration 015 (additive; figures unchanged). Not done: per-machine mapping from the screen (supported by the data model and tests), icons as pictures |
 | 9 Downtime analytics | Partial | Pareto, trend, machine, machine × reason, shift, program (1.7.0). Pending: frequency vs duration, heatmaps, waterfall, metric selector |
-| 10 Production time model | Partial | Flame loss cascade only |
+| 10 Production time model | Implemented, tested (Phase 2b); checked in the browser build with the Sep–Nov files | Downtime › Where the time went: calendar → not recorded → scheduled → excluded → planned → availability → operating → performance → quality → productive, waterfall, proportional bars per machine, hours per day, checks and formulas; overlaps counted once, midnight split, untimed events keep their duration; performance and quality only from the OEE export. Matches approved Flame OEE availability within 0.01 pp on October. Not done: a shift calendar (none in the sources), event timeline per machine |
 | 11–13 OEE Studio, loss analysis | Partial | Flame OEE approved; pillars by day (1.7.0). Pending: configuration levels, targets, chart modes, Six Big Losses |
 | 14–16 Program Intelligence, comparison | Partial | Program Investigation and Program + Class reports. Pending: visual explorer, program dashboard, comparison studio |
 | 17 Program Validation & Handover | Implemented, visually validated (MTD) | Preserve |
@@ -68,7 +68,7 @@ Phase 1 is complete.
 ## Phase 2
 
 1. ~~Downtime classification and source mapping~~ (done, Phase 2a).
-2. Production time model.
+2. ~~Production time model~~ (done, Phase 2b).
 3. OEE calculation settings.
 
 ## Known issues
