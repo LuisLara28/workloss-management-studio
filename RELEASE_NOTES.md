@@ -1,5 +1,27 @@
 # Release notes
 
+## 1.8.0 — 2026-12-11 (branch `manufacturing-expansion`, Phase 0 and Phase 1)
+
+- **Numbers & regional** (Settings): region, decimal and thousands marks, currency written as symbol or code, negatives
+  in parentheses, abbreviations, decimals per kind, 12/24 h, first day of the week, live preview. Showing amounts in
+  another currency needs an explicit rate, its date and its source, and every report page says so; stored amounts never
+  change. The defaults reproduce the previous formatting exactly.
+- **Official summary reconciliation** (Data › Reconciliation): type the totals of an official Cognos summary (and
+  optionally paste a breakdown by date, machine or program) and compare them with the application for the same period.
+  The result separates source or scope differences from calculation differences and explains them with confirmed-
+  missing orders, missing days and export dates. History with audit trail. Report footers now print the production
+  coverage, the newest Cognos export and the last import of the period.
+- **Master data lifecycle** (Settings › Master data): Programs card with name, customer, notes and effective dates,
+  archive and restore, merge of a program written two ways into the one to keep (preview, one transaction, history,
+  exact undo; imports of the merged code land on the survivor), and Usage with safe delete for programs, machines,
+  owners and departments.
+- **Data validation** (Data › Validation): nine read-only checks with count, Net Workloss and where to fix, plus crew
+  schedule gaps and overlaps.
+- Fixes from the Phase 0 audit: two type errors, four tests that listed migrations by hand, and the content security
+  policy now allows custom background videos (`media-src 'self' blob:`) in the installed app.
+- Database migrations 013 (official summaries) and 014 (merge journal, effective dates, `merged_into_id`), both
+  additive; the desktop app makes its automatic backup before applying them. The Workloss formula is unchanged.
+
 ## 1.7.0 — 2026-12-09
 
 - **Downtime by program.** Each event now shows its program, taken from records already imported: the Workloss order
