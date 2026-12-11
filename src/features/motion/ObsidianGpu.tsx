@@ -74,7 +74,7 @@ export function ObsidianGpu({scene,running,speed,intensity,preview,onUnavailable
         off=subscribe(15,seconds=>{if(last!==null)time.current+=Math.min(.2,Math.max(0,seconds-last))*live.current.speed;last=seconds;draw();});
       }
       return cleanup;
-    }catch(e){console.warn('Obsidian GPU unavailable; using Canvas 2D',e);cleanup();live.current.onUnavailable(e instanceof Error?e.message:String(e));}
+    }catch(e){console.warn('Obsidian GPU unavailable; using Canvas 2D',e);cleanup();live.current.onUnavailable(e instanceof Error?e.message:String(e));return undefined;}
   },[scene,running,preview]);
   useEffect(()=>{repaint.current();},[intensity]);
   return <canvas ref={canvas} className="wms-motion-canvas" data-renderer="webgl"/>;

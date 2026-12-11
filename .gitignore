@@ -53,3 +53,6 @@ Thumbs.db
 .claude/settings.local.json
 .vscode/
 .idea/
+
+# Local transfer files
+*.bundle

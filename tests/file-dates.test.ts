@@ -51,7 +51,7 @@ describe('migration 007', () => {
       INSERT INTO workloss_records (production_order_id, component, report_date, finished_goods_cost, net_workloss, import_batch_id)
         VALUES (1, 'RAW', '2026-12-02', 1000, 40, 1);
     `);
-    expect(await migrate(db, MIGRATIONS)).toEqual([7, 8, 9, 10, 11]);
+    expect(await migrate(db, MIGRATIONS)).toEqual(MIGRATIONS.map((m) => m.version).filter((v) => v >= 7));
     expect(await db.select('SELECT id, report_date FROM import_batches ORDER BY id')).toEqual([
       { id: 1, report_date: '2026-09-30' },
       { id: 2, report_date: '2026-10-01' },

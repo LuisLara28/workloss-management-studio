@@ -226,7 +226,7 @@ describe('migration 004', () => {
       INSERT INTO workloss_records (production_order_id, component, report_date, import_batch_id) VALUES (1, 'A', '2026-12-02', 1), (2, 'A', '2026-12-02', 2);
       INSERT INTO import_errors (import_batch_id, message) VALUES (4, 'Order 01805 is not in the database; row skipped'), (4, 'Unreadable number');
     `);
-    expect(await migrate(db, MIGRATIONS)).toEqual([4, 5, 6, 7, 8, 9, 10, 11]);
+    expect(await migrate(db, MIGRATIONS)).toEqual(MIGRATIONS.map((m) => m.version).filter((v) => v >= 4));
     expect(await db.select('SELECT id, report_date FROM import_batches ORDER BY id')).toEqual([
       { id: 1, report_date: '2026-11-12' },
       { id: 2, report_date: '2026-12-02' },

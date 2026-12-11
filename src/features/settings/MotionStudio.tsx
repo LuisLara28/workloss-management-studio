@@ -8,7 +8,7 @@ import { AnimatedBackground } from '@/features/motion/AnimatedBackground';
 import { contrastLevel, estimateContrast, improveContrast, needsFix } from '@/features/motion/contrast';
 import { deleteMedia, MAX_MEDIA_BYTES, MEDIA_ACCEPT, saveMedia, listMedia, registerLegacyMedia } from '@/features/motion/media-store';
 import { onThemeChange, readPalette, type MotionPalette } from '@/features/motion/palette';
-import { BACKGROUND_INFO, BACKGROUNDS, SUGGESTED, useMotion, type BackgroundStyle, type MotionPrefs, type MotionStore, type MediaRef } from '@/features/motion/prefs';
+import { BACKGROUND_INFO, BACKGROUNDS, SUGGESTED, useMotion, type BackgroundStyle, type MotionStore, type MediaRef } from '@/features/motion/prefs';
 import { useToast } from '@/features/notifications/toast';
 import { cn } from '@/utils/cn';
 

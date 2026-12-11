@@ -132,7 +132,7 @@ describe('migration 006', () => {
       INSERT INTO defect_snapshot_days (defect_date, snapshot_date, import_batch_id) VALUES ('2026-11-30', '2026-12-01', 1);
       INSERT INTO import_errors (import_batch_id, message, kind) VALUES (1, 'Order 1 is not in the database; row skipped', 'unmatched');
     `);
-    expect(await migrate(db, MIGRATIONS)).toEqual([6, 7, 8, 9, 10, 11]);
+    expect(await migrate(db, MIGRATIONS)).toEqual(MIGRATIONS.map((m) => m.version).filter((v) => v >= 6));
     expect(await db.select('SELECT COUNT(*) AS n FROM defect_snapshot_days')).toEqual([{ n: 0 }]);
     expect(await db.select('SELECT COUNT(*) AS n FROM defect_pending')).toEqual([{ n: 0 }]);
     expect(await defectFilesWithSkippedRows(db)).toEqual({ files: 1, rows: 1 });

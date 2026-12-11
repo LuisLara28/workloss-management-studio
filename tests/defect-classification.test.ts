@@ -39,7 +39,7 @@ describe('defect classification', () => {
         INSERT INTO defects (code, name, ranking_rule) VALUES ('CUSTOM EXTERNAL', 'CUSTOM EXTERNAL', 'exclude'), ('SAMPLE AREAS', 'SAMPLE AREAS', 'exclude');
         INSERT INTO settings (key, value) VALUES ('calc.config', '{"version":1,"excludedDefects":["  my  omission ", "GP12"],"dataLagDays":3}');`);
       const before = vi.fn(async () => {});
-      expect(await migrate(db, MIGRATIONS, { beforeUpdate: before })).toEqual([10, 11]);
+      expect(await migrate(db, MIGRATIONS, { beforeUpdate: before })).toEqual(MIGRATIONS.map((m) => m.version).filter((v) => v >= 10));
       expect(before).toHaveBeenCalledTimes(1);
       const rules = new Map((await db.select<{ defect_key: string; category: string; source: string }>('SELECT * FROM defect_classification')).map((r) => [r.defect_key, r]));
       expect(rules.get('CUSTOM EXTERNAL')).toMatchObject({ category: 'non_process', source: 'previous_rules' });

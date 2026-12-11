@@ -1,0 +1,69 @@
+# Development status — Manufacturing Intelligence & Continuous Improvement Platform
+
+Branch `manufacturing-expansion`, created from `visual-studio-phase-2` at `5038646` (2026-12-11).
+Specification: *Master Development Specification*, updated December 11, 2026.
+
+Status words used here:
+
+- **Implemented**: code exists and is wired into the app.
+- **Tested**: covered by automated tests that pass on this branch.
+- **Visually validated**: seen working by the user on the plant computer (only what the user reported).
+- **Partial**: some of the specified behaviour exists.
+- **Pending**: not started.
+- **Blocked**: needs source data or a business decision first.
+
+A UI that exists is not counted as complete.
+
+## Phase 0 — audit of `visual-studio-phase-2` (2026-12-11)
+
+| Check | Result |
+| --- | --- |
+| TypeScript typecheck | 2 errors found and fixed: `ObsidianGpu.tsx` (effect without a return on the error path), `MotionStudio.tsx` (unused import) |
+| Automated tests | 4 failures found and fixed. Migration 012 was added without updating 4 tests that listed migration versions by hand; they now read the list. Result: 335 passed, 7 skipped (the skipped ones need real files not in the repo) |
+| Real productivity folder tests | Pass (`WMS_PRODUCTIVITY_ROOT`, September to November 2026) |
+| Desktop SQLite check (3.50.2) | Every SQL statement run by the tests prepares on SQLite 3.50.2 with the schema up to migration 012 |
+| Frontend production build | Passes. Pre-existing warning: main chunk above 1.5 MB, and xlsx is imported both statically and dynamically |
+| Rust tests (`cargo test`) | 8 passed, 1 ignored. No Rust changes since v1.7.0 |
+| Theme registry | 16 themes. New test `tests/theme-registry.test.ts`: every theme has an identity, a suggested background, an entry and chart preset in `public/theme-init.js`, and light and dark palettes |
+| CSP and local video | **Defect found and fixed.** The CSP had no `media-src`, so `blob:` videos from the local media library fell back to `default-src` and are blocked in an installed build (dev mode does not apply the same CSP). Added `media-src 'self' blob:` only; nothing else was relaxed. Still to confirm in an installed build on Windows |
+| Tauri development build | Not run here: the workspace has no display. The Windows NSIS build is produced by cross-compilation when a release is made |
+
+Observations from reviewing the commits since v1.7.0. No change was needed unless stated otherwise.
+
+- **Source reconciliation (migration 012).** Additive; candidates only; manual confirmation; journalled and reversible; a same-date or newer snapshot reactivates an order. Matches the specification.
+- **Program + Class.** Report-only aggregation (`sumsByProgramClass`); plant and program totals unchanged.
+- **WebGL (`ObsidianGpu`).** Shaders, buffers and the program are freed on cleanup. The context itself is not explicitly released on unmount; browsers cap live contexts, so repeatedly opening and closing the studio could reach the cap. Logged as a known issue; to be checked with GPU diagnostics on the plant computer.
+
+## Specification coverage
+
+| Spec section | Status | Notes |
+| --- | --- | --- |
+| 5 Data integrity, Cognos reconciliation | Partial | Missing-order review (import), Excel vs Studio PO audit and snapshot history exist. Pending: official Cognos summary entry and comparison, report freshness and coverage |
+| 6 Numerical and regional settings | Partial | `utils/format.ts` centralises currency and date only (fixed en-US locale) |
+| 7 Master data | Partial | Machines, departments, owners, personnel and rotations exist. Pending: archive, merge, safe delete with dependency view, bulk edit, import/export, effective dates |
+| 8 Downtime Classification Studio | Pending | Planned set is fixed (End Of Shift, Break); no mapping or classification table |
+| 9 Downtime analytics | Partial | Pareto, trend, machine, machine × reason, shift, program (1.7.0). Pending: frequency vs duration, heatmaps, waterfall, metric selector |
+| 10 Production time model | Partial | Flame loss cascade only |
+| 11–13 OEE Studio, loss analysis | Partial | Flame OEE approved; pillars by day (1.7.0). Pending: configuration levels, targets, chart modes, Six Big Losses |
+| 14–16 Program Intelligence, comparison | Partial | Program Investigation and Program + Class reports. Pending: visual explorer, program dashboard, comparison studio |
+| 17 Program Validation & Handover | Implemented, visually validated (MTD) | Preserve |
+| 18–21 TBP investigations, evidence, A3, Gantt | Partial | Investigations, actions and projects modules exist (form based). TBP workspace pending |
+| 22 Report Design Studio | Partial | SVG and vector PDF engine with identities. New report types pending |
+| 23 Material Studio | Implemented (2.0) | User presets, import/export and per-component overrides pending |
+| 24–25 Background Studio, Immersive Industrial | Implemented; Obsidian WebGL visually validated | Artistic refinement pending |
+| 26 Global UI/UX | Partial | |
+| 27 AI Coach | Pending (phase 6) | |
+| 28 Updater | Pending (phase 6) | Needs signing keys and distribution decision |
+
+## Next steps (Phase 1, in order)
+
+1. Numerical and regional settings, applied through `utils/format.ts` and the report formatters.
+2. Cognos summary reconciliation workspace.
+3. Master data lifecycle (archive, merge, safe delete, effective dates).
+4. Historical personnel assignment validation.
+
+## Known issues
+
+- WebGL context not explicitly released on unmount (see above).
+- Main bundle above 1.5 MB (code splitting pending).
+- A Tauri development build cannot be run in this cloud workspace; installed-build checks (CSP media, WebGL) need the plant computer.
