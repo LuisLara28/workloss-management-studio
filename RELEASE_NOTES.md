@@ -1,5 +1,24 @@
 # Release notes
 
+## 1.10.0 — 2026-12-11 (branch `manufacturing-expansion`, Phase 3)
+
+- **Downtime analytics** (Downtime): the KPIs of the specification (total, planned, unplanned, counted in OEE, excluded,
+  average and longest event, most affected machine, most frequent and highest-impact reason, production time lost);
+  breakdown by description, standardized reason, category, department, machine, Six Big Losses or planned/unplanned,
+  measured as total duration, frequency, average duration or % of production time; frequency versus duration;
+  machine × day heatmap; recurring reasons. Bars open their events.
+- **Program Explorer** (Improve › Program Explorer): Program + Class or Program total as KPI cards, compact cards or a
+  list, with weekly Workloss % sparklines, trend, target status, recurrence, main defect, machines, quantities, open
+  investigations and the program's own downtime; search (also PLM codes), sort, filters. A card opens the program
+  profile: weekly Workloss with target, machines, defects, production order concentration, downtime by reason, related
+  investigations and actions.
+- **Program comparison**: up to six cards side by side, or a program's machines, shifts, classes, this period against
+  the previous one, and before / after a countermeasure date. Absolute impact and normalized performance (per dollar,
+  per 1,000 produced, per order) apart, on shared scales.
+- **OEE Studio** and **Six Big Losses** (Flame Productivity): five chart modes, day/week/month, machines together or
+  side by side, target line; losses measured from classified stops and calculated from the OEE export, never overlapping.
+- No database migration. Workloss figures and the approved Flame OEE formula are unchanged.
+
 ## 1.9.0 — 2026-12-11 (branch `manufacturing-expansion`, Phase 2)
 
 - **Downtime classification** (Settings): standardized reasons with planned or unplanned and, separately, how they

@@ -10,6 +10,7 @@ import { OrderSheet } from '@/features/flame/OrderSheet';
 import { CascadeCard, KpiTiles, OrdersCard, PillarsCard, ProgramsCard, ShiftsCard, TrendCard } from '@/features/flame/sections';
 import { KpiStatusBadge, monthLabel } from '@/features/productivity/labels';
 import { useResolvedOee } from '@/features/productivity/oee';
+import { OeeStudioCard, SixBigLossesCard } from '@/features/flame/OeeStudio';
 import type { FlameOrder } from '@/services/productivity/flame';
 
 /**
@@ -47,9 +48,11 @@ export function FlameProductivityPage() {
       ) : (
         <div className="space-y-(--gap)">
           <KpiTiles k={d.total} prev={d.previousTotal} prevLabel={sel.previous ? monthLabel(sel.previous) : null} settings={oeeSettings} />
+          <OeeStudioCard daily={d.daily} settings={oeeSettings} />
           <TrendCard daily={d.daily} machine={sel.machine} />
           <PillarsCard daily={d.daily} />
           <CascadeCard k={d.total} events={d.events} />
+          <SixBigLossesCard filter={sel.filter} k={d.total} />
           <ProgramsCard programs={d.programs} selected={program} onSelect={setProgram} />
           <OrdersCard orders={d.orders} program={program} onClearProgram={() => setProgram(null)} onOpen={setOrder} />
           <ShiftsCard oee={d.oeeRows} events={d.events} crew={d.crew} />
