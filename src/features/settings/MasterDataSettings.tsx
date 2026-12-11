@@ -11,6 +11,7 @@ import { listCatalog, saveDepartment, saveOwner, updateMachine, updatePriority, 
 import { cn } from '@/utils/cn';
 import { errorMessage } from '@/utils/errors';
 import { SettingsCard } from './GeneralSettings';
+import { ProgramsSettings, UsagePopover } from './ProgramsSettings';
 
 const cell = 'px-3 py-1.5';
 const input = 'h-7 text-xs';
@@ -93,9 +94,12 @@ function MachineLine({ m }: { m: MachineRow }) {
         <Active value={v.active} disabled={m.isDemo} onChange={(active) => setV({ ...v, active })} />
       </td>
       <td className={cn(cell, 'text-right')}>
-        <Button size="sm" variant={dirty ? 'primary' : 'ghost'} disabled={!dirty || m.isDemo} onClick={() => void save(async () => updateMachine(await getDb(), m.id, v), `${m.code} saved`)}>
-          Save
-        </Button>
+        <span className="inline-flex items-center gap-1">
+          <UsagePopover entity="machine" id={m.id} code={m.code} disabled={m.isDemo} effective={{ from: m.effectiveFrom, to: m.effectiveTo }} />
+          <Button size="sm" variant={dirty ? 'primary' : 'ghost'} disabled={!dirty || m.isDemo} onClick={() => void save(async () => updateMachine(await getDb(), m.id, v), `${m.code} saved`)}>
+            Save
+          </Button>
+        </span>
       </td>
     </tr>
   );
@@ -109,6 +113,7 @@ function NamedLine({ row, onSave }: { row: DepartmentRow; onSave: (v: { name: st
       <TextInput className={cn(input, 'flex-1')} value={v.name} disabled={row.isDemo} onChange={(e) => setV({ ...v, name: e.target.value })} aria-label="Department name" />
       {row.isDemo ? <Badge>Demo</Badge> : null}
       <Active value={v.active} disabled={row.isDemo} onChange={(active) => setV({ ...v, active })} />
+      <UsagePopover entity="department" id={row.id} code={row.name} disabled={row.isDemo} />
       <Button size="sm" variant={dirty ? 'primary' : 'ghost'} disabled={!dirty || row.isDemo} onClick={() => void onSave(v)}>
         Save
       </Button>
@@ -145,9 +150,12 @@ function OwnerLine({ row, departments }: { row: OwnerRow; departments: Departmen
         </span>
       </td>
       <td className={cn(cell, 'text-right')}>
-        <Button size="sm" variant={dirty ? 'primary' : 'ghost'} disabled={!dirty || row.isDemo} onClick={() => void save(async () => saveOwner(await getDb(), row.id, v), `${v.name} saved`)}>
-          Save
-        </Button>
+        <span className="inline-flex items-center gap-1">
+          <UsagePopover entity="owner" id={row.id} code={row.name} disabled={row.isDemo} />
+          <Button size="sm" variant={dirty ? 'primary' : 'ghost'} disabled={!dirty || row.isDemo} onClick={() => void save(async () => saveOwner(await getDb(), row.id, v), `${v.name} saved`)}>
+            Save
+          </Button>
+        </span>
       </td>
     </tr>
   );
@@ -191,8 +199,8 @@ export function MasterDataSettings() {
   return (
     <div className="space-y-(--gap)">
       <p className="text-xs text-ink-3">
-        Records are deactivated instead of deleted, because imports, orders and history refer to them. Demo records are read-only. Programs, classes
-        and defects come from the imported files and the defect catalog.
+        Records in use are deactivated or archived instead of deleted, because imports, orders and history refer to them; Usage shows what refers to a
+        record, and a record nothing refers to can be deleted. Demo records are read-only. Classes and defects come from the imported files and the defect catalog.
       </p>
       <SettingsCard
         title="Machines"
@@ -209,6 +217,7 @@ export function MasterDataSettings() {
           </table>
         </div>
       </SettingsCard>
+      <ProgramsSettings />
       <div className="grid grid-cols-1 gap-(--gap) xl:grid-cols-2">
         <SettingsCard title="Departments" description="Used by investigations, actions, projects and owners.">
           <ul className="-mx-5">

@@ -9,6 +9,9 @@ import { todayISO } from '@/utils/dates';
 import { PENDING_JSON, promotePendingDefects } from './defect-pending-sql';
 import { LINK_BAKE_ORDERS_SQL } from './order-links-sql';
 
+/** Program of an imported code; a program merged into another resolves to the survivor (migration 014). */
+const PROGRAM_ID = '(SELECT COALESCE(merged_into_id, id) FROM programs WHERE code = ?)';
+
 const CHUNK = 400;
 const BATCH: SqlValue = { $insertId: 0 };
 
@@ -673,7 +676,7 @@ function workloss(plan: WorklossPlan): { statements: Statement[]; counts: Omit<I
     return [m, known?.[0] ?? m, inferProcessType(m), known?.[1] ?? 10, m.toUpperCase() === 'UNKNOWN' ? 0 : 1];
   }));
   s.push(...multiInsert('INSERT OR IGNORE INTO workloss_classes (code, name)', '(?, ?)', classes, (c) => [c, `Class ${c}`]));
-  s.push(...multiInsert('INSERT OR IGNORE INTO subprograms (program_id, code, name)', '((SELECT id FROM programs WHERE code = ?), ?, ?)', subprograms, (o) => [o.program, o.subprogram, o.subprogram]));
+  s.push(...multiInsert('INSERT OR IGNORE INTO subprograms (program_id, code, name)', `(${PROGRAM_ID}, ?, ?)`, subprograms, (o) => [o.program, o.subprogram, o.subprogram]));
   for (const [table, codes] of [['programs', programs], ['machines', machines], ['workloss_classes', classes]] as const) {
     for (const part of chunks([...codes], 500)) s.push({ sql: `UPDATE ${table} SET is_demo = 0 WHERE is_demo = 1 AND code IN (${marks(part.length)})`, params: part });
   }
@@ -686,8 +689,8 @@ function workloss(plan: WorklossPlan): { statements: Statement[]; counts: Omit<I
   }
   for (const o of replaces) {
     s.push({
-      sql: `UPDATE production_orders SET stock_item = ?, program_id = (SELECT id FROM programs WHERE code = ?),
-              subprogram_id = (SELECT s.id FROM subprograms s JOIN programs p ON p.id = s.program_id WHERE p.code = ? AND s.code = ?),
+      sql: `UPDATE production_orders SET stock_item = ?, program_id = ${PROGRAM_ID},
+              subprogram_id = (SELECT s.id FROM subprograms s WHERE s.program_id = ${PROGRAM_ID} AND s.code = ?),
               machine_id = (SELECT id FROM machines WHERE code = ?), class_id = (SELECT id FROM workloss_classes WHERE code = ?),
               flame_setup = ?, production_date = ?, run_datetime = ?, shift = ?, shift_date = ?, produced_qty = ?, rejected_qty = ?,
               order_status = ?, latest_report_date = ?, import_batch_id = ?, source_missing_on = NULL, is_demo = 0, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
@@ -701,8 +704,8 @@ function workloss(plan: WorklossPlan): { statements: Statement[]; counts: Omit<I
     ...multiInsert(
       `INSERT INTO production_orders (order_number, stock_item, program_id, subprogram_id, machine_id, class_id, flame_setup,
          production_date, run_datetime, shift, shift_date, produced_qty, rejected_qty, order_status, latest_report_date, import_batch_id)`,
-      `(?, ?, (SELECT id FROM programs WHERE code = ?),
-        (SELECT s.id FROM subprograms s JOIN programs p ON p.id = s.program_id WHERE p.code = ? AND s.code = ?),
+      `(?, ?, ${PROGRAM_ID},
+        (SELECT s.id FROM subprograms s WHERE s.program_id = ${PROGRAM_ID} AND s.code = ?),
         (SELECT id FROM machines WHERE code = ?), (SELECT id FROM workloss_classes WHERE code = ?), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       inserts,
       (o) => [o.orderNumber, o.stockItem, o.program, o.program, o.subprogram, o.machine, o.cls, o.subprogram, o.productionDate,

@@ -319,3 +319,19 @@ describe('28-day summary columns', () => {
     ]);
   });
 });
+
+describe('imports after a program merge', () => {
+  it('orders of a merged program code land on the surviving program', async () => {
+    const { mergePrograms } = await import('@/repositories/master-lifecycle.repo');
+    const db = await freshDb();
+    await (await importFile(db, 'Workloss_Full_Detail_2026-11-20.csv', cognosFile(DAY1.slice(0, 5)))).run();
+    const ids = Object.fromEntries((await db.select<{ id: number; code: string }>('SELECT id, code FROM programs')).map((p) => [p.code, Number(p.id)]));
+    await mergePrograms(db, ids['HO-2ZY-CNSL']!, ids['FD-P702-DOOR']!);
+    const later = [{ po: '1200060001', program: 'HO-2ZY-CNSL', machine: 'SLF01', date: '11/21/2026', raw: '240395', fgc: '300', net: '6' }];
+    await (await importFile(db, 'Workloss_Full_Detail_2026-11-22.csv', cognosFile(later))).run();
+    const [o] = await db.select<{ program_id: number }>("SELECT program_id FROM production_orders WHERE order_number = '1200060001'");
+    expect(Number(o?.program_id)).toBe(ids['FD-P702-DOOR']);
+    const merged = await db.select('SELECT id FROM production_orders WHERE program_id = ?', [ids['HO-2ZY-CNSL']!]);
+    expect(merged).toEqual([]);
+  });
+});

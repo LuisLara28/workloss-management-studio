@@ -28,7 +28,7 @@ export const OwnerEditSchema = z.object({
 });
 export const PriorityEditSchema = z.object({ label: name, rank: z.number().int().min(1).max(99), active: z.boolean() });
 
-export interface MachineRow { id: number; code: string; name: string; processType: 'flame' | 'bake' | 'other'; displayOrder: number; active: boolean; inAnalysis: boolean; listed: boolean; isDemo: boolean; orders: number }
+export interface MachineRow { id: number; code: string; name: string; processType: 'flame' | 'bake' | 'other'; displayOrder: number; active: boolean; inAnalysis: boolean; listed: boolean; isDemo: boolean; orders: number; effectiveFrom: string | null; effectiveTo: string | null }
 export interface DepartmentRow { id: number; name: string; active: boolean; isDemo: boolean }
 export interface OwnerRow { id: number; name: string; email: string | null; departmentId: number | null; department: string | null; active: boolean; isDemo: boolean }
 export interface PriorityRow { code: string; label: string; rank: number; active: boolean }
@@ -48,6 +48,7 @@ export async function listCatalog(db: DbAdapter) {
     machines: machines.map<MachineRow>((r) => ({
       id: Number(r.id), code: String(r.code), name: String(r.name), processType: r.process_type as MachineRow['processType'],
       displayOrder: Number(r.display_order), active: bool(r.is_active), inAnalysis: bool(r.in_analysis), listed: bool(r.listed), isDemo: bool(r.is_demo), orders: Number(r.orders),
+      effectiveFrom: (r.effective_from as string | null) ?? null, effectiveTo: (r.effective_to as string | null) ?? null,
     })),
     departments: departments.map<DepartmentRow>((r) => ({ id: Number(r.id), name: String(r.name), active: bool(r.is_active), isDemo: bool(r.is_demo) })),
     owners: owners.map<OwnerRow>((r) => ({
