@@ -50,7 +50,7 @@ describe('upgrades', () => {
       INSERT INTO import_batches (id, kind, file_name, file_hash, status) VALUES (1, 'workloss_detail', 'a.csv', 'h', 'completed');
       INSERT INTO import_changes (import_batch_id, table_name, record_id, operation) VALUES (1, 'production_orders', 5, 'insert');
     `);
-    expect(await migrate(db, MIGRATIONS)).toEqual([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    expect(await migrate(db, MIGRATIONS)).toEqual(MIGRATIONS.map((m) => m.version).filter((v) => v >= 2));
     expect((await db.select<{ target_rate: number }>('SELECT target_rate FROM performance_targets'))[0]?.target_rate).toBe(0.027);
     expect(await db.select('SELECT record_id, operation FROM import_changes')).toEqual([{ record_id: 5, operation: 'insert' }]);
     await db.execute("INSERT INTO import_changes (import_batch_id, table_name, record_id, operation) VALUES (1, 'workloss_records', 9, 'delete')");

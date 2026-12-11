@@ -136,6 +136,19 @@ export interface ReportHeader {
   rollingPeriod?: { from: string; to: string };
   filters: string;
   generatedAt: string;
+  /** Freshness and coverage of the imported data behind the period (printed in the footer). */
+  source?: ReportSource;
+}
+
+export interface ReportSource {
+  daysWithData: number;
+  daysInPeriod: number;
+  firstDay: string | null;
+  lastDay: string | null;
+  /** Newest Cognos export (report date) among the period's orders. */
+  newestSnapshot: string | null;
+  /** Last completed import, ISO timestamp. */
+  lastImport: string | null;
 }
 
 export interface Report {

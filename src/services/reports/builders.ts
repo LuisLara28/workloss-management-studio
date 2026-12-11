@@ -22,7 +22,8 @@ import type { WorklossFilter } from '@/types/filters';
 import { fiscalYearStart, monthOf, monthStartISO, previousRange, shiftISO } from '@/utils/dates';
 import type { CalcConfig } from '@/validators/calc-config.schema';
 import { planPriority, groupSmallDefects, type ReportPriority } from './priority';
-import { REPORT_INFO, type Cell, type KpiItem, type Report, type ReportColumn, type ReportHeader, type ReportKind, type ReportSection } from './model';
+import { REPORT_INFO, type Cell, type KpiItem, type Report, type ReportColumn, type ReportHeader, type ReportKind, type ReportSection, type ReportSource } from './model';
+import { periodCoverage } from '@/repositories/cognos-summary.repo';
 
 export interface ReportContext {
   db: DbAdapter;
@@ -721,6 +722,11 @@ const filtersText = (f: WorklossFilter) =>
     .filter(Boolean)
     .join(', ') || 'All machines, programs and classes';
 
+async function reportSource(ctx: ReportContext, from: string, to: string): Promise<ReportSource> {
+  const c = await periodCoverage(ctx.db, from, to, null, ctx.cfg);
+  return { daysWithData: c.daysWithData, daysInPeriod: c.daysInPeriod, firstDay: c.firstDay, lastDay: c.lastDay, newestSnapshot: c.newestSnapshot, lastImport: c.lastImport };
+}
+
 export async function buildReport(ctx: ReportContext, opts: ReportOptions): Promise<Report> {
   const period = reportPeriod(opts.kind, opts.date);
   const rollingEndDate = opts.rollingEndDate || opts.date;
@@ -761,6 +767,7 @@ export async function buildReport(ctx: ReportContext, opts: ReportOptions): Prom
     const rest=sections.filter(s=>!main.includes(s)&&!priorities.includes(s));
     sections=[...main,...history,...priorities,...rest.filter(s=>s.kind!=='program-detail'),...rest.filter(s=>s.kind==='program-detail')];
   }
+  const source = period ? await reportSource(ctx, period.from, period.to) : undefined;
   return {
     kind: opts.kind,
     header: {
@@ -768,6 +775,7 @@ export async function buildReport(ctx: ReportContext, opts: ReportOptions): Prom
       title: opts.header.title || REPORT_INFO[opts.kind].label,
       period,
       ...(rollingPeriod ? { rollingPeriod } : {}),
+      ...(source ? { source } : {}),
       filters: REPORT_INFO[opts.kind].usesDate ? filtersText(ctx.filter) : 'Status on the generation date',
       generatedAt: new Date().toISOString(),
     },

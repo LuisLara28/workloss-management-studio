@@ -10,6 +10,8 @@ import { saveFile } from '@/services/export';
 import { compare, delta, fields, isoDate, readExcelInput, coverageWarnings, totals, type AuditRow, type Amounts, type Difference, type ExcelInput } from './compare';
 import { loadAudit } from './load';
 import { SnapshotHistory } from './SnapshotHistory';
+import { OfficialSummaryPanel } from './OfficialSummaryPanel';
+import { Segmented } from '@/components/ui/segmented';
 const labels={fgc:'Finished goods cost',net:'Net Workloss',preLam:'Adjusted Pre-Lam',unexplained:'Unexplained'};
 const cash=(n:number)=>money(n,{decimals:2});
 const safe=(s:string)=>/^[=+\-@\t\r]/.test(s)?`'${s}`:s;
@@ -18,6 +20,11 @@ function base(a:Amounts,r:Result){return r.rateBase==='fgc'?a.fgc:a.fgc-a.preLam
 function rate(a:Amounts,r:Result,field:'net'|'unexplained'='net'){const b=base(a,r);return Math.abs(Math.round(b*100)/100)<r.minRateBase||b===0?null:a[field]/b;}
 function excelRate(a:Amounts,field:'net'|'unexplained'='net'){const b=a.fgc-a.preLam;return b===0?null:a[field]/b;}
 export function ReconciliationPanel(){
+  const [mode,setMode]=useState<'summary'|'orders'>('summary');
+  return <div className="space-y-4"><Segmented label="Reconciliation" value={mode} onChange={setMode} options={[{value:'summary',label:'Official summary'},{value:'orders',label:'Order audit (Excel)'}]}/>{mode==='summary'?<OfficialSummaryPanel/>:<OrderAuditPanel/>}</div>;
+}
+
+function OrderAuditPanel(){
   const bounds=useBounds();const cfg=useSettings().data?.calcConfig;
   const [start,setStart]=useState(''),[end,setEnd]=useState(''),[paste,setPaste]=useState(''),[result,setResult]=useState<Result|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[onlyDifferences,setOnlyDifferences]=useState(true),[page,setPage]=useState(0);
   const [expected,setExpected]=useState(''),[fileName,setFileName]=useState('');

@@ -38,7 +38,7 @@ Observations from reviewing the commits since v1.7.0. No change was needed unles
 
 | Spec section | Status | Notes |
 | --- | --- | --- |
-| 5 Data integrity, Cognos reconciliation | Partial | Missing-order review (import), Excel vs Studio PO audit and snapshot history exist. Pending: official Cognos summary entry and comparison, report freshness and coverage |
+| 5 Data integrity, Cognos reconciliation | Implemented, tested (Phase 1b); visually checked with demo data, not yet against a real Cognos summary | Data › Reconciliation › Official summary: type the official totals (Finished goods cost, Pre-Lam as allocated or adjusted, Net Workloss, Unexplained, Workloss %, orders) and optionally paste a breakdown by date, machine or program. Compared with the application for the same period, same scope and formula; verdict separates source/scope differences from calculation differences and checks the typed rate against the typed amounts. Coverage card (days with production, newest export, last import, confirmed-missing orders). History with audit trail (migration 013, additive). Report footers now print data coverage and freshness for the period. Existing: missing-order review on import, Excel vs Studio order audit, snapshot history. Not done: import of the official summary from a Cognos file (typed or pasted only), per-shift breakdown |
 | 6 Numerical and regional settings | Implemented, tested (Phase 1a) | Settings › Numbers & regional: region, decimal and thousands marks, currency written as symbol, code first or code last, custom symbol, negative amounts in parentheses, abbreviations on/off and letter case, decimals per kind (currency, percent, quantity, duration), 12/24 h, first day of the week, display currency with explicit rate, date and source (footnote on every report page), live preview. Applied through `utils/format.ts`, which already fed screens, charts, tables, report preview, PDF and CSV. Remaining: some chart axes write percentages by hand (`Math.round(v*100)%`), units of measure are not configurable, no per-report or per-chart override yet |
 | 7 Master data | Partial | Machines, departments, owners, personnel and rotations exist. Pending: archive, merge, safe delete with dependency view, bulk edit, import/export, effective dates |
 | 8 Downtime Classification Studio | Pending | Planned set is fixed (End Of Shift, Break); no mapping or classification table |
@@ -58,7 +58,7 @@ Observations from reviewing the commits since v1.7.0. No change was needed unles
 ## Next steps (Phase 1, in order)
 
 1. ~~Numerical and regional settings~~ (done, Phase 1a).
-2. Cognos summary reconciliation workspace.
+2. ~~Cognos summary reconciliation workspace~~ (done, Phase 1b).
 3. Master data lifecycle (archive, merge, safe delete, effective dates).
 4. Historical personnel assignment validation.
 
