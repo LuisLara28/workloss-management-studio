@@ -1,8 +1,10 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Minimal permissions for the main window: window basics, file open/save dialogs, and the app's own database and export commands, and read-only access to the chosen Productivity Reports folder.",
-  "windows": ["main"],
+  "description": "Minimal permissions for the main window: window basics, file open/save dialogs, and the app's own database and export commands, and read-only access to the chosen Productivity Reports folder, and the in-app update commands (read the chosen updates folder, verify and run a release installer).",
+  "windows": [
+    "main"
+  ],
   "permissions": [
     "core:app:default",
     "core:event:default",
@@ -21,6 +23,8 @@
     "allow-attachment-open",
     "allow-productivity-list",
     "allow-productivity-read",
+    "allow-update-check",
+    "allow-update-install",
     "dialog:allow-open",
     "dialog:allow-save"
   ]

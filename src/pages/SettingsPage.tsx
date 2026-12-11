@@ -10,6 +10,7 @@ import { DowntimeClassificationSettings } from '@/features/settings/DowntimeClas
 import { OeeSettings } from '@/features/settings/OeeSettings';
 import { RulesSettings } from '@/features/settings/RulesSettings';
 import { TargetsSettings } from '@/features/settings/TargetsSettings';
+import { UpdateSettings } from '@/features/settings/UpdateSettings';
 import { useModuleView } from '@/hooks/use-module-view';
 
 export function SettingsPage() {
@@ -37,6 +38,8 @@ export function SettingsPage() {
         <OeeSettings />
       ) : section === 'productivity' ? (
         <ProductivitySourceSettings />
+      ) : section === 'updates' ? (
+        <UpdateSettings />
       ) : (
         <RulesSettings />
       )}

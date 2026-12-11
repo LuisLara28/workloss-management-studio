@@ -97,6 +97,14 @@ Phase 3 is complete for the items above. Next: Phase 4 (TBP investigations, evid
   washes.
 - CSS rules of the retired themes in `index.css` and `palettes.css` are left in place; they no longer match anything.
 
+## In-app updates (1.11.0, spec §28)
+
+- Settings › Updates: folder-based releases (`wms-update.json` + installer), stable/development channels, SHA-256
+  check of a private staged copy, database backup, passive NSIS update with relaunch. See `docs/UPDATES.md`.
+- Prepared but not done: code signing of releases (needs a key pair kept outside the repository; Luis to decide where).
+- Tested: Rust unit tests (versions, channels, names, tampered installer, staging), manifest script tests. Not yet run
+  on Windows: the installer launch and app exit (first real test is the update after 1.11.0).
+
 ## Known issues
 
 - WebGL context not explicitly released on unmount (see above).

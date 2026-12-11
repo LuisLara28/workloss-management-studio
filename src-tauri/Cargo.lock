@@ -4614,12 +4614,13 @@ checksum = "1ebf944e87a7c253233ad6766e082e3cd714b5d03812acc24c318f549614536e"
 
 [[package]]
 name = "workloss-management-studio"
-version = "1.10.0"
+version = "1.11.0"
 dependencies = [
  "chrono",
  "rusqlite",
  "serde",
  "serde_json",
+ "sha2",
  "tauri",
  "tauri-build",
  "tauri-plugin-dialog",

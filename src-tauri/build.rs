@@ -14,6 +14,8 @@ fn main() {
             "attachment_open",
             "productivity_list",
             "productivity_read",
+            "update_check",
+            "update_install",
         ]),
     ))
     .expect("failed to run tauri-build");

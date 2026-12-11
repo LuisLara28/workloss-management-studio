@@ -1,5 +1,19 @@
 # Release notes
 
+## 1.11.0 — 2026-12-11 (branch `manufacturing-expansion`, report design and updates)
+
+- **Updates from inside the app** (Settings › Updates): choose a folder (this computer or a shared drive); new
+  versions placed there are offered with their notes and installed with one button. The installer is checked against
+  its release file, the database is backed up, and the app closes, updates and opens again. Optional check at start-up.
+  This is the last version you install by hand.
+- **Report headers redesigned** (Report Center, every theme): title, period and context together on the left; the
+  theme's artwork on the right only, a few large shapes that fade out before the text. No more shapes pasted over the
+  date or tiled patterns. Continuation pages use a clean band; dark reports use deeper colours.
+- **Twelve themes instead of sixteen**: Data Flow, Carbon Intelligence, Frosted Industrial and Midnight Neon repeated
+  other themes. If you used one, the app opens in the closest one (Bento, Command, Immersive Industrial, Aurora).
+- **No grid or striped backgrounds** in Field, Command, Blueprint and Ember Slate: soft colour washes instead.
+- No database migration. Calculations unchanged.
+
 ## 1.10.0 — 2026-12-11 (branch `manufacturing-expansion`, Phase 3)
 
 - **Downtime analytics** (Downtime): the KPIs of the specification (total, planned, unplanned, counted in OEE, excluded,

@@ -1,5 +1,6 @@
 mod db;
 mod productivity;
+mod updates;
 
 use db::{err, DbInfo, DbState, ExecResult, Row, Statement};
 use serde_json::Value as JsonValue;
@@ -182,6 +183,58 @@ async fn productivity_read(root: String, path: String) -> Result<tauri::ipc::Res
     Ok(tauri::ipc::Response::new(bytes))
 }
 
+/// Lists newer releases in the updates folder (and its direct subfolders) for the channel.
+#[tauri::command]
+async fn update_check(app: tauri::AppHandle, folder: String, channel: String) -> Result<updates::CheckResult, String> {
+    let current = app.package_info().version.to_string();
+    tauri::async_runtime::spawn_blocking(move || updates::check(std::path::Path::new(&folder), &current, &channel))
+        .await
+        .map_err(err)?
+}
+
+#[cfg(windows)]
+fn launch_installer(installer: &std::path::Path) -> Result<(), String> {
+    // Passive update: progress window only, no questions; /R reopens the app when the installation finishes.
+    std::process::Command::new(installer)
+        .args(["/P", "/UPDATE", "/R"])
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| format!("The installer could not be started: {e}"))
+}
+#[cfg(not(windows))]
+fn launch_installer(_installer: &std::path::Path) -> Result<(), String> {
+    Err("In-app updates install the Windows installer; this build is not running on Windows.".into())
+}
+
+/// Verifies the release, backs up the database, closes it, starts the installer and quits so it can replace the app.
+/// Returns the backup path. Nothing is installed when any step before the launch fails.
+#[tauri::command]
+async fn update_install(app: tauri::AppHandle, state: State<'_, DbState>, folder: String, channel: String, version: String) -> Result<String, String> {
+    if !cfg!(windows) {
+        return launch_installer(std::path::Path::new("")).map(|_| String::new());
+    }
+    let current = app.package_info().version.to_string();
+    let staging = app.path().app_local_data_dir().map_err(err)?.join("update-staging");
+    let v = version.clone();
+    let staged = tauri::async_runtime::spawn_blocking(move || updates::stage(std::path::Path::new(&folder), &current, &channel, &v, &staging))
+        .await
+        .map_err(err)??;
+    let backup = {
+        let mut guard = state.lock()?;
+        let path = db::backup_to(guard.as_ref().ok_or("database is not open")?, &state.backups_dir(), &format!("before-update-{version}"))?;
+        // Closed before the installer runs so the database file is complete and released.
+        *guard = None;
+        path
+    };
+    launch_installer(&staged)?;
+    let handle = app.clone();
+    tauri::async_runtime::spawn(async move {
+        std::thread::sleep(std::time::Duration::from_millis(600));
+        handle.exit(0);
+    });
+    Ok(backup.display().to_string())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -215,7 +268,9 @@ pub fn run() {
             attachment_delete,
             attachment_open,
             productivity_list,
-            productivity_read
+            productivity_read,
+            update_check,
+            update_install
         ])
         .run(tauri::generate_context!())
         .expect("error while running Workloss Management Studio");

@@ -4,6 +4,7 @@ import { PaletteProvider } from '@/features/command-palette/palette-context';
 import { DemoProvider } from '@/features/demo/demo-context';
 import { FiltersProvider } from '@/features/filters/filters-context';
 import { ToastProvider } from '@/features/notifications/toast';
+import { UpdateWatcher } from '@/features/settings/UpdateWatcher';
 import { AppearanceProvider } from '@/features/appearance/appearance';
 import { MotionProvider } from '@/features/motion/prefs';
 import { DailyDetailsProvider } from '@/features/performance/daily-details';
@@ -47,6 +48,7 @@ function Providers() {
                 <ImprovementPanelProvider>
                   <DailyDetailsProvider>
                     <AppShell />
+                    <UpdateWatcher />
                   </DailyDetailsProvider>
                 </ImprovementPanelProvider>
               </OrderPanelProvider>
