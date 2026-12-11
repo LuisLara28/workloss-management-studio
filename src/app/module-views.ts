@@ -36,6 +36,7 @@ export const MODULE_VIEWS = {
     { value: 'sources', label: 'Data sources' },
     { value: 'backups', label: 'Backups' },
     { value: 'reconciliation', label: 'Reconciliation' },
+    { value: 'validation', label: 'Validation' },
   ],
   settings: [
     { value: 'appearance', label: 'Appearance' },

@@ -3,6 +3,7 @@ import { Tabs } from '@/components/ui/tabs';
 import { ImportPanel } from '@/features/data/ImportPanel';
 import { BackupPanel, HistoryPanel, SourcesPanel } from '@/features/data/ManagePanels';
 import { useModuleView } from '@/hooks/use-module-view';
+import { ValidationPanel } from '@/features/data/ValidationPanel';
 
 export function DataManagementPage() {
   const [tab, setTab, views] = useModuleView('data');
@@ -14,7 +15,7 @@ export function DataManagementPage() {
         className="mb-4"
         items={[...views]}
       />
-      {tab === 'import' ? <ImportPanel /> : tab === 'history' ? <HistoryPanel /> : tab === 'sources' ? <SourcesPanel /> : tab === 'reconciliation' ? <ReconciliationPanel /> : <BackupPanel />}
+      {tab === 'import' ? <ImportPanel /> : tab === 'history' ? <HistoryPanel /> : tab === 'sources' ? <SourcesPanel /> : tab === 'reconciliation' ? <ReconciliationPanel /> : tab === 'validation' ? <ValidationPanel /> : <BackupPanel />}
     </div>
   );
 }
