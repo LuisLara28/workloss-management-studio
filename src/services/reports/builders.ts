@@ -2,6 +2,7 @@
  * Report builders. Each report reads the same services the screens use (performance, targets, analytics,
  * investigations, actions, projects), so a report never disagrees with the app.
  */
+import { money } from '@/utils/format';
 import type { DbAdapter } from '@/database/adapter';
 import { orderWhere, orderJoins } from '@/repositories/workloss-sql';
 import { defectCostBy, type DefectGroupRow } from '@/repositories/defects.repo';
@@ -273,7 +274,7 @@ function dailyTable(p: PerformanceData): ReportSection {
 const CLASS_COLUMN: ReportColumn = { key: 'cls', label: 'Class', format: 'text' };
 const classText = (classes: readonly string[] | undefined) => (classes?.length ? classes.join(', ') : '');
 
-const defectText = (d: { code: string; cost: number } | undefined) => (d ? `${d.code} ($${Math.round(d.cost).toLocaleString('en-US')})` : '');
+const defectText = (d: { code: string; cost: number } | undefined) => (d ? `${d.code} (${money(Math.round(d.cost))})` : '');
 
 function toItems(ctx: ReportContext, rows: { id: number | null; code: string; sums: WorklossSums }[], to: string, scope: 'machine' | 'class' | 'program'): DayBreakdownItem[] {
   return rows.map((r) => {

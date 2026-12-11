@@ -1,3 +1,4 @@
+import { weekStartsOn } from './format';
 import { addDays, differenceInCalendarDays, format, parseISO, startOfMonth, startOfWeek } from 'date-fns';
 import { PRESET_DAYS, type DatePreset } from '@/types/filters';
 
@@ -30,8 +31,9 @@ export function monthStartISO(iso: string): string {
   return toISODate(startOfMonth(parseISO(iso)));
 }
 
+/** First day of the week of a date, per Settings › Numbers & regional (Monday unless set to Sunday). */
 export function weekStartISO(iso: string): string {
-  return toISODate(startOfWeek(parseISO(iso), { weekStartsOn: 1 }));
+  return toISODate(startOfWeek(parseISO(iso), { weekStartsOn: weekStartsOn() }));
 }
 
 /** Every ISO date from `from` to `to`, inclusive. */

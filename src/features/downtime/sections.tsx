@@ -14,13 +14,13 @@ import {
 } from '@/services/productivity/downtime';
 import type { Grain } from '@/services/productivity/flame';
 import { cn } from '@/utils/cn';
-import { shortDate } from '@/utils/format';
+import { num as fmtNum, shortDate } from '@/utils/format';
 
 const th = 'border-b border-line bg-surface-2 px-2.5 py-1.5 text-left font-medium whitespace-nowrap text-ink-3';
 const thr = `${th} text-right`;
 const td = 'border-b border-line px-2.5 py-1.5 whitespace-nowrap';
 const tdr = `${td} text-right tabular`;
-const num = (n: number) => n.toLocaleString('en-US');
+const num = (n: number) => fmtNum(n);
 
 // Tiles -------------------------------------------------------------------------------------------------------
 

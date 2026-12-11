@@ -3,6 +3,7 @@ import { z } from 'zod';
 export const SETTING_KEYS = {
   currency: 'app.currency',
   dateFormat: 'app.dateFormat',
+  numberFormat: 'app.numberFormat',
   fiscalYearStartMonth: 'app.fiscalYearStartMonth',
   calcConfig: 'calc.config',
   defaultPreset: 'filters.defaultPreset',
@@ -32,6 +33,40 @@ export const EventClockSchema = z.enum(['us_central', 'plant_local']);
 export type EventClock = z.infer<typeof EventClockSchema>;
 
 export const CurrencySchema = z.string().regex(/^[A-Z]{3}$/);
+
+const Decimals = z.number().int().min(0).max(6).nullable();
+/** Settings › Numbers & regional (utils/format.ts). Every field has a default, so older or partial values still load. */
+export const NumberFormatSchema = z
+  .object({
+    locale: z.string().regex(/^[a-z]{2,3}(-[A-Z]{2})?$/).default('en-US'),
+    decimalSeparator: z.enum(['locale', '.', ',']).default('locale'),
+    groupSeparator: z.enum(['locale', ',', '.', ' ', "'", 'none']).default('locale'),
+    currencyStyle: z.enum(['symbol', 'code-before', 'code-after']).default('symbol'),
+    currencySymbol: z.string().max(6).default(''),
+    negative: z.enum(['minus', 'parentheses']).default('minus'),
+    compact: z.enum(['auto', 'never']).default('auto'),
+    compactCase: z.enum(['upper', 'lower']).default('upper'),
+    decimals: z
+      .object({ currency: Decimals.default(null), percent: Decimals.default(null), quantity: Decimals.default(null), duration: Decimals.default(null) })
+      .default({ currency: null, percent: null, quantity: null, duration: null }),
+    timeFormat: z.enum(['24h', '12h']).default('24h'),
+    weekStart: z.enum(['monday', 'sunday']).default('monday'),
+    display: z
+      .object({
+        currency: CurrencySchemaNullable(),
+        rate: z.number().positive().finite().nullable().default(null),
+        rateDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().default(null),
+        rateSource: z.string().max(120).default(''),
+      })
+      .default({ currency: null, rate: null, rateDate: null, rateSource: '' }),
+  })
+  .superRefine((v, ctx) => {
+    // The two marks must differ, or 1.234 and 1,234 would read the same.
+    if (v.decimalSeparator !== 'locale' && v.decimalSeparator === v.groupSeparator) ctx.addIssue({ code: 'custom', message: 'Decimal and thousands separators must differ', path: ['groupSeparator'] });
+  });
+function CurrencySchemaNullable() {
+  return z.string().regex(/^[A-Z]{3}$/).nullable().default(null);
+}
 export const DateFormatSchema = z.enum(['MM/dd/yyyy', 'dd/MM/yyyy', 'yyyy-MM-dd']);
 export const FiscalStartSchema = z.number().int().min(1).max(12);
 export const DatePresetSchema = z.enum(['7d', '14d', '28d', '90d', 'mtd', 'prev_month']);

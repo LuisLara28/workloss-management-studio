@@ -3,6 +3,7 @@
  * Every rule reuses an existing one (overdue actions, target evaluation, recurrence, day status);
  * nothing here defines a new industrial formula.
  */
+import { money } from '@/utils/format';
 import type { DbAdapter } from '@/database/adapter';
 import { orderLossesByProgram, sumsByProgram } from '@/repositories/workloss.repo';
 import { analyzeRecurrence, isActionOverdue, measures } from '@/services/calc/engine';
@@ -67,7 +68,7 @@ export interface AttentionOptions {
 export const DEFAULT_ATTENTION_OPTIONS: AttentionOptions = { dueSoonDays: 7, highGapPp: 1 };
 
 const pctText = (r: number | null) => (r === null ? '—' : `${(r * 100).toFixed(2)} %`);
-const money0 = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
+const money0 = (n: number) => money(Math.round(n));
 
 export async function loadAttention(
   db: DbAdapter,

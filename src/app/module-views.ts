@@ -41,6 +41,7 @@ export const MODULE_VIEWS = {
     { value: 'appearance', label: 'Appearance' },
     { value: 'targets', label: 'Performance Targets' },
     { value: 'general', label: 'General' },
+    { value: 'regional', label: 'Numbers & regional' },
     { value: 'master', label: 'Master data' },
     { value: 'rules', label: 'Calculation rules' },
     { value: 'defects', label: 'Defect classification' },

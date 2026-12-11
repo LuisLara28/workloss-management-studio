@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { num as fmtNum } from '@/utils/format';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Sheet } from '@/components/ui/sheet';
@@ -62,7 +63,7 @@ export function EventsSheet({ open, onClose }: { open: EventsOpen | null; onClos
       panelId="downtime-events"
       width={780}
       title={open?.title ?? ''}
-      subtitle={open ? `${open.scope} · ${total.toLocaleString('en-US')} events · ${h1(list.data?.hours ?? 0)} h` : undefined}
+      subtitle={open ? `${open.scope} · ${fmtNum(total)} events · ${h1(list.data?.hours ?? 0)} h` : undefined}
     >
       {open ? (
         <div className="space-y-5 px-5 py-4">
@@ -139,7 +140,7 @@ export function EventsSheet({ open, onClose }: { open: EventsOpen | null; onClos
             </div>
             <div className="mt-2 flex items-center justify-between text-xs">
               <span className="text-ink-3">
-                {total ? `${page * PAGE + 1}–${Math.min((page + 1) * PAGE, total)} of ${total.toLocaleString('en-US')}` : 'No events'}. Times are as exported (event clock).
+                {total ? `${page * PAGE + 1}–${Math.min((page + 1) * PAGE, total)} of ${fmtNum(total)}` : 'No events'}. Times are as exported (event clock).
               </span>
               <span className="flex gap-1.5">
                 <Button size="sm" disabled={page === 0} onClick={() => setPage(page - 1)}>Previous</Button>

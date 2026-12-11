@@ -1,4 +1,5 @@
 import { AlertTriangle, BadgeCheck, Ban, Clock3, History, ShieldCheck, UserCheck } from 'lucide-react';
+import { hours as fmtHours, num as fmtNum } from '@/utils/format';
 import { useSettings } from '@/app/queries';
 import { Badge } from '@/components/ui/badge';
 import type { SnapshotRow } from '@/repositories/productivity.repo';
@@ -136,6 +137,5 @@ export function RatioCell({ r, decimals = 2 }: { r: Ratio; decimals?: number }) 
   );
 }
 
-export const hours = (n: number | null | undefined, decimals = 2) =>
-  n === null || n === undefined ? '—' : n.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
-export const count = (n: number | null | undefined) => (n === null || n === undefined ? '—' : Number(n).toLocaleString('en-US'));
+export const hours = (n: number | null | undefined, decimals = 2) => fmtHours(n === null || n === undefined ? n : Number(n), decimals);
+export const count = (n: number | null | undefined) => fmtNum(n === null || n === undefined ? n : Number(n));

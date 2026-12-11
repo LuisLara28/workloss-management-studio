@@ -16,11 +16,11 @@ import {
 import type { FlameOee, Ratio } from '@/services/productivity/kpi';
 import type { DailyRow } from '@/repositories/productivity-flame.repo';
 import { cn } from '@/utils/cn';
-import { shortDate } from '@/utils/format';
+import { hours, num, shortDate } from '@/utils/format';
 
 export const pct1 = (v: number | null | undefined) => (v === null || v === undefined ? '—' : `${(v * 100).toFixed(1)}%`);
-export const h1 = (v: number | null | undefined) => (v === null || v === undefined ? '—' : v.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
-export const yd = (v: number | null | undefined) => (v === null || v === undefined ? '—' : Math.round(v).toLocaleString('en-US'));
+export const h1 = (v: number | null | undefined) => hours(v, 1);
+export const yd = (v: number | null | undefined) => (v === null || v === undefined ? '—' : num(Math.round(v)));
 const MACHINE_COLOR: Record<string, string> = { SLF01: 'var(--series-1)', SLF02: 'var(--series-2)', both: 'var(--series-neutral-strong)' };
 
 // KPI tiles ---------------------------------------------------------------------------------------------------

@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { num } from '@/utils/format';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
@@ -71,7 +72,7 @@ function MachineLine({ m }: { m: MachineRow }) {
       <td className={cell}>
         <TextInput className={cn(input, 'max-w-16')} inputMode="numeric" value={v.displayOrder} disabled={m.isDemo} onChange={(e) => setV({ ...v, displayOrder: Number(e.target.value.replace(/\D/g, '') || 0) })} aria-label={`Order of ${m.code}`} />
       </td>
-      <td className={cn(cell, 'text-right text-ink-3 tabular')}>{m.orders.toLocaleString('en-US')}</td>
+      <td className={cn(cell, 'text-right text-ink-3 tabular')}>{num(m.orders)}</td>
       <td className={cell}>
         <Select
           className={input}

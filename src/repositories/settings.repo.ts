@@ -1,3 +1,4 @@
+import { DEFAULT_NUMBER_FORMAT } from '@/utils/format';
 import type { z } from 'zod';
 import type { DbAdapter } from '@/database/adapter';
 import { kpiDefinition } from '@/services/productivity/kpi-definitions';
@@ -7,6 +8,7 @@ import { SETTING_KEYS } from '@/validators/settings.schema';
 export const SETTINGS_DEFAULTS: Record<string, unknown> = {
   [SETTING_KEYS.currency]: 'USD',
   [SETTING_KEYS.dateFormat]: 'MM/dd/yyyy',
+  [SETTING_KEYS.numberFormat]: DEFAULT_NUMBER_FORMAT,
   [SETTING_KEYS.fiscalYearStartMonth]: 1,
   [SETTING_KEYS.calcConfig]: DEFAULT_CALC_CONFIG,
   [SETTING_KEYS.defaultPreset]: '28d',

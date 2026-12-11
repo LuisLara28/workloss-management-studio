@@ -1,5 +1,6 @@
 import type { ColumnDef } from '@tanstack/react-table';
 import { addDays, addMonths, endOfMonth, format, startOfMonth, startOfWeek } from 'date-fns';
+import { weekStartsOn } from '@/utils/format';
 import { ChevronLeft, ChevronRight, GitBranch, ListChecks } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
@@ -237,7 +238,7 @@ export function TableView({ rows, onOpen }: ViewProps) {
 export function CalendarView({ rows, onOpen }: ViewProps) {
   const [month, setMonth] = useState(() => startOfMonth(new Date()));
   const today = todayISO();
-  const start = startOfWeek(month, { weekStartsOn: 1 });
+  const start = startOfWeek(month, { weekStartsOn: weekStartsOn() });
   const end = endOfMonth(month);
   const days: Date[] = [];
   for (let d = start; d <= end || days.length % 7 !== 0; d = addDays(d, 1)) days.push(d);

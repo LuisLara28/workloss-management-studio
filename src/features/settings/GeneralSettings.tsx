@@ -86,7 +86,7 @@ export function GeneralSettings() {
         }
       >
         <div className="grid grid-cols-1 gap-x-4 gap-y-3 md:grid-cols-3">
-          <Field label="Currency (ISO code)">
+          <Field label="Source currency (ISO code)" hint="Currency of the imported amounts. Changing it relabels them; it never converts. Display currency: Numbers & regional.">
             <TextInput value={form.currency} maxLength={3} onChange={(e) => setForm({ ...form, currency: e.target.value.toUpperCase() })} />
           </Field>
           <Field label="Date format">

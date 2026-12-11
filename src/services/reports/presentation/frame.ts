@@ -1,4 +1,5 @@
 import { format, parseISO } from 'date-fns';
+import { conversionNote } from '@/utils/format';
 import { Draw } from './kit';
 import type { Measurer } from './fonts';
 import type { PrintIdentity } from './identity';
@@ -135,6 +136,6 @@ export function footer(g: Draw, ctx: FrameContext, index: number, total: number)
   const y = PAGE.h - PAGE.bottom;
   g.line(PAGE.margin, y - 9, PAGE.w - PAGE.margin, y - 9, c.line, 0.6);
   const stamp = ctx.header.generatedAt ? `Generated ${ctx.header.generatedAt.replace('T', ' ').slice(0, 16)} UTC` : '';
-  g.text(PAGE.margin, y + 1, ['Workloss Management Studio', REPORT_INFO[ctx.kind].label, stamp].filter(Boolean).join('  ·  '), 'body', 7.2, c.ink3, { maxWidth: CONTENT.w - 80 });
+  g.text(PAGE.margin, y + 1, ['Workloss Management Studio', REPORT_INFO[ctx.kind].label, stamp, conversionNote()].filter(Boolean).join('  ·  '), 'body', 7.2, c.ink3, { maxWidth: CONTENT.w - 80 });
   g.text(PAGE.w - PAGE.margin, y + 1, `Page ${index + 1} of ${total}`, 'semibold', 7.2, c.ink3, { anchor: 'end' });
 }

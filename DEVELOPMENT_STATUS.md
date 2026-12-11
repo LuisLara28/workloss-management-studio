@@ -39,7 +39,7 @@ Observations from reviewing the commits since v1.7.0. No change was needed unles
 | Spec section | Status | Notes |
 | --- | --- | --- |
 | 5 Data integrity, Cognos reconciliation | Partial | Missing-order review (import), Excel vs Studio PO audit and snapshot history exist. Pending: official Cognos summary entry and comparison, report freshness and coverage |
-| 6 Numerical and regional settings | Partial | `utils/format.ts` centralises currency and date only (fixed en-US locale) |
+| 6 Numerical and regional settings | Implemented, tested (Phase 1a) | Settings › Numbers & regional: region, decimal and thousands marks, currency written as symbol, code first or code last, custom symbol, negative amounts in parentheses, abbreviations on/off and letter case, decimals per kind (currency, percent, quantity, duration), 12/24 h, first day of the week, display currency with explicit rate, date and source (footnote on every report page), live preview. Applied through `utils/format.ts`, which already fed screens, charts, tables, report preview, PDF and CSV. Remaining: some chart axes write percentages by hand (`Math.round(v*100)%`), units of measure are not configurable, no per-report or per-chart override yet |
 | 7 Master data | Partial | Machines, departments, owners, personnel and rotations exist. Pending: archive, merge, safe delete with dependency view, bulk edit, import/export, effective dates |
 | 8 Downtime Classification Studio | Pending | Planned set is fixed (End Of Shift, Break); no mapping or classification table |
 | 9 Downtime analytics | Partial | Pareto, trend, machine, machine × reason, shift, program (1.7.0). Pending: frequency vs duration, heatmaps, waterfall, metric selector |
@@ -57,7 +57,7 @@ Observations from reviewing the commits since v1.7.0. No change was needed unles
 
 ## Next steps (Phase 1, in order)
 
-1. Numerical and regional settings, applied through `utils/format.ts` and the report formatters.
+1. ~~Numerical and regional settings~~ (done, Phase 1a).
 2. Cognos summary reconciliation workspace.
 3. Master data lifecycle (archive, merge, safe delete, effective dates).
 4. Historical personnel assignment validation.

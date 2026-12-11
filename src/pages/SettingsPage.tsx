@@ -2,6 +2,7 @@ import { PersonnelSchedule } from '@/features/data/PersonnelSchedule';
 import { Tabs } from '@/components/ui/tabs';
 import { AppearanceSettings } from '@/features/settings/AppearanceSettings';
 import { DefectClassificationSettings } from '@/features/settings/DefectClassificationSettings';
+import { RegionalSettings } from '@/features/settings/RegionalSettings';
 import { GeneralSettings } from '@/features/settings/GeneralSettings';
 import { MasterDataSettings } from '@/features/settings/MasterDataSettings';
 import { ProductivitySourceSettings } from '@/features/settings/ProductivitySourceSettings';
@@ -20,6 +21,8 @@ export function SettingsPage() {
         <TargetsSettings />
       ) : section === 'general' ? (
         <GeneralSettings />
+      ) : section === 'regional' ? (
+        <RegionalSettings />
       ) : section === 'personnel' ? (
         <PersonnelSchedule />
       ) : section === 'master' ? (

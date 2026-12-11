@@ -15,6 +15,7 @@ import {
   CurrencySchema,
   ShortTextSchema,
   DateFormatSchema,
+  NumberFormatSchema,
   DatePresetSchema,
   DemoMetaSchema,
   FiscalStartSchema,
@@ -40,9 +41,10 @@ export function useDbStatus() {
 
 export async function loadSettings() {
   const db = await getDb();
-  const [currency, dateFormat, fiscalYearStartMonth, defaultPreset, calcRaw, demoRaw, plantName, reportAuthor, backupFolder, productivityRoot, kpiApprovals, eventClock] = await Promise.all([
+  const [currency, dateFormat, numberFormat, fiscalYearStartMonth, defaultPreset, calcRaw, demoRaw, plantName, reportAuthor, backupFolder, productivityRoot, kpiApprovals, eventClock] = await Promise.all([
     getSetting(db, SETTING_KEYS.currency, CurrencySchema),
     getSetting(db, SETTING_KEYS.dateFormat, DateFormatSchema),
+    getSetting(db, SETTING_KEYS.numberFormat, NumberFormatSchema),
     getSetting(db, SETTING_KEYS.fiscalYearStartMonth, FiscalStartSchema),
     getSetting(db, SETTING_KEYS.defaultPreset, DatePresetSchema),
     getRawSetting(db, SETTING_KEYS.calcConfig),
@@ -54,11 +56,12 @@ export async function loadSettings() {
     getSetting(db, SETTING_KEYS.productivityKpis, KpiApprovalsSchema),
     getSetting(db, SETTING_KEYS.productivityEventClock, EventClockSchema),
   ]);
-  configureFormatting({ currency, dateFormat });
+  configureFormatting({ currency, dateFormat, number: numberFormat });
   const demo = DemoMetaSchema.safeParse(demoRaw);
   return {
     currency,
     dateFormat,
+    numberFormat,
     fiscalYearStartMonth,
     defaultPreset,
     calcConfig: parseCalcConfig(calcRaw),
