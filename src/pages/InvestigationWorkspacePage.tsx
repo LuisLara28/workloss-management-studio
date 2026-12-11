@@ -1,4 +1,4 @@
-import { ArrowLeft, Ban, Check, PencilLine } from 'lucide-react';
+import { ArrowLeft, Ban, Camera, Check, PencilLine } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
@@ -6,6 +6,7 @@ import { Dialog } from '@/components/ui/dialog';
 import { Field, TextArea } from '@/components/ui/form';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getDb } from '@/database/client';
+import { EvidenceStudio } from '@/features/evidence/EvidenceStudio';
 import { StatusBadge } from '@/features/improvement/badges';
 import { useImprovementPanel } from '@/features/improvement/improvement-panel';
 import { useToast } from '@/features/notifications/toast';
@@ -40,8 +41,9 @@ function Workspace({ id }: { id: number }) {
   const [params, setParams] = useSearchParams();
   const [block, setBlock] = useState<string | null>(null);
   const h = ctx.header.data;
+  const evidence = params.get('step') === 'evidence';
   const viewed = (Number(params.get('step')) || h?.step || 1) as TbpStep;
-  const show = (n: TbpStep) => setParams((p) => { const q = new URLSearchParams(p); q.set('step', String(n)); return q; }, { replace: true });
+  const show = (n: TbpStep | 'evidence') => setParams((p) => { const q = new URLSearchParams(p); q.set('step', String(n)); return q; }, { replace: true });
 
   if (ctx.header.isSuccess && !h) return <p className="p-6 text-sm text-ink-3">This investigation no longer exists. It may have been deleted.</p>;
   if (!h || !doc || !ctx.causes.data || !ctx.work.data || !ctx.categories.data) {
@@ -87,7 +89,7 @@ function Workspace({ id }: { id: number }) {
             {TBP_STEPS.map((s) => {
               const st = steps?.find((x) => x.step === s.n);
               const team = h.step === s.n;
-              const on = viewed === s.n;
+              const on = !evidence && viewed === s.n;
               return (
                 <li key={s.n}>
                   <button type="button" onClick={() => show(s.n)} aria-current={on ? 'step' : undefined}
@@ -105,24 +107,30 @@ function Workspace({ id }: { id: number }) {
               );
             })}
           </ol>
-          {viewed !== h.step ? (
+          <button type="button" onClick={() => show('evidence')} aria-current={evidence ? 'page' : undefined}
+            className={cn('mt-2 flex w-full items-center gap-2.5 rounded-lg border-t border-line px-2 pt-2.5 pb-1.5 text-left text-xs', evidence ? 'bg-surface-3 text-ink' : 'text-ink-2 hover:bg-surface-2')}>
+            <span className="grid size-6 shrink-0 place-items-center rounded-full border border-line-strong text-ink-3"><Camera size={12} /></span>
+            <span className={cn(evidence && 'font-medium')}>Evidence</span>
+          </button>
+          {evidence ? null : viewed !== h.step ? (
             <Button size="sm" className="mt-3 w-full" onClick={() => void moveTeam(viewed)}>Move the team to step {viewed}</Button>
           ) : viewed < 8 ? (
             <Button size="sm" variant="primary" className="mt-3 w-full" onClick={() => { void moveTeam((viewed + 1) as TbpStep); show((viewed + 1) as TbpStep); }}>Continue to step {viewed + 1}</Button>
           ) : null}
-          {status && !status.done ? <p className="mt-3 rounded-md bg-surface-2 px-2.5 py-2 text-2xs text-ink-2">{status.hint}</p> : null}
+          {!evidence && status && !status.done ? <p className="mt-3 rounded-md bg-surface-2 px-2.5 py-2 text-2xs text-ink-2">{status.hint}</p> : null}
         </nav>
 
-        <main className="min-w-0">
-          {viewed === 1 ? <ClarifyStep h={h} doc={doc} patch={patch} /> : null}
-          {viewed === 2 ? <BreakdownStep h={h} doc={doc} patch={patch} /> : null}
-          {viewed === 3 ? <TargetStep h={h} doc={doc} patch={patch} /> : null}
-          {viewed === 4 ? <RootCauseStep h={h} doc={doc} causes={causes} categories={ctx.categories.data} /> : null}
-          {viewed === 5 ? <CountermeasuresStep h={h} causes={causes} work={work} /> : null}
-          {viewed === 6 ? <ImplementStep h={h} work={work} /> : null}
-          {viewed === 7 ? <EvaluateStep h={h} doc={doc} patch={patch} work={work} /> : null}
-          {viewed === 8 ? <StandardizeStep h={h} doc={doc} patch={patch} work={work} /> : null}
-        </main>
+        <section className="min-w-0" aria-label="Step content">
+          {evidence ? <EvidenceStudio h={h} doc={doc} /> : null}
+          {evidence ? null : viewed === 1 ? <ClarifyStep h={h} doc={doc} patch={patch} /> : null}
+          {evidence ? null : viewed === 2 ? <BreakdownStep h={h} doc={doc} patch={patch} /> : null}
+          {evidence ? null : viewed === 3 ? <TargetStep h={h} doc={doc} patch={patch} /> : null}
+          {evidence ? null : viewed === 4 ? <RootCauseStep h={h} doc={doc} causes={causes} categories={ctx.categories.data} /> : null}
+          {evidence ? null : viewed === 5 ? <CountermeasuresStep h={h} causes={causes} work={work} /> : null}
+          {evidence ? null : viewed === 6 ? <ImplementStep h={h} work={work} /> : null}
+          {evidence ? null : viewed === 7 ? <EvaluateStep h={h} doc={doc} patch={patch} work={work} /> : null}
+          {evidence ? null : viewed === 8 ? <StandardizeStep h={h} doc={doc} patch={patch} work={work} /> : null}
+        </section>
       </div>
 
       <Dialog

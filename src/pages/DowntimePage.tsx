@@ -9,6 +9,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useDowntimeData, useDowntimeSelection, useTimeModel } from '@/features/downtime/data';
 import { TimeModelCard } from '@/features/downtime/TimeModelCard';
 import { DowntimeAnalyticsCard } from '@/features/downtime/AnalyticsCard';
+import { CaptureEvidenceButton } from '@/features/evidence/CaptureEvidence';
 import { useResolvedOee } from '@/features/productivity/oee';
 import { daysOfMonths } from '@/services/productivity/time-model';
 import { EventsSheet, type EventsOpen } from '@/features/downtime/EventsSheet';
@@ -64,6 +65,18 @@ export function DowntimePage() {
         </Card>
       ) : (
         <div className="space-y-(--gap)">
+          {d.daily.length ? (
+            <div className="flex justify-end">
+              <CaptureEvidenceButton
+                recipe={{ builder: 'downtime' }}
+                scope={{
+                  filter: { from: d.daily.reduce((a, r) => (r.date < a ? r.date : a), d.daily[0]!.date), to: d.daily.reduce((a, r) => (r.date > a ? r.date : a), d.daily[0]!.date), machineIds: [], programIds: [], classIds: [] },
+                  label: sel.machine !== 'all' ? sel.machine : 'All machines',
+                  machineCode: sel.machine !== 'all' ? sel.machine : null,
+                }}
+              />
+            </div>
+          ) : null}
           <DowntimeTiles t={t} />
           <TimeModelCard model={tm.data} loading={tm.isLoading} settings={oeeSettings} />
           <ParetoCard rows={d.daily} onOpen={(query, title) => openEvents(query, title)} />

@@ -124,6 +124,19 @@ Phase 3 is complete for the items above. Next: Phase 4 (TBP investigations, evid
 - One activity system: countermeasures and activities are actions (Action Tracker, notifications, action sheet).
 - Cause categories are a setting (`tbp.categories`, default 6M with prompts); an editor for them is still to do.
 
+### 4b — Historical Evidence Studio (done)
+
+- Migration 018: `evidence` snapshots (payload = aggregated chart/table/KPI data, context = scope, filters, breakdown
+  levels, calculation rules, active targets, classification timestamps, app and schema versions, newest import, top
+  orders, and the recipe to rebuild it). A trigger makes the captured data immutable; a SHA-256 over data + context
+  shows "Intact" or "Altered". Only title, annotation, step and investigation can change.
+- Workspace › Evidence: capture the three-month baseline in one click (trend, split, defects, shift, downtime and OEE
+  where there is data), capture any view, add measurements, compare two snapshots, see each snapshot as captured,
+  rebuilt from today's data for the same period ("same as captured" or "data changed"), or live to today; export
+  CSV/JSON; files (attachments) of the investigation.
+- "Add to investigation" on Program Explorer (weekly Workloss), Downtime and Flame Productivity.
+- Not yet: capture from Report Center pages.
+
 ## Known issues
 
 - WebGL context not explicitly released on unmount (see above).

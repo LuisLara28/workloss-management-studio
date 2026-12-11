@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardHeader } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useSettings } from '@/app/queries';
+import { CaptureEvidenceButton } from '@/features/evidence/CaptureEvidence';
 import { getDb } from '@/database/client';
 import { programDashboard, type ProgramCard } from '@/repositories/program-explorer.repo';
 import { beforeAfter, previousPeriod, type CompareItem } from '@/repositories/program-compare.repo';
@@ -105,7 +106,11 @@ export function ProgramProfile({
       {!d ? <Skeleton className="h-80" /> : (
         <>
           <Card>
-            <CardHeader title="Workloss by week" description="Net Workloss (bars) and Workloss % (line) of each Monday week; dashed line: the program target." />
+            <CardHeader
+              title="Workloss by week"
+              description="Net Workloss (bars) and Workloss % (line) of each Monday week; dashed line: the program target."
+              actions={<CaptureEvidenceButton scope={{ filter: own, label: name, programCode: card.program }} recipe={{ builder: 'trend' }} />}
+            />
             <div className="p-4">
               <ResponsiveContainer width="100%" height={240}>
                 <ComposedChart data={weekly} margin={{ top: 8, right: 8, bottom: 0, left: 4 }}>

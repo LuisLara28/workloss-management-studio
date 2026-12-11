@@ -11,6 +11,7 @@ import { CascadeCard, KpiTiles, OrdersCard, PillarsCard, ProgramsCard, ShiftsCar
 import { KpiStatusBadge, monthLabel } from '@/features/productivity/labels';
 import { useResolvedOee } from '@/features/productivity/oee';
 import { OeeStudioCard, SixBigLossesCard } from '@/features/flame/OeeStudio';
+import { CaptureEvidenceButton } from '@/features/evidence/CaptureEvidence';
 import type { FlameOrder } from '@/services/productivity/flame';
 
 /**
@@ -33,7 +34,10 @@ export function FlameProductivityPage() {
         <Segmented label="Period" value={sel.period} onChange={(v) => { sel.setPeriod(v); setProgram(null); }} options={[{ value: 'all', label: 'All months' }, ...sel.periods.map((p) => ({ value: p, label: monthLabel(p) }))]} />
         <Segmented<MachineChoice> label="Machine" value={sel.machine} onChange={(v) => { sel.setMachine(v); setProgram(null); }} options={[{ value: 'both', label: 'SLF01 + SLF02' }, { value: 'SLF01', label: 'SLF01' }, { value: 'SLF02', label: 'SLF02' }]} />
         <span className="text-2xs text-ink-3">{days.length ? `RunDate ${days[0]} to ${days[days.length - 1]} · ${d!.orders.length} orders` : ''}</span>
-        <span className="ml-auto"><KpiStatusBadge id="flame_oee" /></span>
+        <span className="ml-auto flex items-center gap-2">
+          {days.length ? <CaptureEvidenceButton recipe={{ builder: 'oee' }} scope={{ filter: { from: days[0]!, to: days[days.length - 1]!, machineIds: [], programIds: [], classIds: [] }, label: sel.machine === 'both' ? 'SLF01 + SLF02' : sel.machine, machineCode: sel.machine === 'both' ? null : sel.machine }} /> : null}
+          <KpiStatusBadge id="flame_oee" />
+        </span>
       </div>
 
       {q.isLoading ? (
