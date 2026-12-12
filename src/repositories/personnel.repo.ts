@@ -3,7 +3,7 @@ import type { WorklossFilter } from '@/types/filters';
 import type { CalcConfig } from '@/validators/calc-config.schema';
 import { measures, sumsFromRow } from '@/services/calc/engine';
 import { orderWhere, orderJoins, preLamExpr, LISTED } from './workloss-sql';
-import { parseDelimited } from '@/services/import/parse';
+import { parseDelimited } from '@/services/import/parse-text';
 import { parseDate } from '@/services/import/normalize';
 
 export interface ScheduleRow { start: string; end: string | null; shift: 'Day' | 'Night'; machine: string; supervisor: string | null; leader: string | null; crew: string | null }

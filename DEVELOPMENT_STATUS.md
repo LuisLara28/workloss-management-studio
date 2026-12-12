@@ -309,7 +309,14 @@ Phase 4 is complete for the items above.
 - docs/UPDATES.md: release key handling, what to do if it is lost or leaked, recovery.
 - 1.13.0 installs 1.14.0 normally (it ignores the new fields); the signature rule applies from 1.14.0 on.
 
+### 6d — Performance (done)
+
+- The spreadsheet library (SheetJS, about 410 KB) left the start-up bundle: the personnel import only reads text
+  files and now uses a text-only parser (`services/import/parse-text.ts`); SheetJS loads when a workbook is opened.
+- Libraries in their own chunks (charts, React, motion). Start-up JavaScript went from about 2.24 MB in one file to
+  about 1.5 MB in several; no chunk is over the 1.5 MB warning.
+- Every module was opened in the built app (browser preview, demo data) with no page errors.
+
 ## Known issues
 
-- Main bundle above 1.5 MB (code splitting pending).
 - A Tauri development build cannot be run in this cloud workspace; installed-build checks (CSP media, WebGL) need the plant computer.
