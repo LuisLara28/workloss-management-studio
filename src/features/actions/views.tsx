@@ -1,3 +1,4 @@
+import { usePageSession } from '@/hooks/use-page-session';
 import type { ColumnDef } from '@tanstack/react-table';
 import { addDays, addMonths, endOfMonth, format, startOfMonth, startOfWeek } from 'date-fns';
 import { weekStartsOn } from '@/utils/format';
@@ -108,6 +109,9 @@ const isClosed = (s: ActionStatus) => s === 'completed' || s === 'cancelled';
 export function KanbanView({ rows, onOpen, onMove }: ViewProps & { onMove: (id: number, status: ActionStatus, order: number) => void }) {
   const [over, setOver] = useState<{ status: ActionStatus; index: number } | null>(null);
   const [expanded, setExpanded] = useState<Set<ActionStatus>>(new Set());
+  const [activeOnly, setActiveOnly] = usePageSession('actions.kanban.active', false);
+  const [collapseEmpty, setCollapseEmpty] = usePageSession('actions.kanban.fold', true);
+  const [wide, setWide] = usePageSession<ActionStatus[]>('actions.kanban.wide', []);
   const byStatus = useMemo(() => {
     const m = new Map<ActionStatus, ActionRow[]>(ACTION_STATUSES.map((s) => [s, []]));
     for (const r of [...rows].sort((a, b) => a.boardOrder - b.boardOrder)) m.get(r.status)?.push(r);
@@ -128,10 +132,31 @@ export function KanbanView({ rows, onOpen, onMove }: ViewProps & { onMove: (id: 
     if (id) onMove(id, status, order);
   };
 
+  // Lanes: active only hides the closed columns, empty lanes can fold to a narrow strip, any lane can be widened.
+  // Widths are shares of the page, so the board never scrolls sideways.
+  const statuses = activeOnly ? ACTION_STATUSES.filter((s) => !isClosed(s)) : ACTION_STATUSES;
+  const folded = (s: ActionStatus) => collapseEmpty && (byStatus.get(s)?.length ?? 0) === 0 && over?.status !== s;
+  const columns = statuses.map((s) => (folded(s) ? '44px' : wide.includes(s) ? 'minmax(0, 2fr)' : 'minmax(0, 1fr)')).join(' ');
   return (
-    <div className="grid min-w-0 gap-2 pb-2" style={{ gridTemplateColumns: `repeat(${ACTION_STATUSES.length}, minmax(0, 1fr))`, minHeight: 'calc(100vh - 220px)' }}>
-      {ACTION_STATUSES.map((status) => {
+    <>
+    <div className="mb-2 flex flex-wrap items-center gap-3 text-xs">
+      <label className="flex items-center gap-1.5"><input type="checkbox" checked={activeOnly} onChange={(e) => setActiveOnly(e.target.checked)} /> Active only</label>
+      <label className="flex items-center gap-1.5"><input type="checkbox" checked={collapseEmpty} onChange={(e) => setCollapseEmpty(e.target.checked)} /> Fold empty lanes</label>
+      {wide.length ? <button type="button" className="text-ink-3 hover:text-ink" onClick={() => setWide([])}>Equal lane widths</button> : null}
+    </div>
+    <div className="grid min-w-0 gap-2 pb-2" style={{ gridTemplateColumns: columns, minHeight: 'calc(100vh - 250px)' }}>
+      {statuses.map((status) => {
         const all = byStatus.get(status) ?? [];
+        if (folded(status)) {
+          return (
+            <section key={status} aria-label={`${STATUS_LABEL[status]} (empty)`} data-kanban-status={status}
+              onDragOver={(e) => { e.preventDefault(); setOver({ status, index: 0 }); }} onDrop={(e) => drop(e, status)}
+              className="flex flex-col items-center gap-2 rounded-xl border border-line bg-surface-2/30 py-3 text-2xs text-ink-3">
+              <span className="tabular">0</span>
+              <span className="[writing-mode:vertical-rl] rotate-180 whitespace-nowrap">{STATUS_LABEL[status]}</span>
+            </section>
+          );
+        }
         const closed = isClosed(status);
         const list = closed && !expanded.has(status) ? all.slice(0, CLOSED_SHOWN) : all;
         const toggle = () => setExpanded((prev) => { const next = new Set(prev); if (next.has(status)) next.delete(status); else next.add(status); return next; });
@@ -153,6 +178,9 @@ export function KanbanView({ rows, onOpen, onMove }: ViewProps & { onMove: (id: 
             <header className="flex flex-wrap items-center gap-1 px-2 py-2.5">
               <StatusBadge status={status} />
               <span className="text-2xs text-ink-3 tabular">{all.length}</span>
+              <button type="button" onClick={() => setWide(wide.includes(status) ? wide.filter((x) => x !== status) : [...wide, status])} aria-pressed={wide.includes(status)}
+                aria-label={wide.includes(status) ? `Narrow ${STATUS_LABEL[status]}` : `Widen ${STATUS_LABEL[status]}`} title={wide.includes(status) ? 'Narrow this lane' : 'Widen this lane'}
+                className="ml-auto rounded px-1 text-2xs text-ink-3 hover:bg-surface-3 hover:text-ink">{wide.includes(status) ? '⇤⇥' : '⇥⇤'}</button>
               {status === 'completed' ? (
                 <span className="flex w-full flex-wrap gap-x-2 text-2xs text-ink-3">
                   <span>Most recent first</span>
@@ -190,6 +218,7 @@ export function KanbanView({ rows, onOpen, onMove }: ViewProps & { onMove: (id: 
         );
       })}
     </div>
+    </>
   );
 }
 

@@ -82,7 +82,7 @@ Phase 2 is complete for the items above.
 3. ~~Program comparison~~ (done, Phase 3c).
 4. ~~OEE Studio visualization and loss analysis~~ (done in part, Phase 3d).
 
-Phase 3 is complete for the items above. Next: Phase 4 (TBP investigations, evidence, A3, Gantt).
+Phase 3 is complete for the items above.
 
 ## Themes and report headers (1.11.0, requested 2026-12-11)
 
@@ -146,6 +146,21 @@ Phase 3 is complete for the items above. Next: Phase 4 (TBP investigations, evid
   shrunk. Detailed report: the same sections flowing over A4 landscape pages, nothing cut.
 - Investigations from before TBP show their root cause, containment, corrective and preventive text where the TBP
   steps are still empty.
+
+### 4d — Activity tracking and Gantt (done)
+
+- One activity system: Action Tracker rows now carry kind, TBP step, baseline dates and dependencies.
+- Action Tracker › Gantt: group by investigation, TBP step, project, department, owner, priority, machine, program or
+  type (collapsible); day/week/month scale and a custom date range; one time axis for all groups; baseline under each
+  bar, actual finish tick, dependencies, milestones (critical = high priority), overdue in red, today line; active-only
+  and baseline toggles.
+- Working calendar (setting `activities.calendar`): working weekdays, holidays, and a rotation pattern (for example
+  two-week blocks) with named blocks shown over the Gantt; non-working days shaded; working days in each bar's tooltip.
+- Kanban: active only (hides closed lanes), empty lanes fold to a narrow strip (still a drop target), any lane can be
+  widened; widths are shares of the page, so there is no sideways scrolling.
+
+Phase 4 is complete for the items above. Next: Phase 5 (Report Design Studio, new productivity reports, Material and
+Background Studio, global UI/UX).
 
 ## Known issues
 

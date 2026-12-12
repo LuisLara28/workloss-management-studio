@@ -1,7 +1,7 @@
 import type { DbAdapter, SqlValue, Statement } from '@/database/adapter';
 import { isActionOverdue } from '@/services/calc/engine';
 import { todayISO } from '@/utils/dates';
-import { ActionEditSchema, QuickActionSchema, type ActionEdit, type ActionStatus, type QuickAction } from '@/validators/improvement.schema';
+import { ActionEditSchema, QuickActionSchema, type ActionEdit, type ActionStatus, type QuickAction, type ActionKind } from '@/validators/improvement.schema';
 import { auditStatement, diff } from './entity.repo';
 
 export interface ActionQuery {
@@ -45,6 +45,12 @@ export interface ActionRow {
   openDependencies: number;
   overdue: boolean;
   isDemo: boolean;
+  /** Activity system fields (migration 017). */
+  kind: ActionKind;
+  tbpStep: number | null;
+  baselineStart: string | null;
+  baselineDue: string | null;
+  dependsOn: number[];
 }
 
 const OPEN = "('completed','cancelled')";
@@ -87,7 +93,8 @@ export async function listActions(db: DbAdapter, q: ActionQuery = {}, today = to
             (SELECT COUNT(*) FROM action_subtasks s WHERE s.action_id = a.id AND s.is_done = 1) AS subtasks_done,
             (SELECT COUNT(*) FROM action_subtasks s WHERE s.action_id = a.id) AS subtasks_total,
             (SELECT COUNT(*) FROM action_dependencies d JOIN actions b ON b.id = d.depends_on_action_id
-              WHERE d.action_id = a.id AND b.status NOT IN ${OPEN}) AS open_deps
+              WHERE d.action_id = a.id AND b.status NOT IN ${OPEN}) AS open_deps,
+            (SELECT group_concat(d.depends_on_action_id) FROM action_dependencies d WHERE d.action_id = a.id) AS deps
      FROM actions a
      LEFT JOIN owners o ON o.id = a.owner_id
      LEFT JOIN departments dp ON dp.id = a.department_id
@@ -134,6 +141,11 @@ export async function listActions(db: DbAdapter, q: ActionQuery = {}, today = to
       openDependencies: Number(r.open_deps),
       overdue: isActionOverdue({ status, due_date: due, completion_date: (r.completion_date as string | null) ?? null }, today),
       isDemo: Number(r.is_demo) === 1,
+      kind: (r.kind as ActionKind | undefined) ?? 'action',
+      tbpStep: r.tbp_step == null ? null : Number(r.tbp_step),
+      baselineStart: (r.baseline_start as string | null) ?? null,
+      baselineDue: (r.baseline_due as string | null) ?? null,
+      dependsOn: r.deps ? String(r.deps).split(',').map(Number) : [],
     };
   });
 }

@@ -23,6 +23,7 @@ export const MODULE_VIEWS = {
     { value: 'table', label: 'Table' },
     { value: 'calendar', label: 'Calendar' },
     { value: 'timeline', label: 'Timeline' },
+    { value: 'gantt', label: 'Gantt' },
   ],
   projects: [
     { value: 'portfolio', label: 'Portfolio' },

@@ -4,6 +4,7 @@ import { Plus, Search } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Segmented } from '@/components/ui/segmented';
+import { GanttView } from '@/features/actions/GanttView';
 import { Tabs } from '@/components/ui/tabs';
 import { getDb } from '@/database/client';
 import { CompleteActionDialog } from '@/features/actions/ActionSheet';
@@ -132,6 +133,7 @@ export function ActionTrackerPage() {
       {view === 'table' ? <TableView rows={rows} onOpen={panel.openAction} /> : null}
       {view === 'calendar' ? <CalendarView rows={rows} onOpen={panel.openAction} /> : null}
       {view === 'timeline' ? <TimelineView rows={rows} onOpen={panel.openAction} /> : null}
+      {view === 'gantt' ? <GanttView rows={rows} onOpen={panel.openAction} /> : null}
       {completing ? (
         <CompleteActionDialog
           open
