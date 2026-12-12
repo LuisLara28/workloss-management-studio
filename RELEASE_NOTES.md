@@ -1,5 +1,42 @@
 # Release notes
 
+## 1.13.0 — 2026-12-12 (branch `manufacturing-expansion`, Phase 5: design studios)
+
+- **Report Center**: seventeen reports in four groups. New: Rolling 28 Days, Program Report (13 weeks), Program
+  Comparison (2–6 programs), OEE Performance, Downtime Report, Productivity Report, Investigation Report, A3 Report and
+  Improvement Project Report. Preview, PDF, Excel and CSV come from one model.
+- **Report design per theme**: the KPI band changes composition, not only colour.
+  - Swiss: ruled columns without boxes.
+  - Studio: one large focal value with an editorial list.
+  - Ember Slate: a graphite lead panel with copper detail.
+  - Immersive Industrial: technical frames.
+- **Material Studio**:
+  - Navigation, header, input fields, filter panels, dialogs and chart tooltips can each take their own material.
+  - Your own presets: save, rename, duplicate, delete.
+  - Optional separate materials per theme.
+  - Export and import an appearance profile file (also carries background settings).
+  - Glass gets lit and shaded rims, neumorphism keeps a visible border, and brushed metal has no stripe pattern.
+  - Two new PDF materials: Soft matte and Brushed metal.
+- **Background Studio**:
+  - Scene controls where they apply: camera, scale, light direction, ambient light, reflections, atmosphere,
+    density, depth of field, vignette and accent influence.
+  - Built-in and your own background presets.
+  - New faceted Obsidian scene.
+  - The Industrial campus has shadows, tanks, lamps, reflections and haze.
+  - Satin Material Flow, aurora curtains, depth-layered particles.
+  - GPU contexts are released when not needed, and the gallery shows still images.
+- **Immersive Industrial**:
+  - A compact control-room header.
+  - Amber position marks in the navigation.
+  - Filters as one strip.
+  - Translucent graphite panels with the report's amber mark.
+  - KPI tiles with the reading at the bottom.
+- **Production Orders search**: preloaded values for Order, Stock Item, Program, Flame Setup, Program Nameplate, PLM
+  Code, Machine and Class.
+- Analysis choices (sorts, groupings, metrics, months) stay as you left them when you move between modules.
+- Long program names wrap, with the full name on hover.
+- Database: no migrations in this version. Calculations and formulas are unchanged.
+
 ## 1.12.0 — 2026-12-12 (branch `manufacturing-expansion`, Phase 4: continuous improvement)
 
 - **TBP investigation workspace**: an investigation opens as the eight Toyota Business Practices steps.
