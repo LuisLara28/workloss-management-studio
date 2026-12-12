@@ -34,7 +34,7 @@ export function PrintOptionsPanel({ compact = false }: { compact?: boolean }) {
       </label>
       <label className="block text-2xs text-ink-3">Report material
         <select className={select} value={a.pdfMaterial} onChange={(e) => set('pdfMaterial', e.target.value as Appearance['pdfMaterial'])}>
-          <option value="theme">Theme default</option><option value="flat">Flat editorial</option><option value="glass">Glassmorphism · vector</option><option value="neumorphism">Neumorphism · vector</option>
+          <option value="theme">Theme default</option><option value="flat">Flat editorial</option><option value="glass">Glassmorphism · vector</option><option value="neumorphism">Neumorphism · vector</option><option value="soft-matte">Soft matte · vector</option><option value="brushed-metal">Brushed metal · vector</option>
         </select>
       </label>
       <label className="block text-2xs text-ink-3">Charts

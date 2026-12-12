@@ -51,6 +51,7 @@ function StudioSidebar() {
   return (
     <aside
       style={{ width: collapsed ? (immersive ? 60 : 56) : 'var(--sidebar-w)' }}
+      data-surface="nav"
       className={cn("wms-sidebar flex h-full shrink-0 flex-col border-r border-line bg-canvas transition-[width] duration-200 ease-out", collapsed && "wms-sidebar-collapsed")}
     >
       <div className={cn('flex h-12 items-center gap-2.5 px-[17px]', collapsed && 'justify-center px-0')}>
@@ -146,7 +147,7 @@ function FieldNavigation() {
   ];
   return (
     <div className="flex h-full shrink-0 gap-2 py-2 pl-2">
-      <nav aria-label="Main" className="flex w-[52px] shrink-0 flex-col items-center rounded-[26px] bg-rail py-2.5 shadow-card">
+      <nav aria-label="Main" data-surface="nav" className="flex w-[52px] shrink-0 flex-col items-center rounded-[26px] bg-rail py-2.5 shadow-card">
         <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-full bg-white/10">
           <Logo inverted />
         </div>

@@ -45,6 +45,7 @@ export function Dialog({
           <motion.div
             role="dialog"
             aria-modal="true"
+            data-surface="dialog"
             aria-label={title}
             initial={{ opacity: 0, y: 8, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}

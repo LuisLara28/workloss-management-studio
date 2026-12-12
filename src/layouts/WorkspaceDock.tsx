@@ -13,7 +13,7 @@ export function WorkspaceDock() {
   const current = routeByPath(pathname);
   const last = useRef<Partial<Record<RouteMeta['group'], string>>>({});
   useEffect(() => { if (ROUTES.some(r => r.path === pathname)) last.current[current.group] = pathname + search; }, [pathname, search, current.group]);
-  return <nav className="wms-dock" aria-label="Workspace groups">
+  return <nav data-surface="nav" className="wms-dock" aria-label="Workspace groups">
     {groups.map(g => {
       const active = current.group === g.group;
       const route = routeByPath(g.path);

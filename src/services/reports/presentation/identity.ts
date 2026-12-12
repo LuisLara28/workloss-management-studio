@@ -13,7 +13,7 @@ export type Mode = 'light' | 'dark';
 
 export type MotifKind = 'pearl' | 'editorial' | 'gauge' | 'swiss' | 'modules' | 'trace' | 'canopy' | 'ribbons' | 'drafting' | 'shards' | 'contours' | 'beams';
 export type HeaderKind = 'band' | 'editorial' | 'split' | 'tiles';
-export type CardKind = 'glass' | 'outline' | 'soft' | 'tile' | 'notch' | 'leaf' | 'console' | 'rule' | 'slab' | 'neumorphism' | 'frame' | 'ember';
+export type CardKind = 'glass' | 'outline' | 'soft' | 'tile' | 'notch' | 'leaf' | 'console' | 'rule' | 'slab' | 'neumorphism' | 'frame' | 'ember' | 'metal';
 /** Composition of the headline KPIs: equal cards, ruled columns (Swiss), one focal metric (Studio) or technical frames. */
 export type KpiLayout = 'cards' | 'ruled' | 'focal' | 'technical' | 'lead';
 export type BarStyle = (typeof BAR_STYLES)[number];

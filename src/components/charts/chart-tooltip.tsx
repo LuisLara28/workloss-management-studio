@@ -9,7 +9,7 @@ export interface TooltipRow {
 /** Shared tooltip shell for every chart: title, rows with a color key, optional footnote. */
 export function ChartTooltipCard({ title, rows, note }: { title: ReactNode; rows: TooltipRow[]; note?: ReactNode }) {
   return (
-    <div className="pointer-events-none min-w-44 rounded-lg border border-line bg-surface px-3 py-2 text-xs shadow-pop">
+    <div data-surface="tooltip" className="pointer-events-none min-w-44 rounded-lg border border-line bg-surface px-3 py-2 text-xs shadow-pop">
       <p className="mb-1.5 font-medium text-ink">{title}</p>
       <div className="space-y-1">
         {rows.map((r) => (

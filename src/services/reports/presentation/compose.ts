@@ -30,6 +30,8 @@ export function composeReport({ report, lookup, options, measurer }: ComposeInpu
   if (options.material === 'glass') { id.card = 'glass'; id.cardRadii = 12; }
   if (options.material === 'neumorphism') { id.card = 'neumorphism'; id.cardRadii = 12; }
   if (options.material === 'flat') { id.card = 'rule'; id.cardRadii = 0; }
+  if (options.material === 'soft-matte') { id.card = 'soft'; id.cardRadii = 10; }
+  if (options.material === 'brushed-metal') { id.card = 'metal'; id.cardRadii = 6; }
   const frame: FrameContext = { id, m: measurer, kind: report.kind, header: report.header };
   const measure = new Draw(id, measurer);
   // Notes that do not fit the header are printed in full on a notes block.

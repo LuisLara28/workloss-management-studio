@@ -2,7 +2,7 @@ import { MotionConfig } from 'motion/react';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { z } from 'zod';
 import { BAR_STYLES, effectiveCharts } from './theme-identities';
-import { DEFAULT_MATERIAL, MaterialSchema, effectiveMaterials, materialVariables } from './material-settings';
+import { COMPONENT_SCOPES, DEFAULT_MATERIAL, MATERIAL_KEYS, MaterialPresetSchema, MaterialSchema, MAX_PRESETS, effectiveMaterials, materialVariables, pickMaterial } from './material-settings';
 export { MATERIALS } from './material-settings';
 import { getDb } from '@/database/client';
 import { DASHBOARD_PRESETS } from '@/features/dashboard/layout';
@@ -28,10 +28,15 @@ export { BAR_STYLES };
 export const LINE_STYLES = ['straight', 'smooth'] as const;
 export const HERO_STYLES = ['area', 'bar', 'dots', 'line', 'matrix'] as const;
 
-export const PRINT_MATERIALS = ['theme', 'flat', 'glass', 'neumorphism'] as const;
+export const PRINT_MATERIALS = ['theme', 'flat', 'glass', 'neumorphism', 'soft-matte', 'brushed-metal'] as const;
 
 export const AppearanceSchema = z.object({
   ...MaterialSchema.shape,
+  /** Saved material presets (Material Studio). */
+  materialPresets: z.array(MaterialPresetSchema).max(MAX_PRESETS).default([]),
+  /** When on, each theme keeps its own material settings in materialProfiles. */
+  materialPerTheme: z.boolean().default(false),
+  materialProfiles: z.record(z.string(), MaterialSchema).default({}),
   pdfMode: z.enum(['light', 'dark', 'active']).default('light'),
   pdfMaterial: z.enum(PRINT_MATERIALS).default('theme'),
   workspaceLayout: z.enum(['theme','classic','immersive']).default('theme'),
@@ -81,7 +86,7 @@ export const STYLE_DEFAULTS: Record<Appearance['style'], Pick<Appearance, 'accen
  * and the Theme accent, which follows it.
  */
 export const APPEARANCE_REVISION = 3;
-export const DEFAULT_APPEARANCE: Appearance = { style: 'glass', ...STYLE_DEFAULTS.glass, workspaceLayout: 'theme', ...DEFAULT_MATERIAL, pdfMode: 'light', pdfMaterial: 'theme', pdfStyle: 'active', pdfCharts: 'current', pdfBarStyle: 'theme', pdfLineStyle: 'theme', pdfTrend: 'theme', pdfLabels: 'smart', pdfDensity: 'comfortable', pdfProfile: 'executive', chartMode: 'theme', barStyle: 'gradient', lineStyle: 'smooth', heroStyle: 'area', animations: true, dashboardLayout: 'standard', revision: APPEARANCE_REVISION };
+export const DEFAULT_APPEARANCE: Appearance = { style: 'glass', ...STYLE_DEFAULTS.glass, workspaceLayout: 'theme', ...DEFAULT_MATERIAL, materialPresets: [], materialPerTheme: false, materialProfiles: {}, pdfMode: 'light', pdfMaterial: 'theme', pdfStyle: 'active', pdfCharts: 'current', pdfBarStyle: 'theme', pdfLineStyle: 'theme', pdfTrend: 'theme', pdfLabels: 'smart', pdfDensity: 'comfortable', pdfProfile: 'executive', chartMode: 'theme', barStyle: 'gradient', lineStyle: 'smooth', heroStyle: 'area', animations: true, dashboardLayout: 'standard', revision: APPEARANCE_REVISION };
 
 /**
  * Preferences saved under an older design revision are moved once (same rule as public/theme-init.js):
@@ -92,6 +97,28 @@ export function upgradeAppearance(a: Appearance): Appearance {
   if (a.revision >= APPEARANCE_REVISION) return a;
   if (a.revision < 2) return { ...a, style: DEFAULT_APPEARANCE.style, ...STYLE_DEFAULTS[DEFAULT_APPEARANCE.style], revision: APPEARANCE_REVISION };
   return { ...a, accent: 'theme', revision: APPEARANCE_REVISION };
+}
+
+/**
+ * Applies a change. With per-theme materials on, any material change (and switching the option on) is also stored
+ * as the active theme's profile.
+ */
+export function nextAppearance(a: Appearance, patch: Partial<Appearance>): Appearance {
+  const next = AppearanceSchema.parse({ ...a, ...patch });
+  if (!next.materialPerTheme) return next;
+  const touched = (patch.materialPerTheme === true && !a.materialPerTheme) || MATERIAL_KEYS.some((k) => k in patch);
+  return touched ? { ...next, materialProfiles: { ...next.materialProfiles, [next.style]: pickMaterial(next) } } : next;
+}
+
+/**
+ * Switches style with its default accent, density and width. With per-theme materials on, the current materials are
+ * kept for the theme being left and the new theme's profile is loaded (the theme's own look if it has none yet).
+ */
+export function switchStyle(a: Appearance, style: Appearance['style']): Appearance {
+  const next = { ...a, style, ...STYLE_DEFAULTS[style] };
+  if (!a.materialPerTheme) return next;
+  const profiles = { ...a.materialProfiles, [a.style]: pickMaterial(a) };
+  return { ...next, ...(profiles[style] ?? DEFAULT_MATERIAL), materialProfiles: profiles };
 }
 
 export const SETTING_KEY = 'ui.appearance';
@@ -116,6 +143,7 @@ export function applyAppearance(a: Appearance): void {
   el.dataset.materialCards=materials.cards;
   el.dataset.materialKpis=materials.kpis;
   el.dataset.materialControls=materials.controls;
+  for (const scope of COMPONENT_SCOPES) el.dataset[`material${scope[0]!.toUpperCase()}${scope.slice(1)}`] = materials[scope];
   el.dataset.materialRelief=a.materialRelief;
   for(const [name,value] of Object.entries(materialVariables(a)))el.style.setProperty(name,value);
   el.dataset.accent = a.accent;
@@ -188,8 +216,8 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
     };
     return {
       appearance: { ...appearance, ...effectiveCharts(appearance) },
-      update: (patch) => commit(AppearanceSchema.parse({ ...appearance, ...patch })),
-      setStyle: (style) => commit({ ...appearance, style, ...STYLE_DEFAULTS[style] }),
+      update: (patch) => commit(nextAppearance(appearance, patch)),
+      setStyle: (style) => commit(switchStyle(appearance, style)),
       reset: () => commit(DEFAULT_APPEARANCE),
     };
   }, [appearance, persist]);

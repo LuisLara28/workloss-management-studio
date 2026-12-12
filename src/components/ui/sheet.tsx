@@ -144,6 +144,7 @@ export function Sheet({
         <div className="fixed inset-0 z-40">
           <motion.div className="absolute inset-0 bg-black/25" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
           <motion.aside
+            data-surface="dialog"
             role="dialog"
             aria-label={label ?? (typeof title === 'string' ? title : 'Details')}
             initial={{ x: 40, opacity: 0 }}

@@ -166,7 +166,7 @@ export function FilterBar() {
   if (!f.filters) return <div className="h-7" />;
   const m = master.data;
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div data-surface="filters" className="flex flex-wrap items-center gap-2">
       <Segmented
         label="Date range"
         value={f.filters.preset === 'custom' ? ('' as Exclude<DatePreset, 'custom'>) : f.filters.preset}

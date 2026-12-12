@@ -14,16 +14,16 @@ export function Field({ label, error, hint, children, className }: { label: stri
 }
 
 export function TextInput({ className, ...p }: InputHTMLAttributes<HTMLInputElement>) {
-  return <input className={cn(base, 'h-8', className)} {...p} />;
+  return <input data-surface="input" className={cn(base, 'h-8', className)} {...p} />;
 }
 
 export function TextArea({ className, ...p }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea className={cn(base, 'min-h-16 resize-y py-1.5 leading-relaxed', className)} {...p} />;
+  return <textarea data-surface="input" className={cn(base, 'min-h-16 resize-y py-1.5 leading-relaxed', className)} {...p} />;
 }
 
 export function Select({ className, children, ...p }: SelectHTMLAttributes<HTMLSelectElement>) {
   return (
-    <select className={cn(base, 'h-8', className)} {...p}>
+    <select data-surface="input" className={cn(base, 'h-8', className)} {...p}>
       {children}
     </select>
   );

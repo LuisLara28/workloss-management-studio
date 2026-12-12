@@ -44,6 +44,11 @@
   if(materials.indexOf(controls)<0 && el.dataset.material!=='hybrid' && el.dataset.material!=='neumorphism') controls='theme';
   el.dataset.materialControls=materialFor(controls,'controls');
   el.dataset.materialRelief=a.materialRelief==='inset'?'inset':'raised';
+  var parts={Nav:a.materialNav,Header:a.materialHeader,Inputs:a.materialInputs,Filters:a.materialFilters,Dialogs:a.materialDialogs,Tooltips:a.materialTooltips};
+  for (var part in parts) {
+    var v=materials.indexOf(parts[part])>=0||parts[part]==='inherit'?parts[part]:'theme';
+    el.dataset['material'+part]=materialFor(v,part==='Inputs'?'controls':'cards');
+  }
   function clamp(v, min, max, fallback) { return typeof v === 'number' && isFinite(v) ? Math.max(min, Math.min(max, v)) : fallback; }
   el.style.setProperty('--material-opacity', clamp(a.materialOpacity, 50, 100, 82) + '%');
   el.style.setProperty('--material-blur', clamp(a.materialBlur, 0, 24, 12) + 'px');
@@ -56,6 +61,11 @@
   el.style.setProperty('--material-angle',angle+'deg');
   el.style.setProperty('--material-x',(Math.cos((angle-90)*Math.PI/180)*depth).toFixed(2)+'px');
   el.style.setProperty('--material-y',(Math.sin((angle-90)*Math.PI/180)*depth).toFixed(2)+'px');
+  var sx=Math.cos((angle-90)*Math.PI/180), sy=Math.sin((angle-90)*Math.PI/180);
+  el.style.setProperty('--material-sx',sx.toFixed(3));
+  el.style.setProperty('--material-sy',sy.toFixed(3));
+  el.style.setProperty('--material-px',(50-sx*42).toFixed(1)+'%');
+  el.style.setProperty('--material-py',(50-sy*42).toFixed(1)+'%');
   var w = Number(a.sidebarWidth);
   el.style.setProperty('--sidebar-w', (w >= 200 && w <= 320 ? w : 232) + 'px');
 })();

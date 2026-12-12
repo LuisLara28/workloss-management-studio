@@ -206,6 +206,21 @@ export class Draw {
         }
         break;
       }
+      case 'metal': {
+        // Brushed metal in vector: broad reflection bands across the card (no stripe pattern), a lit top edge.
+        const base = o.tint ?? mixHex(c.surface2, c.paper, 0.4);
+        const dark = id.mode === 'dark';
+        const lift = (t: number) => mixHex(base, '#ffffff', dark ? t * 0.4 : t);
+        const sink = (t: number) => mixHex(base, '#000000', dark ? t * 1.6 : t);
+        if (!o.flat) this.rect(x, y + 1.5, w, h, '#000000', r, undefined, dark ? 0.2 : 0.06);
+        this.rect(x, y, w, h, { kind: 'linear', x1: x, y1: y, x2: x + w, y2: y + h * 0.6, stops: [
+          { offset: 0, color: lift(0.5) }, { offset: 0.24, color: base }, { offset: 0.47, color: sink(0.05) },
+          { offset: 0.63, color: lift(0.3) }, { offset: 0.8, color: base }, { offset: 1, color: sink(0.04) }] }, r,
+          { color: mixHex(c.lineStrong, base, 0.35), width: 0.6 });
+        const inset = typeof r === 'number' ? Math.min(r, w / 4) : 6;
+        this.line(x + inset, y + 0.9, x + w - inset, y + 0.9, '#ffffff', 0.7, undefined, dark ? 0.2 : 0.8);
+        break;
+      }
       case 'slab':
         this.rect(x, y, w, h, o.tint ?? mixHex(c.surface2, c.paper, 0.45), r, { color: mixHex(c.line, c.paper, 0.1), width: 0.6 });
         if (!o.flat) this.rect(x, y + 8, 2.6, Math.max(0, h - 16), accent, 1.3);

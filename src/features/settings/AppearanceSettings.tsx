@@ -1,6 +1,7 @@
 import { ChartStudio } from './ChartStudio';
 import { MaterialStudio } from './MaterialStudio';
 import { MotionStudio } from './MotionStudio';
+import { ProfileTransfer } from './ProfileTransfer';
 import { ThemeGallery } from './ThemeGallery';
 import { PrintOptionsPanel } from '@/features/reports/PrintOptionsPanel';
 import { RotateCcw } from 'lucide-react';
@@ -79,8 +80,11 @@ export function AppearanceSettings() {
       <Row title="Background and motion" description="An animated background in the colors of the active theme, glass cards and edge light. Each theme can keep its own settings. Calculations, filters and reports never depend on them.">
         <MotionStudio />
       </Row>
-      <Row title="Material Studio 2.0" description="Choose surfaces independently of the theme, customize light and relief, and override KPI cards or secondary controls. Explicit materials take priority over Motion Studio glass; Follow theme preserves the original behavior.">
+      <Row title="Material Studio" description="Choose surfaces independently of the theme, set light and relief, and give navigation, header, inputs, filter panels, dialogs and tooltips their own material. Save your own presets, and keep a separate setup per theme if you like. Explicit materials take priority over Motion Studio glass; Follow theme keeps the theme's look.">
         <MaterialStudio />
+      </Row>
+      <Row title="Appearance profile" description="Export every appearance preference (theme, materials and presets, charts, PDF appearance) to a file, or import one on another computer. Profiles hold no production data.">
+        <ProfileTransfer />
       </Row>
       <Row title="Global Chart Studio" description="Follow the selected identity or keep your own visualization settings. Sample data only."><ChartStudio /></Row>
       <Row title="PDF appearance" description="Choose a light or dark report, follow the workspace mode, and select an independent vector material. Follow the active theme or choose another one, use Chart Studio or the print theme's chart presets, and choose labels, density and the content profile. Report Center shows the exact pages.">

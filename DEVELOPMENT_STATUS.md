@@ -188,6 +188,24 @@ Phase 4 is complete for the items above.
 - Same data and numbers in all layouts; only placement changes. The interactive preview, PDF and image exports
   draw from the same scene, so they match.
 
+### 5c — Material Studio (done)
+
+- Component materials: navigation, header bar, input fields, filter panels, dialogs and sheets, chart tooltips, next
+  to the existing cards, KPI tiles and secondary buttons. New overrides start at "Follow theme", so saved setups look
+  the same until changed. Surfaces opt in with `data-surface`; rules in `styles/materials-components.css`.
+- Readability floors: tooltips and dialogs never below 92% opacity, filter panels 90%, inputs 88%, navigation and
+  header 72%. Inputs never blur. Low-power mode, forced colours and print drop blur and shadows.
+- User presets: save the current setup (same name updates it), rename, duplicate (also from built-ins), delete; up to
+  40. Built-ins stay read-only.
+- Separate materials per theme (optional): each theme keeps its own material setup; switching theme loads it.
+- Appearance profile files: export every appearance preference to JSON, import on another computer (apply all, or add
+  presets only). Damaged or unknown entries are skipped one by one and listed. No production data in the file.
+- Material quality: glass has a lit rim facing the light and a shaded rim opposite plus a sheen at the lit corner;
+  liquid glass adds an accent caustic at the opposite corner (static CSS, not refraction); neumorphism has shorter
+  blur and a visible border; brushed metal uses broad reflection bands instead of repeated stripes.
+- PDF: new vector materials Soft matte and Brushed metal (no stripe pattern).
+- The start-up script sets the same switches and light vectors as the app (test runs both and compares).
+
 ## Known issues
 
 - WebGL context not explicitly released on unmount (see above).
