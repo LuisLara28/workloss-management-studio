@@ -126,6 +126,7 @@ describe('procedural backgrounds', () => {
       beginPath: () => {},
       moveTo: () => {},
       lineTo: () => {},
+      closePath: () => {},
       arc: () => {},
       stroke: () => void calls.stroke++,
       fill: () => void calls.fill++,
@@ -158,11 +159,104 @@ describe('procedural backgrounds', () => {
       expect(calls.stroke).toBe(0);
     }
   });
+  it('every renderer accepts the scene parameters at their limits', async () => {
+    const { SCENE_PARAM_INFO } = await import('@/features/motion/prefs');
+    const { DEFAULT_SCENE } = await import('@/features/motion/renderers');
+    const lows = Object.fromEntries(Object.entries(SCENE_PARAM_INFO).map(([k, v]) => [k, v.min]));
+    const highs = Object.fromEntries(Object.entries(SCENE_PARAM_INFO).map(([k, v]) => [k, v.max]));
+    for (const [name, make] of Object.entries(RENDERERS)) {
+      for (const scene of [lows, highs]) {
+        const { ctx, calls } = fakeContext();
+        make().draw(ctx, 640, 360, 41, DARK, { intensity: 0.7, low: false, scene: { ...DEFAULT_SCENE, ...scene } });
+        expect(calls.fillRect + calls.fill, name).toBeGreaterThan(0);
+      }
+    }
+  });
+  it('Material Flow is folded cloth (filled ribbons), not strokes', () => {
+    const { ctx, calls } = fakeContext();
+    RENDERERS.material().draw(ctx, 960, 540, 41, DARK, { intensity: 0.6, low: false });
+    expect(calls.fill).toBeGreaterThan(10);
+    expect(calls.stroke).toBe(0);
+  });
+  it('particle density changes the number of motes drawn', () => {
+    const count = (density: number) => {
+      const { ctx, calls } = fakeContext();
+      RENDERERS['ambient-particles']().draw(ctx, 640, 360, 41, DARK, { intensity: 0.6, low: false, scene: { sceneScale: 1, lightAngle: 135, reflection: 0.5, atmosphere: 0.35, particleDensity: density, depthOfField: 0 } });
+      return calls.fillRect;
+    };
+    expect(count(2)).toBeGreaterThan(count(0.5));
+  });
   it('low-performance mode never draws at a higher rate or resolution', () => {
     for (const make of Object.values(RENDERERS)) {
       const r = make();
       expect(r.fps(true)).toBeLessThanOrEqual(r.fps(false));
       expect(r.scale(true)).toBeLessThanOrEqual(r.scale(false));
+    }
+  });
+});
+
+describe('Background Studio (1.13.0)', () => {
+  it('keeps old settings, gives every background a parameter list and valid built-in presets', async () => {
+    const m = await import('@/features/motion/prefs');
+    const old = m.MotionPrefsSchema.parse({ background: 'industrial-landscape', speed: 0.8 });
+    expect(old.lightAngle).toBe(135);
+    expect(old.vignette).toBe(0);
+    expect(old.accentInfluence).toBe(0.5);
+    for (const b of m.BACKGROUNDS) expect(m.SCENE_PARAMS[b], b).toBeDefined();
+    for (const k of Object.keys(m.SCENE_PARAM_INFO) as (keyof typeof m.SCENE_PARAM_INFO)[]) {
+      const i = m.SCENE_PARAM_INFO[k];
+      expect(m.DEFAULT_MOTION[k]).toBeGreaterThanOrEqual(i.min);
+      expect(m.DEFAULT_MOTION[k]).toBeLessThanOrEqual(i.max);
+    }
+    expect(m.BUILTIN_BACKGROUND_PRESETS.length).toBeGreaterThan(3);
+    for (const p of m.BUILTIN_BACKGROUND_PRESETS) expect(m.BUILTIN_BACKGROUND_PATCH[p.id]?.background).toBe(p.settings.background);
+    expect(m.MotionPrefsSchema.safeParse({ particleDensity: 3 }).success).toBe(false);
+  });
+
+  it('stores background presets and drops damaged ones without losing the rest', async () => {
+    const m = await import('@/features/motion/prefs');
+    const P = await import('@/utils/named-presets');
+    const rules = { builtins: m.BUILTIN_BACKGROUND_PRESETS, max: m.MAX_BACKGROUND_PRESETS, keep: (x: ReturnType<typeof m.MotionPrefsSchema.parse>) => m.MotionPrefsSchema.parse(x) };
+    const r = P.save([], rules, 'Late shift', { ...m.DEFAULT_MOTION, background: 'aurora' }, 'x');
+    if (!r.ok) throw new Error(r.error);
+    expect(P.save(r.list, rules, 'Night shift campus', m.DEFAULT_MOTION).ok).toBe(false);
+    const store = m.MotionStoreSchema.parse({ presets: [...r.list, { id: 'bad', name: '', settings: {} }] });
+    expect(store.presets.map((p) => p.name)).toEqual(['Late shift']);
+  });
+
+  it('profile files carry background settings without local media', async () => {
+    const m = await import('@/features/motion/prefs');
+    const f = await import('@/features/appearance/profile-file');
+    const { DEFAULT_APPEARANCE } = await import('@/features/appearance/appearance');
+    const media = { id: 'm1', name: 'plant.mp4', kind: 'video' as const, mime: 'video/mp4', size: 10 };
+    const store = m.MotionStoreSchema.parse({ themes: { glass: { background: 'custom', customMedia: media }, dune: { background: 'material', lightAngle: 60 } }, presets: [{ id: 'a', name: 'Mine', settings: { background: 'custom', customMedia: media } }] });
+    const parsed = f.parseProfile(f.exportProfile(DEFAULT_APPEARANCE, '1.13.0', new Date(), store));
+    if (!parsed.ok) throw new Error(parsed.error);
+    const motion = parsed.profile.motion!;
+    expect(motion.themes.glass?.background).toBe('static');
+    expect(motion.themes.glass?.customMedia).toBeNull();
+    expect(motion.themes.dune?.lightAngle).toBe(60);
+    expect(motion.presets[0]!.settings.customMedia).toBeNull();
+    expect(f.mergeBackgroundPresets(motion.presets, motion.presets)).toHaveLength(1);
+  });
+
+  it('accent influence leaves the palette as designed at 50% and neutralises it at 0', async () => {
+    const { tunePalette } = await import('@/features/motion/palette');
+    expect(tunePalette(DARK, 0.5)).toBe(DARK);
+    const neutral = tunePalette(DARK, 0);
+    const spread = (c: readonly number[]) => Math.max(...c) - Math.min(...c);
+    expect(spread(neutral.accent)).toBeLessThan(spread(DARK.accent));
+    expect(neutral.key).not.toBe(DARK.key);
+    const strong = tunePalette(DARK, 1);
+    expect(strong.series[1]).not.toEqual(DARK.series[1]);
+    expect(strong.accent).toEqual(DARK.accent);
+  });
+
+  it('GPU scenes declare the uniforms the renderer sets', async () => {
+    const { OBSIDIAN_FRAGMENT } = await import('@/features/motion/obsidian-shader');
+    const { INDUSTRIAL_FRAGMENT } = await import('@/features/motion/industrial-scene');
+    for (const src of [OBSIDIAN_FRAGMENT, INDUSTRIAL_FRAGMENT]) {
+      for (const u of ['uCamTime', 'uCamHeight', 'uScale', 'uAmbient', 'uReflect', 'uFog', 'uLight']) expect(src, u).toContain(u);
     }
   });
 });

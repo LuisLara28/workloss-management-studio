@@ -95,3 +95,23 @@ export function onThemeChange(cb: () => void): () => void {
   obs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-style', 'data-theme', 'data-accent'] });
   return () => obs.disconnect();
 }
+
+/**
+ * Accent influence (Background Studio): 0.5 returns the palette unchanged; lower values move accent and series toward a
+ * neutral grey of the canvas, higher values pull the series toward the accent.
+ */
+export function tunePalette(p: MotionPalette, influence: number): MotionPalette {
+  const k = Math.max(0, Math.min(1, influence));
+  if (Math.abs(k - 0.5) < 0.001) return p;
+  const neutral = mix(p.base, p.ink, p.dark ? 0.32 : 0.38);
+  const gray = (c: RGB): RGB => { const l = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11; return mix([l, l, l], neutral, 0.5); };
+  let next: Omit<MotionPalette, 'key'>;
+  if (k < 0.5) {
+    const t = (0.5 - k) * 2 * 0.85;
+    next = { ...p, accent: mix(p.accent, gray(p.accent), t), line: mix(p.line, gray(p.line), t), series: p.series.map((c) => mix(c, gray(c), t)) };
+  } else {
+    const t = (k - 0.5) * 2 * 0.6;
+    next = { ...p, line: mix(p.line, p.accent, t), series: p.series.map((c) => mix(c, p.accent, t)) };
+  }
+  return { ...next, key: `${p.key}|a${k.toFixed(2)}` };
+}

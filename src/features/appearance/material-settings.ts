@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import * as Presets from '@/utils/named-presets';
 
 export const MATERIALS = ['theme','flat','glass','frosted-glass','smoked-glass','liquid-glass','neumorphism','hybrid','soft-matte','brushed-metal'] as const;
 export const MATERIAL_OVERRIDES = ['inherit', ...MATERIALS] as const;
@@ -76,44 +77,16 @@ export type MaterialPreset = z.infer<typeof MaterialPresetSchema>;
 export const BUILTIN_PRESETS: MaterialPreset[] = MATERIAL_PRESETS.map((p) => ({ id: `builtin:${p.name.toLowerCase().replace(/\W+/g, '-')}`, name: p.name, settings: MaterialSchema.parse(p.settings) }));
 export const isBuiltin = (id: string) => id.startsWith('builtin:');
 
-const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+const RULES: Presets.PresetRules<MaterialSettings> = { builtins: BUILTIN_PRESETS, max: MAX_PRESETS, keep: pickMaterial };
+export type PresetResult = Presets.PresetResult<MaterialSettings>;
 /** A name not used by the user's presets or the built-ins: "Name", then "Name 2", "Name 3"… */
-export function uniquePresetName(list: MaterialPreset[], base: string, ignoreId?: string): string {
-  const taken = (n: string) => [...list, ...BUILTIN_PRESETS].some((p) => p.id !== ignoreId && sameName(p.name, n));
-  const root = base.trim().slice(0, 54) || 'Preset';
-  if (!taken(root)) return root;
-  for (let i = 2; ; i++) if (!taken(`${root} ${i}`)) return `${root} ${i}`;
-}
-export type PresetResult = { ok: true; list: MaterialPreset[]; id: string } | { ok: false; error: string };
-const newId = () => `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+export const uniquePresetName = (list: MaterialPreset[], base: string, ignoreId?: string) => Presets.uniqueName(list, RULES, base, ignoreId);
 /** Saves the current settings. A user preset with the same name is updated in place; a built-in name is refused. */
-export function savePreset(list: MaterialPreset[], name: string, settings: MaterialSettings, id: string = newId()): PresetResult {
-  const n = name.trim();
-  if (!n) return { ok: false, error: 'Enter a name for the preset.' };
-  if (n.length > 60) return { ok: false, error: 'Use at most 60 characters.' };
-  if (BUILTIN_PRESETS.some((p) => sameName(p.name, n))) return { ok: false, error: `"${n}" is a built-in preset. Choose another name.` };
-  const existing = list.find((p) => sameName(p.name, n));
-  if (existing) return { ok: true, id: existing.id, list: list.map((p) => (p.id === existing.id ? { ...p, settings: pickMaterial(settings) } : p)) };
-  if (list.length >= MAX_PRESETS) return { ok: false, error: `You can keep up to ${MAX_PRESETS} presets. Delete one first.` };
-  return { ok: true, id, list: [...list, { id, name: n, settings: pickMaterial(settings) }] };
-}
-export function renamePreset(list: MaterialPreset[], id: string, name: string): PresetResult {
-  const n = name.trim();
-  if (!n) return { ok: false, error: 'Enter a name for the preset.' };
-  if (n.length > 60) return { ok: false, error: 'Use at most 60 characters.' };
-  if (!list.some((p) => p.id === id)) return { ok: false, error: 'Preset not found.' };
-  if ([...list, ...BUILTIN_PRESETS].some((p) => p.id !== id && sameName(p.name, n))) return { ok: false, error: `A preset named "${n}" already exists.` };
-  return { ok: true, id, list: list.map((p) => (p.id === id ? { ...p, name: n } : p)) };
-}
-export function deletePreset(list: MaterialPreset[], id: string): MaterialPreset[] {
-  return list.filter((p) => p.id !== id);
-}
+export const savePreset = (list: MaterialPreset[], name: string, settings: MaterialSettings, id?: string) => Presets.save(list, RULES, name, settings, id);
+export const renamePreset = (list: MaterialPreset[], id: string, name: string) => Presets.rename(list, RULES, id, name);
+export const deletePreset = (list: MaterialPreset[], id: string) => Presets.remove(list, id);
 /** Copies a user or built-in preset into the user's list as "Name copy". */
-export function duplicatePreset(list: MaterialPreset[], source: MaterialPreset, id: string = newId()): PresetResult {
-  if (list.length >= MAX_PRESETS) return { ok: false, error: `You can keep up to ${MAX_PRESETS} presets. Delete one first.` };
-  const name = uniquePresetName(list, `${source.name} copy`);
-  return { ok: true, id, list: [...list, { id, name, settings: pickMaterial(source.settings) }] };
-}
+export const duplicatePreset = (list: MaterialPreset[], source: MaterialPreset, id?: string) => Presets.duplicate(list, RULES, source, id);
 export function materialVariables(a:MaterialSettings):Record<string,string>{
   const angle=(a.materialAngle-90)*Math.PI/180;
   const sx=Math.cos(angle), sy=Math.sin(angle);

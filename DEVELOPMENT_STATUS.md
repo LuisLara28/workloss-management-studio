@@ -206,8 +206,29 @@ Phase 4 is complete for the items above.
 - PDF: new vector materials Soft matte and Brushed metal (no stripe pattern).
 - The start-up script sets the same switches and light vectors as the app (test runs both and compares).
 
+### 5d — Background Studio (done)
+
+- Scene parameters: camera speed, camera height, scene scale, light direction, ambient light, reflections, atmosphere,
+  particle density, depth of field, vignette, accent influence. Each background shows only the ones it uses; defaults
+  keep the previous look. Vignette is a CSS layer over the background only; accent influence tunes the palette.
+- Background presets: six built-ins (apply only what they name, so glass and opacity stay) and user presets
+  (save, rename, duplicate, delete; up to 40). Appearance profile files now carry background settings and presets;
+  custom media references are dropped from the file because the media stays on the computer it was imported on.
+- Industrial Landscape (WebGL): cast shadows (second trace toward the light), wall-base occlusion, storage tanks,
+  rooftop units, dock doors, a truck on the side road, lamp posts with light pools at night, glass and roof
+  reflections, distance and ground haze. Still a conceptual campus, not a model of a real plant.
+- Obsidian Flow (WebGL): replaced the rings with faceted volcanic-glass forms on a polished floor; studio softbox,
+  strip and rim reflections, soft floor shadows, contact occlusion, floor reflections, haze.
+- Material Flow: folded satin ribbons shaded from their slope against the light, no stroke pattern. Aurora: luminous
+  curtains and low haze. Ambient Particles: depth layers with parallax, optional depth of field. Liquid Glass: caustic
+  arc, light-driven sheen. Topography and Data Network follow scale and density.
+- GPU resources: contexts are released on unmount (WEBGL_lose_context) and each configuration gets a fresh canvas;
+  gallery thumbnails of the GPU scenes are drawn once, kept as images and their context released at once (cached).
+  Settings now holds at most two live WebGL contexts (workspace and large preview).
+- Visual checks were done in headless Chrome with SwiftShader; real GPU performance on the plant computer is not
+  measured yet.
+
 ## Known issues
 
-- WebGL context not explicitly released on unmount (see above).
 - Main bundle above 1.5 MB (code splitting pending).
 - A Tauri development build cannot be run in this cloud workspace; installed-build checks (CSP media, WebGL) need the plant computer.

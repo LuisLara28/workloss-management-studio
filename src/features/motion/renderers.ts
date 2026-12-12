@@ -5,10 +5,21 @@ import { mix, rgba, type MotionPalette, type RGB } from './palette';
  * network, no WebGL. They paint below the content at reduced resolution (the browser scales the canvas up), so even a
  * full-window background costs a few milliseconds per frame at the low frame rates used here.
  */
+/** Scene parameters from Background Studio (see SCENE_PARAMS for which background uses which). */
+export interface SceneOptions {
+  sceneScale: number;
+  lightAngle: number;
+  reflection: number;
+  atmosphere: number;
+  particleDensity: number;
+  depthOfField: number;
+}
+export const DEFAULT_SCENE: SceneOptions = { sceneScale: 1, lightAngle: 135, reflection: 0.5, atmosphere: 0.35, particleDensity: 1, depthOfField: 0 };
 export interface DrawOptions {
   /** 0–1: strength of color and motion. */
   intensity: number;
   low: boolean;
+  scene?: SceneOptions;
 }
 export interface Renderer {
   /** Canvas resolution relative to CSS pixels. */
@@ -48,7 +59,40 @@ export function aurora(): Renderer {
         ctx.fillStyle = g;
         ctx.fillRect(0, 0, w, h);
       });
+      // Curtains: thin luminous sheets hanging from a slow, sinuous line, brightest at their lower edge like aurora.
+      const atm = o.scene?.atmosphere ?? 0.35;
+      const curtains: [RGB, number, number][] = [[p.line, 0.30, 0], [p.series[0]!, 0.44, 2.4], [p.accent, 0.24, 4.1]];
+      const steps = o.low ? 24 : 48;
+      for (const [c, y0, ph] of curtains) {
+        const top: number[] = [];
+        for (let k = 0; k <= steps; k++) {
+          const u = k / steps;
+          top.push(h * (y0 + 0.07 * Math.sin(u * 5.2 + t * 0.05 + ph) + 0.03 * Math.sin(u * 13 - t * 0.08 + ph * 2)));
+        }
+        const depth = h * (0.16 + 0.08 * Math.sin(t * 0.03 + ph));
+        const g = ctx.createLinearGradient(0, h * (y0 - 0.12), 0, h * (y0 + 0.1) + depth);
+        const a = strength * 0.55;
+        g.addColorStop(0, rgba(c, 0));
+        g.addColorStop(0.55, rgba(c, a * 0.35));
+        g.addColorStop(0.86, rgba(mix(c, p.ink, p.dark ? 0.25 : 0), a));
+        g.addColorStop(1, rgba(c, 0));
+        ctx.beginPath();
+        ctx.moveTo(0, top[0]! - depth);
+        for (let k = 0; k <= steps; k++) ctx.lineTo((k / steps) * w, top[k]! - depth * (0.7 + 0.3 * Math.sin(k * 0.7 + t * 0.06 + ph)));
+        for (let k = steps; k >= 0; k--) ctx.lineTo((k / steps) * w, top[k]! + h * 0.02);
+        ctx.closePath();
+        ctx.fillStyle = g;
+        ctx.fill();
+      }
       ctx.globalCompositeOperation = 'source-over';
+      // Atmosphere: a low haze that softens the lower part of the sky.
+      if (atm > 0) {
+        const haze = ctx.createLinearGradient(0, h * 0.45, 0, h);
+        haze.addColorStop(0, rgba(p.base, 0));
+        haze.addColorStop(1, rgba(mix(p.base, p.ink, p.dark ? 0.08 : 0.04), atm * 0.75));
+        ctx.fillStyle = haze;
+        ctx.fillRect(0, 0, w, h);
+      }
     },
   };
 }
@@ -63,6 +107,8 @@ export function topography(): Renderer {
       const cell = Math.max(8, Math.round((o.low ? 22 : 15) * (w / 1200 + 0.5)));
       const cols = Math.ceil(w / cell) + 1;
       const rows = Math.ceil(h / cell) + 1;
+      // Scene scale zooms the terrain around the centre.
+      const S = o.scene?.sceneScale ?? 1;
       const hills = [0, 1, 2, 3, 4].map((i) => ({
         x: 0.5 + 0.45 * Math.sin(t * 0.021 * (1 + i * 0.2) + i * 2.1),
         y: 0.5 + 0.42 * Math.cos(t * 0.017 * (1 + i * 0.15) + i * 1.4),
@@ -74,9 +120,9 @@ export function topography(): Renderer {
       let hi = -Infinity;
       const aspect = w / h;
       for (let j = 0; j < rows; j++) {
-        const v = (j * cell) / h;
+        const v = ((j * cell) / h - 0.5) / S + 0.5;
         for (let i = 0; i < cols; i++) {
-          const u = (i * cell) / w;
+          const u = ((i * cell) / w - 0.5) / S + 0.5;
           let z = 0.18 * Math.sin(u * 5.1 + t * 0.03) * Math.cos(v * 4.3 - t * 0.025);
           for (const k of hills) {
             const dx = (u - k.x) * aspect;
@@ -134,36 +180,60 @@ export function topography(): Renderer {
 }
 
 /** Material Flow: bundles of fine parallel strands folding slowly, like fabric under light. */
+/**
+ * Material Flow: folded satin. Each fold is a filled ribbon shaded from its local slope against the light direction,
+ * with a narrow specular sheen; no line strokes, no repeated pattern.
+ */
 export function material(): Renderer {
   return {
-    scale: (low) => (low ? 0.5 : 0.75),
+    scale: (low) => (low ? 0.45 : 0.7),
     fps: (low) => (low ? 10 : 20),
     draw(ctx, w, h, t, p, o) {
       fillBase(ctx, w, h, p);
-      const bands: { c: RGB; y: number; amp: number; k: number; w: number; ph: number }[] = [
-        { c: p.series[0]!, y: 0.28, amp: 0.1, k: 1.6, w: 0.11, ph: 0 },
-        { c: p.line, y: 0.55, amp: 0.13, k: 1.15, w: 0.08, ph: 2.1 },
-        { c: p.series[2]!, y: 0.78, amp: 0.09, k: 2.1, w: 0.13, ph: 4.2 },
+      const sc = o.scene ?? DEFAULT_SCENE;
+      const la = ((sc.lightAngle - 90) * Math.PI) / 180;
+      // Screen coordinates (y down): light from the side opposite the shadow direction.
+      const lx = -Math.cos(la), ly = -Math.sin(la);
+      const k = 1 / sc.sceneScale;
+      const folds: { c: RGB; y: number; amp: number; f: number; ph: number; v: number; th: number }[] = [
+        { c: p.series[0]!, y: 0.24, amp: 0.09, f: 1.3, ph: 0, v: 0.10, th: 0.2 },
+        { c: p.line, y: 0.52, amp: 0.12, f: 0.95, ph: 2.1, v: 0.075, th: 0.24 },
+        { c: p.series[2]!, y: 0.80, amp: 0.08, f: 1.7, ph: 4.2, v: 0.12, th: 0.18 },
       ];
-      const strands = o.low ? 10 : 18;
-      const step = Math.max(6, Math.round(w / 140));
-      const strength = (p.dark ? 0.34 : 0.26) * (0.4 + 0.6 * o.intensity);
-      ctx.lineWidth = 1;
-      for (const b of bands) {
-        for (let s = 0; s < strands; s++) {
-          const off = (s / (strands - 1) - 0.5) * h * 0.16;
-          const center = 1 - Math.abs(s / (strands - 1) - 0.5) * 2;
+      const layers = o.low ? 4 : 6;
+      const steps = o.low ? 28 : 56;
+      const stops = o.low ? 8 : 14;
+      const strength = (p.dark ? 0.5 : 0.36) * (0.4 + 0.6 * o.intensity);
+      const sheen = 0.15 + 0.85 * sc.reflection;
+      const center = (fd: (typeof folds)[number], u: number, layer: number) =>
+        fd.y + fd.amp * Math.sin(u * TAU * fd.f * k + t * fd.v + fd.ph + layer * 0.22) + 0.02 * Math.sin(u * TAU * 3.1 * k - t * 0.05 + layer);
+      for (const fd of folds) {
+        for (let l = 0; l < layers; l++) {
+          const off = (l / (layers - 1) - 0.5) * fd.th;
+          // Each layer overlaps the next, so the fold reads as one continuous cloth, not separate stripes.
+          const thick = (fd.th / (layers - 1)) * (2.3 + 0.5 * Math.sin(t * 0.04 + l));
+          const yTop = (u: number) => h * (center(fd, u, l) + off);
+          const yBot = (u: number) => h * (center(fd, u, l) + off + thick * (0.8 + 0.4 * Math.cos(u * TAU * 0.9 + t * 0.03 + fd.ph)));
           ctx.beginPath();
-          for (let x = -step; x <= w + step; x += step) {
-            const u = x / w;
-            const fold = Math.sin(u * TAU * b.k + t * b.w + b.ph);
-            const weave = Math.sin(u * TAU * 7 + s * 0.6 + t * 0.15) * 0.004;
-            const y = h * (b.y + b.amp * fold + weave) + off * (0.55 + 0.45 * Math.cos(u * TAU * 0.8 + t * 0.05 + b.ph));
-            if (x === -step) ctx.moveTo(x, y);
-            else ctx.lineTo(x, y);
+          ctx.moveTo(0, yTop(0));
+          for (let j = 1; j <= steps; j++) ctx.lineTo((j / steps) * w, yTop(j / steps));
+          for (let j = steps; j >= 0; j--) ctx.lineTo((j / steps) * w, yBot(j / steps));
+          ctx.closePath();
+          const g = ctx.createLinearGradient(0, 0, w, 0);
+          const weight = 1 - Math.abs(l / (layers - 1) - 0.5) * 1.2;
+          for (let s2 = 0; s2 <= stops; s2++) {
+            const u = s2 / stops;
+            const e = 0.002;
+            const slope = ((center(fd, u + e, l) - center(fd, u - e, l)) / (2 * e)) * (h / w);
+            const nx = -slope, ny = -1, len = Math.hypot(nx, ny);
+            const shade = Math.max(0, (nx * lx + ny * ly) / len);
+            const spec = Math.pow(shade, 24) * sheen;
+            let c = mix(p.base, fd.c, strength * (0.12 + 0.88 * shade) * (0.6 + 0.4 * weight));
+            c = mix(c, p.dark ? mix(p.ink, fd.c, 0.3) : [255, 255, 255], spec * (p.dark ? 0.45 : 0.6));
+            g.addColorStop(u, rgba(c, 0.8 + 0.2 * weight));
           }
-          ctx.strokeStyle = rgba(mix(b.c, p.ink, p.dark ? 0.12 : 0), strength * (0.25 + 0.75 * center));
-          ctx.stroke();
+          ctx.fillStyle = g;
+          ctx.fill();
         }
       }
     },
@@ -180,7 +250,7 @@ export function network(): Renderer {
     fps: (low) => (low ? 12 : 24),
     draw(ctx, w, h, t, p, o) {
       fillBase(ctx, w, h, p);
-      const count = Math.round(Math.max(24, Math.min(o.low ? 50 : 90, (w * h) / 16000)));
+      const count = Math.round(Math.max(12, Math.min(o.low ? 50 : 90, (w * h) / 16000) * (o.scene?.particleDensity ?? 1)));
       if (count !== lastCount) {
         let seed = 7;
         const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -308,19 +378,56 @@ export function obsidianFlow():Renderer {
   };
 }
 
-export function ambientParticles():Renderer{
-  return {scale:low=>low ? 0.35 : 0.6,fps:low=>low?8:16,draw(ctx,w,h,t,p,o){
-    fillBase(ctx,w,h,p);
-    const count=o.low?22:48;
-    for(let i=0;i<count;i++){
-      const x=((i*.618033+t*.002*(1+i%3))%1)*w,y=((i*.414214+t*.0015*(1+i%5))%1)*h;
-      const radius=Math.max(3,Math.min(w,h)*(.012+(i%5)*.004));
-      const g=ctx.createRadialGradient(x,y,0,x,y,radius);
-      const c=p.series[i%p.series.length]!;
-      g.addColorStop(0,rgba(c,.2+.35*o.intensity));g.addColorStop(1,rgba(c,0));
-      ctx.fillStyle=g;ctx.fillRect(x-radius,y-radius,radius*2,radius*2);
-    }
-  }};
+/**
+ * Ambient Particles: luminous motes at different depths. Near motes drift faster (parallax); with depth of field on,
+ * motes away from the focus plane grow softer and dimmer; atmosphere fades the far ones into the background.
+ */
+export function ambientParticles(): Renderer {
+  let motes: { x: number; y: number; z: number; c: number; ph: number }[] = [];
+  let made = -1;
+  return {
+    scale: (low) => (low ? 0.35 : 0.6),
+    fps: (low) => (low ? 8 : 20),
+    draw(ctx, w, h, t, p, o) {
+      fillBase(ctx, w, h, p);
+      const sc = o.scene ?? DEFAULT_SCENE;
+      const count = Math.max(6, Math.round((o.low ? 26 : 64) * sc.particleDensity));
+      if (count !== made) {
+        let seed = 11;
+        const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+        // Far first, so near motes paint on top.
+        motes = Array.from({ length: count }, (_, i) => ({ x: rnd(), y: rnd(), z: rnd(), c: i, ph: rnd() * TAU })).sort((a, b) => a.z - b.z);
+        made = count;
+      }
+      const m = Math.min(w, h);
+      // Two broad glows give the motes an atmosphere to sit in.
+      for (const [gx, gy, c] of [[0.78, 0.22, p.accent], [0.18, 0.86, p.line]] as const) {
+        const g = ctx.createRadialGradient(gx * w, gy * h, 0, gx * w, gy * h, Math.max(w, h) * 0.6);
+        g.addColorStop(0, rgba(c, (p.dark ? 0.10 : 0.07) * (0.4 + sc.atmosphere)));
+        g.addColorStop(1, rgba(c, 0));
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+      }
+      const focus = 0.55;
+      ctx.globalCompositeOperation = p.dark ? 'lighter' : 'source-over';
+      for (const q of motes) {
+        const x = ((q.x + t * 0.0035 * (0.3 + q.z) + 0.02 * Math.sin(t * 0.05 + q.ph)) % 1) * w;
+        const y = ((q.y - t * 0.0022 * (0.3 + q.z) + 0.015 * Math.cos(t * 0.04 + q.ph) + 1) % 1) * h;
+        const blur = Math.abs(q.z - focus) * sc.depthOfField * 2;
+        const r = Math.max(1.5, m * (0.005 + 0.028 * q.z * q.z) * (1 + blur * 2.2));
+        const base = p.series[q.c % p.series.length]!;
+        const c = mix(mix(base, p.ink, p.dark ? 0.25 * q.z : 0), p.base, sc.atmosphere * 0.7 * (1 - q.z));
+        const a = (0.3 + 0.55 * o.intensity) * (0.4 + 0.6 * q.z) / (1 + blur * 2.2);
+        const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+        g.addColorStop(0, rgba(c, a));
+        g.addColorStop(Math.max(0.05, 0.42 - blur * 0.3), rgba(c, a * 0.55));
+        g.addColorStop(1, rgba(c, 0));
+        ctx.fillStyle = g;
+        ctx.fillRect(x - r, y - r, r * 2, r * 2);
+      }
+      ctx.globalCompositeOperation = 'source-over';
+    },
+  };
 }
 /** Low-power isometric illustration. */
 export function industrialLandscape():Renderer {

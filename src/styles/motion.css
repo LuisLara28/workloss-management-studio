@@ -83,12 +83,49 @@
 .wms-liquid-sheen {
   position: absolute;
   inset: -60% -30%;
-  background: linear-gradient(112deg, transparent 43%, color-mix(in srgb, white 7%, transparent) 50%, transparent 57%);
+  /* The sheen runs across the light direction set in Background Studio; reflections set its strength. */
+  background: linear-gradient(calc(var(--motion-light, 135deg) - 23deg), transparent 43%, color-mix(in srgb, white calc(3% + 10% * var(--motion-reflection, 0.5)), transparent) 50%, transparent 57%);
   will-change: transform;
   animation: wms-liquid-sheen calc(32s / var(--motion-speed, 1)) ease-in-out infinite alternate;
 }
 [data-theme='light'] .wms-liquid-sheen {
-  background: linear-gradient(112deg, transparent 43%, color-mix(in srgb, white 32%, transparent) 50%, transparent 57%);
+  background: linear-gradient(calc(var(--motion-light, 135deg) - 23deg), transparent 43%, color-mix(in srgb, white calc(14% + 36% * var(--motion-reflection, 0.5)), transparent) 50%, transparent 57%);
+}
+/* Caustic: a thin bright arc drifting slowly, like light focused through a curved pane (static optics, CSS only). */
+.wms-liquid-caustic {
+  position: absolute;
+  width: 70cqmax;
+  height: 70cqmax;
+  left: 34%;
+  top: -12%;
+  border-radius: 50%;
+  background: radial-gradient(circle, transparent 57%, color-mix(in srgb, white calc(4% + 12% * var(--motion-reflection, 0.5)), transparent) 60.5%, transparent 64%);
+  mix-blend-mode: screen;
+  filter: blur(0.5cqmin);
+  will-change: transform;
+  animation: wms-caustic calc(90s / var(--motion-speed, 1)) ease-in-out infinite alternate;
+}
+[data-theme='light'] .wms-liquid-caustic {
+  mix-blend-mode: soft-light;
+  background: radial-gradient(circle, transparent 57%, color-mix(in srgb, white calc(30% + 40% * var(--motion-reflection, 0.5)), transparent) 60.5%, transparent 64%);
+}
+@keyframes wms-caustic {
+  from { transform: translate3d(0, 0, 0) scale(1) rotate(0deg); }
+  to { transform: translate3d(-18%, 14%, 0) scale(1.15) rotate(18deg); }
+}
+/* Accent influence: neutral removes most colour from the bodies, strong turns the second body to the accent. */
+[data-accent-mix='low'] .wms-liquid-body { filter: blur(7cqmin) saturate(0.35); }
+[data-accent-mix='high'] .wms-liquid-b { background: radial-gradient(circle, var(--accent), transparent 64%); }
+
+/* Vignette (Background Studio): darkens the edges of the background layer only, never the content. */
+.wms-motion-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse 75% 70% at 50% 45%, transparent 42%, color-mix(in srgb, black calc(var(--motion-vignette, 0) * 60%), transparent) 100%);
+}
+[data-theme='light'] .wms-motion-vignette {
+  background: radial-gradient(ellipse 75% 70% at 50% 45%, transparent 42%, color-mix(in srgb, var(--ink) calc(var(--motion-vignette, 0) * 24%), transparent) 100%);
 }
 [data-theme='light'] .wms-liquid-body {
   opacity: calc(0.18 + 0.32 * var(--motion-intensity, 0.55));

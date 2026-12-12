@@ -8,7 +8,8 @@ import { AnimatedBackground } from '@/features/motion/AnimatedBackground';
 import { contrastLevel, estimateContrast, improveContrast, needsFix } from '@/features/motion/contrast';
 import { deleteMedia, MAX_MEDIA_BYTES, MEDIA_ACCEPT, saveMedia, listMedia, registerLegacyMedia } from '@/features/motion/media-store';
 import { onThemeChange, readPalette, type MotionPalette } from '@/features/motion/palette';
-import { BACKGROUND_INFO, BACKGROUNDS, SUGGESTED, useMotion, type BackgroundStyle, type MotionStore, type MediaRef } from '@/features/motion/prefs';
+import { BACKGROUND_INFO, BACKGROUNDS, DEFAULT_MOTION, SCENE_PARAMS, SCENE_PARAM_INFO, SUGGESTED, useMotion, type BackgroundStyle, type MotionStore, type MediaRef } from '@/features/motion/prefs';
+import { BackgroundPresets } from './BackgroundPresets';
 import { useToast } from '@/features/notifications/toast';
 import { cn } from '@/utils/cn';
 
@@ -283,6 +284,28 @@ export function MotionStudio() {
           <Slider label="Border glow" value={p.glow} min={0} max={1} step={0.05} onChange={(v) => m.update({ glow: v })} />
         </Control>
       </div>
+
+      {SCENE_PARAMS[p.background].length > 0 && (
+        <div className="border-t border-line pt-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h4 className="text-xs font-medium">Scene · {BACKGROUND_INFO[p.background].label}</h4>
+            <Button size="sm" variant="ghost" onClick={() => m.update(Object.fromEntries(SCENE_PARAMS[p.background].map((k) => [k, DEFAULT_MOTION[k]])))}>Reset scene</Button>
+          </div>
+          <div className="mt-3 grid grid-cols-1 gap-x-8 gap-y-4 md:grid-cols-2">
+            {SCENE_PARAMS[p.background].map((k) => {
+              const info = SCENE_PARAM_INFO[k];
+              const cameraOff = k === 'cameraSpeed' && !p.animate;
+              return (
+                <Control key={k} label={info.label} value={info.format(p[k])} hint={cameraOff ? 'Used when the background is animated.' : undefined}>
+                  <Slider label={info.label} value={p[k]} min={info.min} max={info.max} step={info.step} onChange={(v) => m.update({ [k]: v })} disabled={cameraOff} />
+                </Control>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      <BackgroundPresets />
 
       <div className="grid grid-cols-1 gap-4 border-t border-line pt-4 md:grid-cols-2">
         <div className="min-w-0">

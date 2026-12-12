@@ -1,5 +1,6 @@
 import { AppearanceSchema, DEFAULT_APPEARANCE, upgradeAppearance, type Appearance } from './appearance';
 import { MAX_PRESETS, MaterialPresetSchema, MaterialSchema, uniquePresetName, type MaterialPreset } from './material-settings';
+import { MAX_BACKGROUND_PRESETS, MotionStoreSchema, portableMotion, type MotionStore } from '@/features/motion/prefs';
 
 /**
  * Appearance profile files (.wms-appearance.json): every appearance preference, including material presets and
@@ -9,8 +10,8 @@ export const PROFILE_KIND = 'wms-appearance-profile';
 export const PROFILE_VERSION = 1;
 const MAX_BYTES = 512 * 1024;
 
-export function exportProfile(a: Appearance, appVersion: string, now: Date = new Date()): string {
-  return JSON.stringify({ kind: PROFILE_KIND, version: PROFILE_VERSION, app: appVersion, exportedAt: now.toISOString(), appearance: a }, null, 2);
+export function exportProfile(a: Appearance, appVersion: string, now: Date = new Date(), motion?: MotionStore): string {
+  return JSON.stringify({ kind: PROFILE_KIND, version: PROFILE_VERSION, app: appVersion, exportedAt: now.toISOString(), appearance: a, ...(motion ? { motion: portableMotion(motion) } : {}) }, null, 2);
 }
 
 export interface ParsedProfile {
@@ -20,6 +21,8 @@ export interface ParsedProfile {
   app: string | null;
   /** Keys the file set that this version does not know or could not read (ignored). */
   ignored: string[];
+  /** Background and motion settings, when the file has them and they are readable. */
+  motion: MotionStore | null;
 }
 
 export type ParseResult = { ok: true; profile: ParsedProfile } | { ok: false; error: string };
@@ -34,7 +37,7 @@ export function parseProfile(text: string): ParseResult {
     return { ok: false, error: 'The file is not valid JSON.' };
   }
   if (!raw || typeof raw !== 'object' || (raw as { kind?: unknown }).kind !== PROFILE_KIND) return { ok: false, error: 'This is not a Workloss Management Studio appearance profile.' };
-  const file = raw as { version?: unknown; appearance?: unknown; exportedAt?: unknown; app?: unknown };
+  const file = raw as { version?: unknown; appearance?: unknown; exportedAt?: unknown; app?: unknown; motion?: unknown };
   if (typeof file.version !== 'number' || file.version > PROFILE_VERSION) return { ok: false, error: 'The profile was made by a newer version. Update the app, then import it again.' };
   if (!file.appearance || typeof file.appearance !== 'object') return { ok: false, error: 'The profile has no appearance settings.' };
   const given = file.appearance as Record<string, unknown>;
@@ -60,6 +63,12 @@ export function parseProfile(text: string): ParseResult {
     else ignored.push(key);
   }
   const appearance = upgradeAppearance(AppearanceSchema.parse(merged));
+  let motion: MotionStore | null = null;
+  if (file.motion !== undefined) {
+    const m = MotionStoreSchema.safeParse(file.motion);
+    if (m.success) motion = portableMotion(m.data);
+    else ignored.push('background settings');
+  }
   return {
     ok: true,
     profile: {
@@ -68,6 +77,7 @@ export function parseProfile(text: string): ParseResult {
       exportedAt: typeof file.exportedAt === 'string' ? file.exportedAt : null,
       app: typeof file.app === 'string' ? file.app : null,
       ignored,
+      motion,
     },
   };
 }
@@ -92,4 +102,19 @@ export function mergePresets(current: MaterialPreset[], incoming: MaterialPreset
 export function applyProfile(current: Appearance, profile: ParsedProfile): Appearance {
   const { list } = mergePresets(current.materialPresets, profile.presets);
   return AppearanceSchema.parse({ ...profile.appearance, materialPresets: list });
+}
+
+/** Background presets merge the same way: identical ones are skipped, clashing names get a number. */
+export function mergeBackgroundPresets(current: MotionStore['presets'], incoming: MotionStore['presets']): MotionStore['presets'] {
+  const list = [...current];
+  const taken = (n: string) => list.some((q) => q.name.trim().toLowerCase() === n.trim().toLowerCase());
+  for (const p of incoming) {
+    const same = list.find((q) => q.name.trim().toLowerCase() === p.name.trim().toLowerCase());
+    if (same && JSON.stringify(same.settings) === JSON.stringify(p.settings)) continue;
+    if (list.length >= MAX_BACKGROUND_PRESETS) break;
+    let name = p.name;
+    for (let i = 2; taken(name); i++) name = `${p.name.slice(0, 54)} ${i}`;
+    list.push({ ...p, id: list.some((q) => q.id === p.id) ? `${p.id.slice(0, 40)}-${list.length}` : p.id, name });
+  }
+  return list;
 }

@@ -59,9 +59,71 @@ export const MotionPrefsSchema = z.object({
   mediaSaturation:z.number().min(0).max(2).default(1),
   mediaStart:z.number().min(0).default(0),
   mediaEnd:z.number().min(0).nullable().default(null),
+  // Scene parameters (1.13.0). Defaults keep each background as it was; each background uses the ones that apply to
+  // it (SCENE_PARAMS) and ignores the rest.
+  cameraSpeed: z.number().min(0).max(2).default(1),
+  cameraHeight: z.number().min(-1).max(1).default(0),
+  sceneScale: z.number().min(0.6).max(1.6).default(1),
+  lightAngle: z.number().min(0).max(360).default(135),
+  ambient: z.number().min(0).max(1).default(0.5),
+  reflection: z.number().min(0).max(1).default(0.5),
+  atmosphere: z.number().min(0).max(1).default(0.35),
+  particleDensity: z.number().min(0.25).max(2).default(1),
+  depthOfField: z.number().min(0).max(1).default(0),
+  vignette: z.number().min(0).max(1).default(0),
+  /** How much the theme accent colours the scene: 0 neutral, 0.5 as designed, 1 strongly tinted. */
+  accentInfluence: z.number().min(0).max(1).default(0.5),
 });
 export type MotionPrefs = z.infer<typeof MotionPrefsSchema>;
 export const DEFAULT_MOTION: MotionPrefs = MotionPrefsSchema.parse({});
+
+export type SceneParam = 'cameraSpeed' | 'cameraHeight' | 'sceneScale' | 'lightAngle' | 'ambient' | 'reflection' | 'atmosphere' | 'particleDensity' | 'depthOfField' | 'vignette' | 'accentInfluence';
+export const SCENE_PARAM_INFO: Record<SceneParam, { label: string; min: number; max: number; step: number; format: (v: number) => string }> = {
+  cameraSpeed: { label: 'Camera speed', min: 0, max: 2, step: 0.05, format: (v) => `${v.toFixed(2)}×` },
+  cameraHeight: { label: 'Camera height', min: -1, max: 1, step: 0.05, format: (v) => (v === 0 ? 'Default' : v > 0 ? `+${Math.round(v * 100)}` : `${Math.round(v * 100)}`) },
+  sceneScale: { label: 'Scene scale', min: 0.6, max: 1.6, step: 0.05, format: (v) => `${Math.round(v * 100)}%` },
+  lightAngle: { label: 'Light direction', min: 0, max: 360, step: 5, format: (v) => `${Math.round(v)}°` },
+  ambient: { label: 'Ambient light', min: 0, max: 1, step: 0.05, format: (v) => `${Math.round(v * 100)}%` },
+  reflection: { label: 'Reflections', min: 0, max: 1, step: 0.05, format: (v) => `${Math.round(v * 100)}%` },
+  atmosphere: { label: 'Atmosphere', min: 0, max: 1, step: 0.05, format: (v) => `${Math.round(v * 100)}%` },
+  particleDensity: { label: 'Particle density', min: 0.25, max: 2, step: 0.05, format: (v) => `${Math.round(v * 100)}%` },
+  depthOfField: { label: 'Depth of field', min: 0, max: 1, step: 0.05, format: (v) => (v === 0 ? 'Off' : `${Math.round(v * 100)}%`) },
+  vignette: { label: 'Vignette', min: 0, max: 1, step: 0.05, format: (v) => (v === 0 ? 'Off' : `${Math.round(v * 100)}%`) },
+  accentInfluence: { label: 'Accent influence', min: 0, max: 1, step: 0.05, format: (v) => `${Math.round(v * 100)}%` },
+};
+/** Scene parameters each background actually uses (only these are shown for it). */
+export const SCENE_PARAMS: Record<BackgroundStyle, SceneParam[]> = {
+  aurora: ['atmosphere', 'accentInfluence', 'vignette'],
+  topography: ['sceneScale', 'accentInfluence', 'vignette'],
+  material: ['lightAngle', 'reflection', 'sceneScale', 'accentInfluence', 'vignette'],
+  network: ['particleDensity', 'accentInfluence', 'vignette'],
+  'liquid-glass': ['lightAngle', 'reflection', 'accentInfluence', 'vignette'],
+  'obsidian-flow': ['cameraSpeed', 'cameraHeight', 'sceneScale', 'lightAngle', 'ambient', 'reflection', 'atmosphere', 'accentInfluence', 'vignette'],
+  'ambient-particles': ['particleDensity', 'depthOfField', 'atmosphere', 'accentInfluence', 'vignette'],
+  'industrial-landscape': ['cameraSpeed', 'cameraHeight', 'sceneScale', 'lightAngle', 'ambient', 'reflection', 'atmosphere', 'accentInfluence', 'vignette'],
+  static: [],
+  custom: ['vignette'],
+};
+
+/** Background presets the user saves (background, motion and scene settings; custom media stays a local reference). */
+export const MAX_BACKGROUND_PRESETS = 40;
+export const BackgroundPresetSchema = z.object({ id: z.string().min(1).max(48), name: z.string().trim().min(1).max(60), settings: MotionPrefsSchema });
+export type BackgroundPreset = z.infer<typeof BackgroundPresetSchema>;
+/** Built-in starting points; read-only, can be applied or duplicated. */
+const BUILTIN_PATCHES = ([
+  ['Night shift campus', { background: 'industrial-landscape', ambient: 0.3, atmosphere: 0.55, lightAngle: 220, cameraSpeed: 0.6, vignette: 0.35 }],
+  ['Daylight campus', { background: 'industrial-landscape', ambient: 0.75, atmosphere: 0.25, lightAngle: 120, cameraHeight: 0.3 }],
+  ['Obsidian studio', { background: 'obsidian-flow', reflection: 0.8, ambient: 0.35, vignette: 0.3, accentInfluence: 0.3 }],
+  ['Quiet particles', { background: 'ambient-particles', particleDensity: 0.6, depthOfField: 0.6, speed: 0.6 }],
+  ['Satin', { background: 'material', reflection: 0.75, lightAngle: 60, intensity: 0.5 }],
+  ['Polar aurora', { background: 'aurora', atmosphere: 0.7, accentInfluence: 0.75, intensity: 0.7 }],
+] as const).map(([name, patch]) => ({ id: `builtin:${name.toLowerCase().replace(/\W+/g, '-')}`, name, patch: patch as Partial<MotionPrefs> }));
+/**
+ * Built-in starting points; read-only, can be applied or duplicated. Applying one changes only the background, motion
+ * and scene settings it names, so glass cards, opacity and media stay as the user set them.
+ */
+export const BUILTIN_BACKGROUND_PATCH: Readonly<Record<string, Partial<MotionPrefs>>> = Object.fromEntries(BUILTIN_PATCHES.map((b) => [b.id, b.patch]));
+export const BUILTIN_BACKGROUND_PRESETS: BackgroundPreset[] = BUILTIN_PATCHES.map((b) => ({ id: b.id, name: b.name, settings: MotionPrefsSchema.parse(b.patch) }));
 
 export const MotionStoreSchema = z.object({
   /** One set of settings for every theme (true) or one per theme (false). */
@@ -71,12 +133,28 @@ export const MotionStoreSchema = z.object({
   themes: z.preprocess((v) => (v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([k]) => (STYLES as readonly string[]).includes(k))) : v), z.partialRecord(z.enum(STYLES), MotionPrefsSchema)).default({}),
   /** Low-performance mode: auto (detected), on or off. */
   lowPower: z.enum(['auto', 'on', 'off']).default('auto'),
+  /** Saved background presets; damaged entries are dropped one by one. */
+  presets: z.preprocess((v) => (Array.isArray(v) ? v.filter((p) => BackgroundPresetSchema.safeParse(p).success).slice(0, MAX_BACKGROUND_PRESETS) : v), z.array(BackgroundPresetSchema)).default([]),
   /** Where the background is drawn: every page (1.7.0 default) or the Overview only. */
   pages: z.enum(['all', 'overview']).default('all'),
   version: z.literal(1).default(1),
 });
 export type MotionStore = z.infer<typeof MotionStoreSchema>;
 export const DEFAULT_STORE: MotionStore = MotionStoreSchema.parse({});
+
+/**
+ * Motion settings for an appearance profile file: custom media only exists on this computer, so references to it are
+ * dropped (a background that used it falls back to Static).
+ */
+export function portableMotion(store: MotionStore): MotionStore {
+  const strip = (p: MotionPrefs): MotionPrefs => (p.customMedia ? { ...p, customMedia: null, background: p.background === 'custom' ? 'static' : p.background } : p);
+  return {
+    ...store,
+    all: strip(store.all),
+    themes: Object.fromEntries(Object.entries(store.themes).map(([k, v]) => [k, strip(v!)])),
+    presets: store.presets.map((p) => ({ ...p, settings: strip(p.settings) })),
+  };
+}
 
 export const MOTION_SETTING_KEY = 'ui.motion';
 const LOCAL_KEY = 'wms.motion';
@@ -130,6 +208,9 @@ interface MotionCtx {
   setShared: (shared: boolean) => void;
   setLowPower: (v: MotionStore['lowPower']) => void;
   setPages: (v: MotionStore['pages']) => void;
+  setPresets: (presets: BackgroundPreset[]) => void;
+  /** Replaces the whole store (appearance profile import). */
+  replaceStore: (store: MotionStore) => void;
   /** Back to the defaults for the active theme (or the shared set). */
   resetCurrent: () => void;
   resetAll: () => void;
@@ -221,6 +302,8 @@ export function MotionProvider({ children }: { children: ReactNode }) {
       setShared: (shared) => commit({ ...store, shared, all: shared && !store.shared ? prefs : store.all }),
       setLowPower: (v) => commit({ ...store, lowPower: v }),
       setPages: (v) => commit({ ...store, pages: v }),
+      setPresets: (presets) => commit({ ...store, presets }),
+      replaceStore: (next) => commit(MotionStoreSchema.parse(next)),
       resetCurrent: () => write(DEFAULT_MOTION),
       resetAll: () => commit(DEFAULT_STORE),
     };

@@ -2,10 +2,10 @@ import { memo, useEffect, useMemo, useRef, useState, type CSSProperties } from '
 import { cn } from '@/utils/cn';
 import { onPauseChange, subscribe } from './clock';
 import { loadMedia } from './media-store';
-import { onThemeChange, readPalette, type MotionPalette } from './palette';
+import { onThemeChange, readPalette, tunePalette, type MotionPalette } from './palette';
 import type { BackgroundStyle, MediaRef, MotionPrefs } from './prefs';
-import { isCanvasBackground, RENDERERS, type CanvasBackground } from './renderers';
-import { ObsidianGpu } from './ObsidianGpu';
+import { isCanvasBackground, RENDERERS, type CanvasBackground, type SceneOptions } from './renderers';
+import { ObsidianGpu, type GpuScene } from './ObsidianGpu';
 
 export interface AnimatedBackgroundProps {
   prefs: MotionPrefs;
@@ -29,31 +29,40 @@ export interface AnimatedBackgroundProps {
 export const AnimatedBackground = memo(function AnimatedBackground({ prefs, motionAllowed, lowPower, styleOverride, preview, className, onMediaStatus, onRendererStatus }: AnimatedBackgroundProps) {
   const style = styleOverride ?? prefs.background;
   const running = motionAllowed && prefs.animate;
+  // Stable objects per value, so renderers only repaint when a parameter actually changes.
+  const gpu = useMemo<GpuScene>(() => ({ cameraSpeed: prefs.cameraSpeed, cameraHeight: prefs.cameraHeight, sceneScale: prefs.sceneScale, lightAngle: prefs.lightAngle, ambient: prefs.ambient, reflection: prefs.reflection, atmosphere: prefs.atmosphere, accentInfluence: prefs.accentInfluence }),
+    [prefs.cameraSpeed, prefs.cameraHeight, prefs.sceneScale, prefs.lightAngle, prefs.ambient, prefs.reflection, prefs.atmosphere, prefs.accentInfluence]);
+  const scene = useMemo<SceneOptions>(() => ({ sceneScale: prefs.sceneScale, lightAngle: prefs.lightAngle, reflection: prefs.reflection, atmosphere: prefs.atmosphere, particleDensity: prefs.particleDensity, depthOfField: prefs.depthOfField }),
+    [prefs.sceneScale, prefs.lightAngle, prefs.reflection, prefs.atmosphere, prefs.particleDensity, prefs.depthOfField]);
   if (style === 'static') return null;
   const layerStyle: CSSProperties = {
     opacity: prefs.opacity,
     filter: !lowPower && prefs.blur > 0 ? `blur(${preview ? Math.max(1, prefs.blur * 0.25) : prefs.blur}px)` : undefined,
     ['--motion-speed' as string]: String(prefs.speed),
     ['--motion-intensity' as string]: String(prefs.intensity),
+    ['--motion-light' as string]: `${prefs.lightAngle}deg`,
+    ['--motion-reflection' as string]: String(prefs.reflection),
   };
   return (
-    <div className={cn('wms-motion-layer', className)} aria-hidden data-motion-bg={style} style={style==='custom'?{['--custom-veil' as string]:prefs.mediaVeil}:undefined}>
+    <div className={cn('wms-motion-layer', className)} aria-hidden data-motion-bg={style} data-accent-mix={prefs.accentInfluence < 0.45 ? 'low' : prefs.accentInfluence > 0.55 ? 'high' : undefined}
+      style={{ ...(style === 'custom' ? { ['--custom-veil' as string]: prefs.mediaVeil } : {}), ['--motion-vignette' as string]: String(prefs.vignette) }}>
       <div className="wms-motion-paint" style={layerStyle}>
         {style==='obsidian-flow'||style==='industrial-landscape' ? (
-          <ObsidianLayer key={style+(lowPower?'low':'gpu')} scene={style} running={running} speed={prefs.speed} intensity={prefs.intensity} low={lowPower} preview={Boolean(preview)} onStatus={onRendererStatus}/>
+          <ObsidianLayer key={style+(lowPower?'low':'gpu')} scene={style} running={running} speed={prefs.speed} intensity={prefs.intensity} params={gpu} options={scene} low={lowPower} preview={Boolean(preview)} onStatus={onRendererStatus}/>
         ) : isCanvasBackground(style) ? (
-          <CanvasLayer key={style} name={style} running={running} speed={prefs.speed} intensity={prefs.intensity} low={lowPower} preview={Boolean(preview)} />
+          <CanvasLayer key={style} name={style} running={running} speed={prefs.speed} intensity={prefs.intensity} scene={scene} accent={prefs.accentInfluence} low={lowPower} preview={Boolean(preview)} />
         ) : style === 'liquid-glass' ? (
           <LiquidGlass running={running} />
         ) : style === 'custom' ? (
           <CustomMedia media={prefs.customMedia} running={running&&!preview} prefs={prefs} onStatus={onMediaStatus} />
         ) : null}
       </div>
+      {prefs.vignette > 0 ? <div className="wms-motion-vignette" /> : null}
     </div>
   );
 });
 
-function ObsidianLayer({scene,running,speed,intensity,low,preview,onStatus}:{scene:'obsidian-flow'|'industrial-landscape';running:boolean;speed:number;intensity:number;low:boolean;preview:boolean;onStatus?:(message:string)=>void}){
+function ObsidianLayer({scene,running,speed,intensity,params,options,low,preview,onStatus}:{scene:'obsidian-flow'|'industrial-landscape';running:boolean;speed:number;intensity:number;params:GpuScene;options:SceneOptions;low:boolean;preview:boolean;onStatus?:(message:string)=>void}){
   const [failure,setFailure]=useState<string|null>(null);
   const [ready,setReady]=useState(false);
   const [paused,setPaused]=useState(false);
@@ -61,15 +70,15 @@ function ObsidianLayer({scene,running,speed,intensity,low,preview,onStatus}:{sce
   const playback=preview?'Still thumbnail':!running?'Animation disabled':paused?'Paused: window not in focus':'Animation active';
   const message=low?'Canvas 2D — low-performance mode':failure?'Canvas 2D — '+failure:ready?'WebGL — shader rendered successfully · '+playback:'WebGL — initializing';
   useEffect(()=>{onStatus?.(message);},[message,onStatus]);
-  if(low||failure)return <CanvasLayer name={scene} running={running} speed={speed} intensity={intensity} low={true} preview={preview}/>;
-  return <ObsidianGpu scene={scene} running={running} speed={speed} intensity={intensity} preview={preview} onUnavailable={setFailure} onReady={()=>setReady(true)}/>;
+  if(low||failure)return <CanvasLayer name={scene} running={running} speed={speed} intensity={intensity} scene={options} accent={params.accentInfluence} low={true} preview={preview}/>;
+  return <ObsidianGpu scene={scene} running={running} speed={speed} intensity={intensity} params={params} preview={preview} onUnavailable={setFailure} onReady={()=>setReady(true)}/>;
 }
 
-function CanvasLayer({ name, running, speed, intensity, low, preview }: { name: CanvasBackground; running: boolean; speed: number; intensity: number; low: boolean; preview: boolean }) {
+function CanvasLayer({ name, running, speed, intensity, scene, accent, low, preview }: { name: CanvasBackground; running: boolean; speed: number; intensity: number; scene: SceneOptions; accent: number; low: boolean; preview: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const renderer = useMemo(() => RENDERERS[name](), [name]);
-  const live = useRef({ speed, intensity, low });
-  live.current = { speed, intensity, low };
+  const live = useRef({ speed, intensity, low, scene, accent });
+  live.current = { speed, intensity, low, scene, accent };
 
   useEffect(() => {
     const el = canvas.current;
@@ -97,7 +106,7 @@ function CanvasLayer({ name, running, speed, intensity, low, preview }: { name: 
     const paint = () => {
       if (!size()) return;
       const start = performance.now();
-      renderer.draw(ctx, el.width, el.height, t, palette, { intensity: live.current.intensity, low: live.current.low });
+      renderer.draw(ctx, el.width, el.height, t, tunePalette(palette, live.current.accent), { intensity: live.current.intensity, low: live.current.low, scene: live.current.scene });
       if (preview || !running) return;
       // Adaptive quality: a background that costs too much per frame lowers its own resolution.
       cost += performance.now() - start;
@@ -139,8 +148,8 @@ function CanvasLayer({ name, running, speed, intensity, low, preview }: { name: 
     if (running && !preview) return;
     const el = canvas.current;
     const ctx = el?.getContext('2d', { alpha: false });
-    if (el && ctx && el.width > 0) renderer.draw(ctx, el.width, el.height, 41, readPalette(), { intensity, low });
-  }, [intensity, low, running, renderer, preview]);
+    if (el && ctx && el.width > 0) renderer.draw(ctx, el.width, el.height, 41, tunePalette(readPalette(), accent), { intensity, low, scene });
+  }, [intensity, low, running, renderer, preview, scene, accent]);
 
   return <canvas ref={canvas} className="wms-motion-canvas" data-renderer="canvas2d" />;
 }
@@ -156,6 +165,7 @@ function LiquidGlass({ running }: { running: boolean }) {
       <span className="wms-liquid-body wms-liquid-c" />
       <span className="wms-liquid-pane wms-liquid-pane-a" />
       <span className="wms-liquid-pane wms-liquid-pane-b" />
+      <span className="wms-liquid-caustic" />
       <span className="wms-liquid-sheen" />
     </div>
   );
