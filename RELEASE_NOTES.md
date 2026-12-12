@@ -1,5 +1,33 @@
 # Release notes
 
+## 1.12.0 — 2026-12-12 (branch `manufacturing-expansion`, Phase 4: continuous improvement)
+
+- **TBP investigation workspace**: an investigation opens as the eight Toyota Business Practices steps.
+  - Clarify the problem, with the baseline trend.
+  - Break it down by machine, program, class, shift, defect, week and more, with the reason for each choice.
+  - Set the target.
+  - Analyze the root cause with categories and engineering questions, Ishikawa and 5 Whys. A cause is "verified" only
+    with a test result and a date.
+  - Countermeasures, with containment kept apart and an impact/effort matrix.
+  - Implementation, with a Gantt and planned versus actual.
+  - Evaluation of before and after. Projected, observed and verified savings are kept apart.
+  - Standardization.
+  - Everything saves as you type. An investigation can be marked blocked without changing its status.
+- **Evidence**: snapshots of charts with their period, filters and calculation rules.
+  - They never change when new data is imported, and each is marked Intact or Altered.
+  - A three-month baseline in one click, measurements, before/after comparison, rebuild from today's data, CSV/JSON.
+  - "Add to investigation" on Program Explorer, Downtime and Flame.
+- **A3 storyboard**: the whole story on one A3 page, or as a detailed report, exported to PDF in any theme.
+  - Sections can be reordered, hidden or moved between columns.
+  - If something does not fit, it is cut and the A3 says what was cut; text is never shrunk.
+- **Activities**: countermeasures and activities are actions in the Action Tracker.
+  - New Gantt view, grouped by investigation, step, owner, machine and more, with baseline, dependencies and
+    milestones.
+  - Working calendar with holidays and shift rotation blocks.
+  - The Kanban can show active lanes only, fold empty lanes and widen any lane.
+- Database: migrations 17 and 18, additive only (new columns and tables; nothing removed or rewritten). A backup is
+  made automatically before they run, and the in-app update makes another one before installing.
+
 ## 1.11.0 — 2026-12-11 (branch `manufacturing-expansion`, report design and updates)
 
 - **Updates from inside the app** (Settings › Updates): choose a folder (this computer or a shared drive); new
