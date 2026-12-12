@@ -16,6 +16,10 @@ fn main() {
             "productivity_read",
             "update_check",
             "update_install",
+            "ai_key_set",
+            "ai_key_clear",
+            "ai_key_status",
+            "ai_complete",
         ]),
     ))
     .expect("failed to run tauri-build");

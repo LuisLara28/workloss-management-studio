@@ -19,5 +19,6 @@ import { migration015 } from './015_downtime_classification';
 import { migration016 } from './016_oee_settings';
 import { migration017 } from './017_tbp_investigations';
 import { migration018 } from './018_evidence';
+import { migration019 } from './019_ai_log';
 
-export const MIGRATIONS: Migration[] = [migration001, migration002, migration003, migration004, migration005, migration006, migration007, migration008, migration009, migration010, migration011, migration012, migration013, migration014, migration015, migration016, migration017, migration018];
+export const MIGRATIONS: Migration[] = [migration001, migration002, migration003, migration004, migration005, migration006, migration007, migration008, migration009, migration010, migration011, migration012, migration013, migration014, migration015, migration016, migration017, migration018, migration019];

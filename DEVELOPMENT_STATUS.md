@@ -272,6 +272,32 @@ Phase 4 is complete for the items above.
 - Writes: only inserting a draft into a text field (problem statement and similar), on the user's click; a field
   with text asks Replace / Add below / Cancel. The coach never changes cause status, steps, approvals or closure.
 
+### 6b — AI Coach with a language model, optional (done)
+
+- Off by default (Settings › AI Coach). The app and the Coach findings work without it and without Internet.
+- Provider-independent: OpenAI-compatible format (OpenAI-style gateways, Ollama, LM Studio, vLLM) and the Anthropic
+  Messages API. Templates for Ollama and LM Studio on this computer, Anthropic and any OpenAI-compatible service.
+- The webview never reaches the network (CSP unchanged) and never sees a key: requests go through the Rust command
+  `ai_complete` (ureq with rustls), keys are stored in Windows Credential Manager (`keyring`). HTTPS only, plain
+  HTTP only to localhost / 127.0.0.1 / ::1; external hosts refused unless "Allow providers outside this computer".
+- Data sharing: "Review what will be sent" shows the items (tick what to include, each labelled by basis) and the
+  exact text; external providers need a confirmation tick on every request. Redaction (on by default) replaces
+  program codes and names, people (owners, supervisors, leaders), the plant name and order numbers with aliases and
+  puts them back in the answer locally.
+- Fixed rules sent with every request: label statements observed / calculated / association / hypothesis, never
+  call a cause verified, never invent figures, keep aliases.
+- Cost: user-entered prices per provider; monthly limit checked before each request with the worst-case cost;
+  actual token counts used when the provider reports them.
+- Log (migration 19, `ai_requests`, additive): every sent, failed or blocked request with the exact prompt, its
+  SHA-256, the answer, tokens and cost. Viewable and clearable in Settings.
+- Answers are shown as AI hypotheses; copy, or insert into an investigation text field on the user's click (same
+  Replace / Add below confirmation). Nothing else is written.
+- Library crate type is now `rlib` only (staticlib/cdylib were for mobile targets; the Windows DLL exceeded the
+  export limit with the TLS client).
+- Tested: Rust request building, parsing, endpoint rules and a full request against a local test server (OpenAI and
+  Anthropic formats, error handling); TypeScript redaction, cost limit, blocking paths and logging. Not tested against
+  a real external provider or a real Ollama install (no key or model in this environment).
+
 ## Known issues
 
 - Main bundle above 1.5 MB (code splitting pending).

@@ -11,6 +11,7 @@ import { OeeSettings } from '@/features/settings/OeeSettings';
 import { RulesSettings } from '@/features/settings/RulesSettings';
 import { TargetsSettings } from '@/features/settings/TargetsSettings';
 import { UpdateSettings } from '@/features/settings/UpdateSettings';
+import { AiSettings } from '@/features/settings/AiSettings';
 import { useModuleView } from '@/hooks/use-module-view';
 
 export function SettingsPage() {
@@ -38,6 +39,8 @@ export function SettingsPage() {
         <OeeSettings />
       ) : section === 'productivity' ? (
         <ProductivitySourceSettings />
+      ) : section === 'ai' ? (
+        <AiSettings />
       ) : section === 'updates' ? (
         <UpdateSettings />
       ) : (

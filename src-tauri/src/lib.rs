@@ -1,3 +1,4 @@
+mod ai;
 mod db;
 mod productivity;
 mod updates;
@@ -183,6 +184,50 @@ async fn productivity_read(root: String, path: String) -> Result<tauri::ipc::Res
     Ok(tauri::ipc::Response::new(bytes))
 }
 
+// AI Coach ----------------------------------------------------------------------------------------------------------
+
+fn ai_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+    app.path().app_local_data_dir().map_err(err)
+}
+fn check_id(id: &str) -> Result<(), String> {
+    if ai::valid_provider_id(id) { Ok(()) } else { Err("Invalid provider id.".into()) }
+}
+
+/// Stores a provider API key in Windows Credential Manager. The key is never returned to the webview.
+#[tauri::command]
+fn ai_key_set(app: tauri::AppHandle, provider_id: String, key: String) -> Result<(), String> {
+    check_id(&provider_id)?;
+    let key = key.trim();
+    if key.is_empty() || key.len() > 512 {
+        return Err("Paste the whole API key (up to 512 characters).".into());
+    }
+    ai::key_set(&ai_dir(&app)?, &provider_id, key)
+}
+
+#[tauri::command]
+fn ai_key_clear(app: tauri::AppHandle, provider_id: String) -> Result<(), String> {
+    check_id(&provider_id)?;
+    ai::key_clear(&ai_dir(&app)?, &provider_id)
+}
+
+/// Whether a key is stored (never the key itself).
+#[tauri::command]
+fn ai_key_status(app: tauri::AppHandle, provider_id: String) -> Result<bool, String> {
+    check_id(&provider_id)?;
+    Ok(ai::key_get(&ai_dir(&app)?, &provider_id)?.is_some())
+}
+
+/// Sends one reviewed request to the configured provider. The UI calls this only after the user pressed Send.
+#[tauri::command]
+async fn ai_complete(app: tauri::AppHandle, request: ai::CompletionRequest) -> Result<ai::CompletionResponse, String> {
+    check_id(&request.provider_id)?;
+    let key = ai::key_get(&ai_dir(&app)?, &request.provider_id)?;
+    if key.is_none() && !ai::is_local(&request.endpoint) {
+        return Err("No API key is stored for this provider (Settings › AI Coach). Nothing was sent.".into());
+    }
+    tauri::async_runtime::spawn_blocking(move || ai::complete(&request, key.as_deref())).await.map_err(err)?
+}
+
 /// Lists newer releases in the updates folder (and its direct subfolders) for the channel.
 #[tauri::command]
 async fn update_check(app: tauri::AppHandle, folder: String, channel: String) -> Result<updates::CheckResult, String> {
@@ -270,6 +315,10 @@ pub fn run() {
             productivity_list,
             productivity_read,
             update_check,
+            ai_key_set,
+            ai_key_clear,
+            ai_key_status,
+            ai_complete,
             update_install
         ])
         .run(tauri::generate_context!())

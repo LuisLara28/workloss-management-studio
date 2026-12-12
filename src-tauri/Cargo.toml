@@ -7,7 +7,9 @@ rust-version = "1.77.2"
 
 [lib]
 name = "workloss_studio_lib"
-crate-type = ["staticlib", "cdylib", "rlib"]
+# Desktop only: the app binary links the library as an rlib. (staticlib/cdylib are for mobile targets; a Windows
+# DLL of the whole library also exceeds the 65,535 export limit once the TLS client is included.)
+crate-type = ["rlib"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
@@ -22,6 +24,12 @@ serde_json = { version = "1", features = ["float_roundtrip"] }
 rusqlite = { version = "0.37", features = ["bundled"] }
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 sha2 = "0.11"
+# AI Coach: HTTPS client for the configured model provider (rustls, no system TLS), only reached from Rust.
+ureq = { version = "2", default-features = false, features = ["tls"] }
+
+[target.'cfg(windows)'.dependencies]
+# API keys live in Windows Credential Manager, never in the database, the webview or the repository.
+keyring = { version = "3", features = ["windows-native"] }
 
 [profile.release]
 codegen-units = 1

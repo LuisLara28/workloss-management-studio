@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -9,11 +9,14 @@ import { investigationScope, useCalcConfig } from '@/features/tbp/doc';
 import { listEvidence } from '@/repositories/evidence.repo';
 import { scopeFigures } from '@/repositories/tbp-breakdown.repo';
 import type { TbpHeader, WorkItem } from '@/repositories/tbp.repo';
+import { insightItems } from '@/services/coach/ai';
+import { investigationItems } from '@/services/coach/ai-items';
 import { investigationInsights, type InvestigationCoachInput } from '@/services/coach/investigation';
-import { DRAFT_FIELD_LABEL, type DraftField, type Insight } from '@/services/coach/model';
+import { DRAFT_FIELD_LABEL, type DraftField } from '@/services/coach/model';
 import type { Cause, CauseCategory, TbpData } from '@/services/tbp/model';
 import { todayISO } from '@/utils/dates';
 import { errorMessage } from '@/utils/errors';
+import { AskAi } from './AskAi';
 import { BasisLegend, InsightCard } from './InsightCard';
 
 type Patch = <K extends keyof TbpData>(section: K, p: Partial<TbpData[K]>) => void;
@@ -44,9 +47,8 @@ function writeField(patch: Patch, f: DraftField, text: string) {
  * Coach view of the investigation workspace. Inserting a draft is the only write, always on the user's click, and a
  * field that already has text is never replaced without asking. It never changes cause status, steps or approvals.
  */
-export function InvestigationCoach({ h, doc, patch, causes, work, categories, extra }: {
+export function InvestigationCoach({ h, doc, patch, causes, work, categories }: {
   h: TbpHeader; doc: TbpData; patch: Patch; causes: Cause[]; work: WorkItem[]; categories: CauseCategory[];
-  extra?: (input: InvestigationCoachInput, insights: Insight[]) => ReactNode;
 }) {
   const cfg = useCalcConfig();
   const toast = useToast();
@@ -83,7 +85,7 @@ export function InvestigationCoach({ h, doc, patch, causes, work, categories, ex
       </div>
       <BasisLegend />
       {insights.map((i) => <InsightCard key={i.id} insight={i} onInsert={insert} onCopy={copy} />)}
-      {extra ? extra(input, insights) : null}
+      <AskAi scope="investigation" context={`investigation ${h.code}`} items={[...investigationItems(input), ...insightItems(insights)]} onInsert={insert} />
       <Dialog open={pending !== null} onClose={() => setPending(null)} title={`${pending ? DRAFT_FIELD_LABEL[pending.field] : ''} already has text`} description="Choose what to do with the draft. Nothing changes until you choose.">
         <div className="space-y-3 px-5 pb-4">
           <div className="max-h-40 overflow-y-auto rounded-md bg-surface-2 p-2 text-xs whitespace-pre-wrap text-ink-2">{pending ? fieldText(doc, pending.field) : ''}</div>
