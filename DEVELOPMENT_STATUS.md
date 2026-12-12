@@ -228,6 +228,16 @@ Phase 4 is complete for the items above.
 - Visual checks were done in headless Chrome with SwiftShader; real GPU performance on the plant computer is not
   measured yet.
 
+### 5e — Immersive Industrial workspace (done)
+
+- Compact control-room header: page name at the left with an amber position mark, steel baseline, 60 px instead
+  of 76 px. Rail and dock mark the current page with an amber line instead of a filled pill.
+- Filters sit in one instrument strip. Panels are translucent graphite with a steel hairline and the same short
+  amber top mark as the printed reports; the scene reads through with a blur (off in low-power mode). KPI tiles
+  carry their own colour bar and anchor the reading at the bottom, so tall tiles have no dead band.
+- Steel dashed chart grid, tighter frame spacing. All rules are scoped to the theme (`styles/immersive-industrial.css`);
+  explicit Material Studio choices still win.
+
 ## Known issues
 
 - Main bundle above 1.5 MB (code splitting pending).

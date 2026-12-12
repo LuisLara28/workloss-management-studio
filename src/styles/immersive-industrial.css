@@ -1,0 +1,106 @@
+/*
+ * Immersive Industrial: the workspace itself, not only its background (spec 25).
+ * A control-room frame: a compact header with the page name on the left, a graphite rail with amber position marks,
+ * filters as one instrument strip, and translucent graphite panels with a steel hairline and one short amber mark on
+ * the top edge (the same mark as the printed reports). Panels let the background read through with a blur, so the
+ * scene and the data belong to one surface instead of opaque cards placed on a picture.
+ * Every rule is scoped to this style; explicit Material Studio choices still override surfaces.
+ */
+html[data-style='immersive-industrial'][data-theme] {
+  --ii-amber: var(--theme-accent);
+  --ii-steel: color-mix(in srgb, var(--line-strong) 80%, var(--series-2));
+  --ii-hair: color-mix(in srgb, var(--line) 85%, var(--series-2));
+  --ii-panel: color-mix(in srgb, var(--surface) 86%, transparent);
+  --ii-mark: linear-gradient(var(--ii-amber), var(--ii-amber)) 14px 0 / 26px 2px no-repeat;
+  --identity-radius: 12px;
+  --identity-panel-radius: 16px;
+  --r-card: 12px;
+  --r-panel: 16px;
+}
+html[data-style='immersive-industrial'][data-theme='light'] {
+  --ii-panel: color-mix(in srgb, var(--surface) 90%, transparent);
+}
+
+/* Header: page name at the left with an amber position mark, compact height, a steel baseline. */
+html[data-style='immersive-industrial'] .wms-shell[data-workspace='immersive'] .wms-topbar {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  height: 60px;
+  padding: 8px 16px;
+  gap: 18px;
+  background:
+    linear-gradient(90deg, var(--ii-amber) 0 72px, color-mix(in srgb, var(--ii-steel) 60%, transparent) 72px 100%) bottom / 100% 1px no-repeat,
+    var(--identity-panel);
+}
+html[data-style='immersive-industrial'] .wms-shell[data-workspace='immersive'] .wms-workspace-title {
+  text-align: left;
+  font-size: clamp(17px, 1.6vw, 22px);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  padding-left: 14px;
+  border-left: 1px solid var(--ii-hair);
+  position: relative;
+}
+html[data-style='immersive-industrial'] .wms-shell[data-workspace='immersive'] .wms-workspace-title::before {
+  content: '';
+  position: absolute;
+  left: -1px;
+  top: 15%;
+  bottom: 15%;
+  width: 2px;
+  background: var(--ii-amber);
+  border-radius: 1px;
+}
+html[data-style='immersive-industrial'] .wms-shell[data-workspace='immersive'] .wms-brand-symbol { width: 32px; height: 32px; border-radius: 9px; }
+
+/* Navigation: graphite rail; the current page gets an amber mark instead of a filled pill. */
+html[data-style='immersive-industrial'][data-material-nav='theme'] .wms-shell[data-workspace='immersive'] .wms-sidebar-collapsed .nav-active {
+  background: color-mix(in srgb, var(--ii-amber) 14%, transparent);
+  box-shadow: inset 2px 0 0 var(--ii-amber);
+  color: var(--ii-amber);
+}
+html[data-style='immersive-industrial'][data-material-nav='theme'] .wms-dock-link[data-active='true'] {
+  background: color-mix(in srgb, var(--ii-amber) 14%, transparent);
+  box-shadow: inset 0 -2px 0 var(--ii-amber);
+  color: var(--ink);
+}
+
+/* Filters: one instrument strip instead of loose pills. */
+html[data-style='immersive-industrial'] [data-surface='filters'] {
+  padding: 5px 8px 5px 12px;
+  border: 1px solid var(--ii-hair);
+  border-radius: 12px;
+  background: linear-gradient(var(--ii-amber), var(--ii-amber)) 0 8px / 2px calc(100% - 16px) no-repeat, var(--ii-panel);
+  backdrop-filter: blur(10px);
+}
+
+/* Panels: translucent graphite, steel hairline, an amber mark on the top edge; KPI tiles add their own colour bar. */
+html[data-style='immersive-industrial'][data-theme][data-material-cards='theme'] .wms-card:not(.wms-metric-tile) {
+  background: var(--ii-mark), linear-gradient(160deg, color-mix(in srgb, var(--surface) 92%, transparent), var(--ii-panel)) !important;
+  border-color: var(--ii-hair);
+  backdrop-filter: blur(14px) saturate(1.1);
+}
+html[data-style='immersive-industrial'][data-theme][data-material-kpis='theme'] .wms-metric-tile {
+  background:
+    linear-gradient(var(--metric-accent, var(--series-1)), var(--metric-accent, var(--series-1))) 0 12px / 2px calc(100% - 24px) no-repeat,
+    linear-gradient(160deg, color-mix(in srgb, var(--metric-accent, var(--series-1)) 7%, var(--surface)), var(--ii-panel)) !important;
+  border-color: var(--ii-hair);
+  backdrop-filter: blur(14px) saturate(1.1);
+}
+html[data-style='immersive-industrial'] .wms-card-header h2 { font-size: 13.5px; font-weight: 600; letter-spacing: -0.01em; }
+/* Tiles taller than their content read like instruments: label at the top, reading at the bottom, no dead band. */
+html[data-style='immersive-industrial'] .wms-kpi.wms-metric-tile { justify-content: space-between; }
+html[data-style='immersive-industrial'] .wms-kpi > div:nth-child(2) > p:first-child { font-size: clamp(22px, 1.9vw, 30px); letter-spacing: -0.03em; }
+
+/* Charts: steel grid, quiet axes. */
+html[data-style='immersive-industrial'] .recharts-cartesian-grid line { stroke: color-mix(in srgb, var(--ii-hair) 75%, transparent); stroke-dasharray: 2 5; }
+html[data-style='immersive-industrial'] .recharts-cartesian-axis-tick-value { fill: var(--ink-3); }
+
+/* Density: tighter frame so the data uses the space. */
+html[data-style='immersive-industrial'] .wms-shell[data-workspace='immersive'] { padding: 10px; gap: 10px; }
+html[data-style='immersive-industrial'] .wms-shell[data-workspace='immersive'] .wms-workspace { gap: 8px; }
+
+/* Low-power mode and forced colours: no blur, solid panels. */
+html[data-style='immersive-industrial'][data-motion-low='on'] :is(.wms-card, [data-surface='filters']) { backdrop-filter: none !important; }
+@media (forced-colors: active) {
+  html[data-style='immersive-industrial'] [data-surface='filters'] { background: Canvas; border-color: CanvasText; }
+}

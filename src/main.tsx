@@ -5,6 +5,7 @@ import './index.css';
 import './styles/palettes.css';
 import './styles/theme-identities.css';
 import './styles/immersive-workspace.css';
+import './styles/immersive-industrial.css';
 import './styles/motion.css';
 import './styles/materials.css';
 import './styles/materials-components.css';
