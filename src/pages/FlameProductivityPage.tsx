@@ -14,6 +14,7 @@ import { OeeStudioCard, SixBigLossesCard } from '@/features/flame/OeeStudio';
 import { CaptureEvidenceButton } from '@/features/evidence/CaptureEvidence';
 import type { FlameOrder } from '@/services/productivity/flame';
 import { usePageSession } from '@/hooks/use-page-session';
+import { CoachButton } from '@/features/coach/PlantCoach';
 
 /**
  * Flame Productivity (Manufacturing Performance Studio, phase 2): OEE of the flame laminators SLF01 and SLF02 from the
@@ -37,6 +38,7 @@ export function FlameProductivityPage() {
         <span className="text-2xs text-ink-3">{days.length ? `RunDate ${days[0]} to ${days[days.length - 1]} · ${d!.orders.length} orders` : ''}</span>
         <span className="ml-auto flex items-center gap-2">
           {days.length ? <CaptureEvidenceButton recipe={{ builder: 'oee' }} scope={{ filter: { from: days[0]!, to: days[days.length - 1]!, machineIds: [], programIds: [], classIds: [] }, label: sel.machine === 'both' ? 'SLF01 + SLF02' : sel.machine, machineCode: sel.machine === 'both' ? null : sel.machine }} /> : null}
+          {days.length ? <CoachButton filter={{ from: days[0]!, to: days[days.length - 1]!, machineIds: [], programIds: [], classIds: [] }} /> : null}
           <KpiStatusBadge id="flame_oee" />
         </span>
       </div>

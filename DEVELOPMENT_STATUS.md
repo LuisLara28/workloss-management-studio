@@ -252,6 +252,26 @@ Phase 4 is complete for the items above.
   investigations, actions, projects, dashboard widgets) show the full text on hover. Investigations listed in a
   program profile open their workspace directly.
 
+## Phase 6
+
+### 6a — Manufacturing Coach, local (done)
+
+- Works without any AI provider or Internet: every finding is computed on this computer from the same repositories
+  and formulas as the pages (`services/coach`).
+- Plant findings (Overview and Flame Productivity, "Coach" button): Workloss % change against the previous period
+  of the same length, split exactly by machine and program (contributions add up to the change); unusual days
+  (median + 3 robust σ of the last 90 days); defects among the ten costliest in 3 of the last 4 weeks; how many
+  programs carry 80% of the positive loss; programs above target 3 of 4 weeks with no open investigation; Flame OEE
+  weakest factor per machine and the largest of the Six Big Losses.
+- Investigation review (workspace rail "Coach"): completeness per step and the gaps found, evidence that would
+  strengthen each step, root-cause questions made specific to the scope and the empty cause categories, 5 Whys check
+  (short chains, supported causes without a test, root causes not verified), countermeasure review, effectiveness
+  check, and drafts (problem statement from the recorded scope figures, executive summary).
+- Every statement is labelled Observed, Calculated, Association, AI hypothesis or Verified. The local coach only
+  produces Observed, Calculated and Association.
+- Writes: only inserting a draft into a text field (problem statement and similar), on the user's click; a field
+  with text asks Replace / Add below / Cancel. The coach never changes cause status, steps, approvals or closure.
+
 ## Known issues
 
 - Main bundle above 1.5 MB (code splitting pending).

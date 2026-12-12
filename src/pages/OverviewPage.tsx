@@ -17,6 +17,7 @@ import { useDashboardLayout } from '@/features/dashboard/store';
 import { MotionScope } from '@/features/motion/scope';
 import { todayISO } from '@/utils/dates';
 import { date, money, num } from '@/utils/format';
+import { CoachButton } from '@/features/coach/PlantCoach';
 
 export function OverviewPage() {
   const bounds = useBounds();
@@ -133,9 +134,12 @@ export function OverviewPage() {
             </Button>
           </>
         ) : (
-          <Button size="sm" onClick={() => setEditing(true)}>
-            <LayoutGrid size={13} /> Customize
-          </Button>
+          <>
+            <CoachButton />
+            <Button size="sm" onClick={() => setEditing(true)}>
+              <LayoutGrid size={13} /> Customize
+            </Button>
+          </>
         )}
       </header>
       <div className="sticky top-0 z-20 -mx-6 mb-4 border-b border-line bg-canvas/85 px-6 py-2.5 backdrop-blur">

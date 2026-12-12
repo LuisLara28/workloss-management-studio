@@ -1,4 +1,4 @@
-import { ArrowLeft, Ban, Camera, Check, FileText, PencilLine } from 'lucide-react';
+import { ArrowLeft, Ban, Camera, Check, FileText, PencilLine, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
@@ -6,6 +6,7 @@ import { Dialog } from '@/components/ui/dialog';
 import { Field, TextArea } from '@/components/ui/form';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getDb } from '@/database/client';
+import { InvestigationCoach } from '@/features/coach/InvestigationCoach';
 import { EvidenceStudio } from '@/features/evidence/EvidenceStudio';
 import { StatusBadge } from '@/features/improvement/badges';
 import { useImprovementPanel } from '@/features/improvement/improvement-panel';
@@ -41,9 +42,11 @@ function Workspace({ id }: { id: number }) {
   const [params, setParams] = useSearchParams();
   const [block, setBlock] = useState<string | null>(null);
   const h = ctx.header.data;
-  const evidence = params.get('step') === 'evidence';
+  const coach = params.get('step') === 'coach';
+  // Evidence and Coach are side views: while either is shown, no step content renders.
+  const evidence = params.get('step') === 'evidence' || coach;
   const viewed = (Number(params.get('step')) || h?.step || 1) as TbpStep;
-  const show = (n: TbpStep | 'evidence') => setParams((p) => { const q = new URLSearchParams(p); q.set('step', String(n)); return q; }, { replace: true });
+  const show = (n: TbpStep | 'evidence' | 'coach') => setParams((p) => { const q = new URLSearchParams(p); q.set('step', String(n)); return q; }, { replace: true });
 
   if (ctx.header.isSuccess && !h) return <p className="p-6 text-sm text-ink-3">This investigation no longer exists. It may have been deleted.</p>;
   if (!h || !doc || !ctx.causes.data || !ctx.work.data || !ctx.categories.data) {
@@ -108,10 +111,15 @@ function Workspace({ id }: { id: number }) {
               );
             })}
           </ol>
-          <button type="button" onClick={() => show('evidence')} aria-current={evidence ? 'page' : undefined}
-            className={cn('mt-2 flex w-full items-center gap-2.5 rounded-lg border-t border-line px-2 pt-2.5 pb-1.5 text-left text-xs', evidence ? 'bg-surface-3 text-ink' : 'text-ink-2 hover:bg-surface-2')}>
+          <button type="button" onClick={() => show('evidence')} aria-current={evidence && !coach ? 'page' : undefined}
+            className={cn('mt-2 flex w-full items-center gap-2.5 rounded-lg border-t border-line px-2 pt-2.5 pb-1.5 text-left text-xs', evidence && !coach ? 'bg-surface-3 text-ink' : 'text-ink-2 hover:bg-surface-2')}>
             <span className="grid size-6 shrink-0 place-items-center rounded-full border border-line-strong text-ink-3"><Camera size={12} /></span>
-            <span className={cn(evidence && 'font-medium')}>Evidence</span>
+            <span className={cn(evidence && !coach && 'font-medium')}>Evidence</span>
+          </button>
+          <button type="button" onClick={() => show('coach')} aria-current={coach ? 'page' : undefined}
+            className={cn('flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-xs', coach ? 'bg-surface-3 text-ink' : 'text-ink-2 hover:bg-surface-2')}>
+            <span className="grid size-6 shrink-0 place-items-center rounded-full border border-line-strong text-ink-3"><Sparkles size={12} /></span>
+            <span className={cn(coach && 'font-medium')}>Coach</span>
           </button>
           {evidence ? null : viewed !== h.step ? (
             <Button size="sm" className="mt-3 w-full" onClick={() => void moveTeam(viewed)}>Move the team to step {viewed}</Button>
@@ -122,7 +130,8 @@ function Workspace({ id }: { id: number }) {
         </nav>
 
         <section className="min-w-0" aria-label="Step content">
-          {evidence ? <EvidenceStudio h={h} doc={doc} /> : null}
+          {evidence && !coach ? <EvidenceStudio h={h} doc={doc} /> : null}
+          {coach ? <InvestigationCoach h={h} doc={doc} patch={patch} causes={causes} work={work} categories={ctx.categories.data} /> : null}
           {evidence ? null : viewed === 1 ? <ClarifyStep h={h} doc={doc} patch={patch} /> : null}
           {evidence ? null : viewed === 2 ? <BreakdownStep h={h} doc={doc} patch={patch} /> : null}
           {evidence ? null : viewed === 3 ? <TargetStep h={h} doc={doc} patch={patch} /> : null}
