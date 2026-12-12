@@ -26,6 +26,8 @@ export interface Release {
   installer: string;
   size: number;
   folder: string;
+  /** Database version the release migrates to (null for releases made before 1.14.0). */
+  schema: number | null;
 }
 export interface CheckResult {
   current: string;

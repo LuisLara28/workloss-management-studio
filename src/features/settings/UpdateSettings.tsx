@@ -19,6 +19,9 @@ import {
 import { errorMessage } from '@/utils/errors';
 import { date } from '@/utils/format';
 import { SettingsCard } from './GeneralSettings';
+import { currentVersion } from '@/database/migrator';
+import { getDb } from '@/database/client';
+import { useQuery } from '@tanstack/react-query';
 
 /** Settings › Updates: where new versions are placed, the channel, and installing one from inside the app. */
 export function UpdateSettings() {
@@ -66,6 +69,7 @@ export function UpdateSettings() {
   };
 
   const newest = result?.available[0];
+  const dbVersion = useQuery({ queryKey: ['db-schema-version'], queryFn: async () => currentVersion(await getDb()) });
   return (
     <div className="space-y-(--gap)">
       <SettingsCard
@@ -114,6 +118,8 @@ export function UpdateSettings() {
                 {newest.date ? <span>Released {date(newest.date)}</span> : null}
                 <span>{sizeText(newest.size)}</span>
                 <span className="truncate text-ink-3" title={newest.folder}>{newest.installer}</span>
+                <span className="text-good-ink">Signed with the release key</span>
+                {newest.schema != null && dbVersion.data != null ? <span>{newest.schema > dbVersion.data ? `Updates the database (version ${dbVersion.data} → ${newest.schema}); a backup is made first` : 'No database changes'}</span> : null}
               </div>
               {newest.notes ? <p className="max-h-72 overflow-y-auto whitespace-pre-line rounded-lg bg-surface-2 px-4 py-3 text-xs leading-relaxed text-ink-2">{newest.notes}</p> : null}
               {result.available.length > 1 ? <p className="text-2xs text-ink-3">Also in the folder: {result.available.slice(1).map((r) => r.version).join(', ')}. Installing the newest includes them.</p> : null}

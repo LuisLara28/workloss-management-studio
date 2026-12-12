@@ -298,6 +298,17 @@ Phase 4 is complete for the items above.
   Anthropic formats, error handling); TypeScript redaction, cost limit, blocking paths and logging. Not tested against
   a real external provider or a real Ollama install (no key or model in this environment).
 
+### 6c — Signed updates (done)
+
+- Release manifests are signed with an Ed25519 release key; the app (1.14.0 and later) installs only manifests whose
+  signature matches the public key compiled into it. The signed text covers product, version, channel, installer
+  name, SHA-256, date, database version and notes. The private key stays outside the repository on the build
+  machine. Cross-checked: a manifest signed by the Node release script verifies in Rust.
+- Manifests now say which database version the release migrates to; the update card says whether the database
+  changes (a backup is always made first).
+- docs/UPDATES.md: release key handling, what to do if it is lost or leaked, recovery.
+- 1.13.0 installs 1.14.0 normally (it ignores the new fields); the signature rule applies from 1.14.0 on.
+
 ## Known issues
 
 - Main bundle above 1.5 MB (code splitting pending).

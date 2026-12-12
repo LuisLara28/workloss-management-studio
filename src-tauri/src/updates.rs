@@ -6,9 +6,15 @@
 //! The folder and its direct subfolders are scanned. Installing re-reads the manifest (nothing the page sends is trusted
 //! beyond the folder, channel and version), copies the installer into the app's own staging folder, checks the SHA-256
 //! of that copy, saves a database backup and runs the copy in passive update mode (`/P /UPDATE /R`: progress window,
-//! no questions, the app reopens when done). The SHA-256 protects against damaged or swapped files in the folder; it is
-//! not a code signature (see docs/UPDATES.md).
+//! no questions, the app reopens when done).
+//!
+//! From 1.14.0 a manifest must also carry an Ed25519 `signature` over its fields, made with the release key, which
+//! never leaves the machine that builds releases (only the public key is compiled in). With the SHA-256 of the
+//! installer inside the signed text, a manifest or installer written into the folder by anyone else is refused.
+//! See docs/UPDATES.md (also for what to do if the signing key is lost).
 
+use base64::Engine;
+use ed25519_dalek::{Signature, VerifyingKey};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::cmp::Ordering;
@@ -18,6 +24,18 @@ use std::path::{Path, PathBuf};
 
 pub const PRODUCT: &str = "workloss-management-studio";
 pub const MANIFEST: &str = "wms-update.json";
+
+/// Public keys of the release signing key (base64 of the 32-byte Ed25519 key). More than one allows a key change.
+pub const RELEASE_KEYS: &[&str] = &["W7U8hntXN4v5d5IuOnlNZ+Cm8RDPjyr21Xxyqruw06M="];
+
+pub fn release_keys() -> Vec<VerifyingKey> {
+    RELEASE_KEYS
+        .iter()
+        .filter_map(|k| base64::engine::general_purpose::STANDARD.decode(k).ok())
+        .filter_map(|b| <[u8; 32]>::try_from(b.as_slice()).ok())
+        .filter_map(|b| VerifyingKey::from_bytes(&b).ok())
+        .collect()
+}
 
 #[derive(Debug, Deserialize)]
 struct Manifest {
@@ -31,6 +49,11 @@ struct Manifest {
     date: Option<String>,
     #[serde(default)]
     notes: Option<String>,
+    /// Database version the release migrates to (number of migrations), for the update dialog.
+    #[serde(default)]
+    schema: Option<u32>,
+    #[serde(default)]
+    signature: Option<String>,
 }
 fn stable() -> String {
     "stable".into()
@@ -46,6 +69,29 @@ pub struct Release {
     pub installer: String,
     pub size: u64,
     pub folder: String,
+    pub schema: Option<u32>,
+}
+
+/// The exact text that is signed: every field the app trusts or shows, one per line, notes last.
+pub fn signed_text(product: &str, version: &str, channel: &str, installer: &str, sha256: &str, date: Option<&str>, schema: Option<u32>, notes: &str) -> String {
+    format!(
+        "wms-update-v1\n{product}\n{version}\n{channel}\n{installer}\n{}\n{}\n{}\n{notes}",
+        sha256.to_ascii_lowercase(),
+        date.unwrap_or(""),
+        schema.map(|v| v.to_string()).unwrap_or_default()
+    )
+}
+
+fn signature_ok(m: &Manifest, keys: &[VerifyingKey]) -> Result<(), String> {
+    let sig = m.signature.as_deref().ok_or("not signed with the release key (manifests from 1.14.0 on must be signed)")?;
+    let bytes = base64::engine::general_purpose::STANDARD.decode(sig.trim()).map_err(|_| "signature is not valid base64".to_string())?;
+    let sig = Signature::from_slice(&bytes).map_err(|_| "signature has the wrong length".to_string())?;
+    let text = signed_text(&m.product, m.version.trim(), &m.channel, &m.installer, m.sha256.trim(), m.date.as_deref(), m.schema, m.notes.as_deref().unwrap_or(""));
+    if keys.iter().any(|k| k.verify_strict(text.as_bytes(), &sig).is_ok()) {
+        Ok(())
+    } else {
+        Err("signature does not match the release key (the manifest or installer was changed, or it was signed by someone else)".into())
+    }
 }
 
 #[derive(Debug, Serialize)]
@@ -167,7 +213,7 @@ fn read_manifest(path: &Path) -> Result<Manifest, String> {
 }
 
 /// Checks a manifest against the rules and returns the release it describes.
-fn accept(path: &Path, m: &Manifest) -> Result<Release, String> {
+fn accept(path: &Path, m: &Manifest, keys: &[VerifyingKey]) -> Result<Release, String> {
     if m.product != PRODUCT {
         return Err(format!("product is \"{}\", not {PRODUCT}", m.product));
     }
@@ -182,6 +228,7 @@ fn accept(path: &Path, m: &Manifest) -> Result<Release, String> {
     if sha.len() != 64 || !sha.bytes().all(|b| b.is_ascii_hexdigit()) {
         return Err("sha256 must be 64 hexadecimal characters".into());
     }
+    signature_ok(m, keys)?;
     let folder = path.parent().ok_or("manifest has no folder")?;
     let installer = folder.join(&m.installer);
     let meta = fs::symlink_metadata(&installer).map_err(|_| format!("installer {} is missing", m.installer))?;
@@ -196,16 +243,21 @@ fn accept(path: &Path, m: &Manifest) -> Result<Release, String> {
         installer: m.installer.clone(),
         size: meta.len(),
         folder: folder.display().to_string(),
+        schema: m.schema,
     })
 }
 
 pub fn check(root: &Path, current: &str, channel: &str) -> Result<CheckResult, String> {
+    check_with(root, current, channel, &release_keys())
+}
+
+pub fn check_with(root: &Path, current: &str, channel: &str, keys: &[VerifyingKey]) -> Result<CheckResult, String> {
     let now = Version::parse(current).ok_or("the installed version is not a valid version")?;
     let mut available: Vec<(Version, Release)> = Vec::new();
     let mut rejected = Vec::new();
     for path in manifests(root)? {
         let label = path.parent().map(|p| p.display().to_string()).unwrap_or_default();
-        match read_manifest(&path).and_then(|m| accept(&path, &m)) {
+        match read_manifest(&path).and_then(|m| accept(&path, &m, keys)) {
             Ok(r) => {
                 let v = Version::parse(&r.version).expect("accepted versions parse");
                 if v > now && channel_ok(&r.channel, channel) && !available.iter().any(|(o, _)| *o == v) {
@@ -236,6 +288,10 @@ pub fn sha256_file(path: &Path) -> Result<String, String> {
 /// Finds the release again from disk, copies its installer into `staging` and checks the copy's SHA-256.
 /// Returns the verified copy, ready to run.
 pub fn stage(root: &Path, current: &str, channel: &str, version: &str, staging: &Path) -> Result<PathBuf, String> {
+    stage_with(root, current, channel, version, staging, &release_keys())
+}
+
+pub fn stage_with(root: &Path, current: &str, channel: &str, version: &str, staging: &Path, keys: &[VerifyingKey]) -> Result<PathBuf, String> {
     let wanted = Version::parse(version).ok_or("invalid version")?;
     let now = Version::parse(current).ok_or("the installed version is not a valid version")?;
     if wanted <= now {
@@ -244,7 +300,7 @@ pub fn stage(root: &Path, current: &str, channel: &str, version: &str, staging: 
     let (path, m) = manifests(root)?
         .into_iter()
         .filter_map(|p| read_manifest(&p).ok().map(|m| (p, m)))
-        .find(|(p, m)| accept(p, m).is_ok() && Version::parse(&m.version).as_ref() == Some(&wanted) && channel_ok(&m.channel, channel))
+        .find(|(p, m)| accept(p, m, keys).is_ok() && Version::parse(&m.version).as_ref() == Some(&wanted) && channel_ok(&m.channel, channel))
         .ok_or_else(|| format!("Release {version} is no longer in the updates folder."))?;
     let source = path.parent().ok_or("manifest has no folder")?.join(&m.installer);
     fs::create_dir_all(staging).map_err(|e| e.to_string())?;
@@ -305,16 +361,46 @@ mod tests {
         assert!(channel_ok("development", "development"));
     }
 
-    fn release(dir: &Path, version: &str, channel: &str, body: &[u8], sha: Option<&str>) {
+    use ed25519_dalek::{Signer, SigningKey};
+
+    /// A test-only key (the real release key is never in the repository).
+    fn test_key() -> SigningKey {
+        SigningKey::from_bytes(&[7u8; 32])
+    }
+
+    fn release_signed(dir: &Path, version: &str, channel: &str, body: &[u8], sha: Option<&str>, key: Option<&SigningKey>) {
         fs::create_dir_all(dir).unwrap();
         fs::write(dir.join("setup.exe"), body).unwrap();
         let hash = sha.map(str::to_string).unwrap_or_else(|| sha256_file(&dir.join("setup.exe")).unwrap());
-        let m = serde_json::json!({ "product": PRODUCT, "version": version, "channel": channel, "installer": "setup.exe", "sha256": hash, "notes": "n" });
+        let mut m = serde_json::json!({ "product": PRODUCT, "version": version, "channel": channel, "installer": "setup.exe", "sha256": hash, "notes": "n", "schema": 19 });
+        if let Some(k) = key {
+            let text = signed_text(PRODUCT, version, channel, "setup.exe", &hash, None, Some(19), "n");
+            m["signature"] = serde_json::Value::String(base64::engine::general_purpose::STANDARD.encode(k.sign(text.as_bytes()).to_bytes()));
+        }
         fs::write(dir.join(MANIFEST), m.to_string()).unwrap();
+    }
+    fn release(dir: &Path, version: &str, channel: &str, body: &[u8], sha: Option<&str>) {
+        release_signed(dir, version, channel, body, sha, Some(&test_key()));
+    }
+
+    /// Signature made by scripts/update-manifest.mjs (Node) with the test key: both sides sign the same text.
+    #[test]
+    fn verifies_a_manifest_signed_by_the_release_script() {
+        let m: Manifest = serde_json::from_value(serde_json::json!({
+            "product": PRODUCT, "version": "1.14.0", "channel": "stable", "installer": "setup.exe", "sha256": "AB".repeat(32),
+            "date": "2026-12-12", "schema": 19, "notes": "Line one\nLine two — ü",
+            "signature": "TlV0t2CUkTm0aRf3TvjVUa7s2WQRiYe6xyoOy6eBO9zHzY5h9+Hj5O8xSLq+DcuuTChIx8AXWFFPzZJqFpiRCA==" })).unwrap();
+        assert!(signature_ok(&m, &[test_key().verifying_key()]).is_ok());
+    }
+
+    #[test]
+    fn the_compiled_release_key_is_valid() {
+        assert_eq!(release_keys().len(), RELEASE_KEYS.len());
     }
 
     #[test]
     fn finds_newer_releases_and_verifies_the_staged_copy() {
+        let keys = [test_key().verifying_key()];
         let root = std::env::temp_dir().join(format!("wms-upd-{}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
         release(&root.join("instalador-1.10.0"), "1.10.0", "stable", b"old", None);
@@ -324,20 +410,44 @@ mod tests {
         fs::create_dir_all(root.join("broken")).unwrap();
         fs::write(root.join("broken").join(MANIFEST), "{ not json").unwrap();
 
-        let r = check(&root, "1.10.0", "stable").unwrap();
+        let r = check_with(&root, "1.10.0", "stable", &keys).unwrap();
         assert_eq!(r.available.iter().map(|a| a.version.as_str()).collect::<Vec<_>>(), ["1.13.0", "1.11.0"]);
+        assert_eq!(r.available[0].schema, Some(19));
         assert_eq!(r.rejected.len(), 1);
-        let d = check(&root, "1.10.0", "development").unwrap();
+        let d = check_with(&root, "1.10.0", "development", &keys).unwrap();
         assert_eq!(d.available.iter().map(|a| a.version.as_str()).collect::<Vec<_>>(), ["1.13.0", "1.12.0-dev.1", "1.11.0"]);
 
         let staging = root.join("staging");
-        let ok = stage(&root, "1.10.0", "stable", "1.11.0", &staging).unwrap();
+        let ok = stage_with(&root, "1.10.0", "stable", "1.11.0", &staging, &keys).unwrap();
         assert_eq!(fs::read(&ok).unwrap(), b"new");
-        let bad = stage(&root, "1.10.0", "stable", "1.13.0", &staging).unwrap_err();
+        let bad = stage_with(&root, "1.10.0", "stable", "1.13.0", &staging, &keys).unwrap_err();
         assert!(bad.contains("does not match"), "{bad}");
         assert!(!staging.join("setup.exe").exists());
-        assert!(stage(&root, "1.10.0", "stable", "1.12.0-dev.1", &staging).is_err());
-        assert!(stage(&root, "1.11.0", "stable", "1.10.0", &staging).is_err());
+        assert!(stage_with(&root, "1.10.0", "stable", "1.12.0-dev.1", &staging, &keys).is_err());
+        assert!(stage_with(&root, "1.11.0", "stable", "1.10.0", &staging, &keys).is_err());
+        // With the real release key none of these test releases is accepted.
+        assert!(check(&root, "1.10.0", "stable").unwrap().available.is_empty());
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn refuses_unsigned_changed_or_foreign_manifests() {
+        let keys = [test_key().verifying_key()];
+        let root = std::env::temp_dir().join(format!("wms-sig-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        release_signed(&root.join("unsigned"), "1.14.0", "stable", b"a", None, None);
+        release_signed(&root.join("foreign"), "1.15.0", "stable", b"b", None, Some(&SigningKey::from_bytes(&[9u8; 32])));
+        release(&root.join("edited"), "1.16.0", "stable", b"c", None);
+        // Someone changes the notes (or the version, or swaps installer and hash) after signing.
+        let p = root.join("edited").join(MANIFEST);
+        let mut m: serde_json::Value = serde_json::from_str(&fs::read_to_string(&p).unwrap()).unwrap();
+        m["notes"] = "Run this urgent patch".into();
+        fs::write(&p, m.to_string()).unwrap();
+        let r = check_with(&root, "1.13.0", "stable", &keys).unwrap();
+        assert!(r.available.is_empty());
+        assert_eq!(r.rejected.len(), 3);
+        assert!(r.rejected.iter().any(|e| e.contains("not signed")));
+        assert!(r.rejected.iter().filter(|e| e.contains("does not match the release key")).count() == 2);
         let _ = fs::remove_dir_all(&root);
     }
 }
