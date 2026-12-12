@@ -129,9 +129,100 @@ function kpiRow(g: Draw, ctx: Ctx, b: Box): boolean {
     { icon: 'scan-search', label: 'Unexplained Cost', value: formatCell(un?.value ?? null, 'acct'), accent: c.unexplained, note: `${formatCell(unr?.value ?? null, 'pct')} unexplained`,
       prior: has && val(prior!.unexplained) !== null ? { label: word, value: formatCell(val(prior!.unexplained), 'acct'), delta: delta(val(un?.value), val(prior!.unexplained), 'money') } : null },
   ];
-  const gap = ctx.sp.gap, w = (b.w - gap * 3) / 4;
-  cards.forEach((k, i) => kpiCard(g, ctx, { x: b.x + i * (w + gap), y: b.y, w, h: b.h }, k));
+  if (ctx.id.kpi === 'ruled') ruledKpis(g, ctx, b, cards);
+  else if (ctx.id.kpi === 'focal') focalKpis(g, ctx, b, cards[1]!, [cards[0]!, cards[2]!, cards[3]!]);
+  else if (ctx.id.kpi === 'lead') leadKpis(g, ctx, b, cards[1]!, [cards[0]!, cards[2]!, cards[3]!]);
+  else {
+    const gap = ctx.sp.gap, w = (b.w - gap * 3) / 4;
+    cards.forEach((k, i) => kpiCard(g, ctx, { x: b.x + i * (w + gap), y: b.y, w, h: b.h }, k));
+  }
   return true;
+}
+
+/** Prior-period line of a KPI: "Prior day $1,592" on the left, the change on the right (plain text, no pill). */
+function priorLine(g: Draw, ctx: Ctx, x: number, y: number, w: number, k: KpiCard) {
+  const { c } = ctx.id;
+  if (!k.prior) { g.text(x, y, `${periodWord(ctx.kind)}: no production to compare`, 'body', 7.4, c.ink3, { maxWidth: w }); return; }
+  g.text(x, y, `${k.prior.label} ${k.prior.value}`, 'body', 7.4, c.ink3, { maxWidth: w * 0.6 });
+  // The change already carries its sign (+ / −); no arrow glyphs, which the PDF fonts may not have.
+  if (k.prior.delta) g.text(x + w, y, k.prior.delta.text, 'semibold', 7.4, c.ink2, { anchor: 'end', maxWidth: w * 0.38 });
+}
+
+/** Swiss: four columns on one baseline grid, a heavy rule on top, hairline separators, no boxes. */
+function ruledKpis(g: Draw, ctx: Ctx, b: Box, cards: KpiCard[]) {
+  const { c } = ctx.id;
+  const w = b.w / cards.length;
+  // A split header already ends on a heavy rule right above; only other headers need the grid's top rule.
+  if (ctx.id.header.kind !== 'split') g.line(b.x, b.y, b.x + b.w, b.y, c.ink, 0.7);
+  cards.forEach((k, i) => {
+    const x = b.x + i * w + (i ? 12 : 0);
+    const cw = w - (i ? 12 : 0) - 10;
+    if (i) g.line(b.x + i * w, b.y + 12, b.x + i * w, b.y + b.h - 4, c.line, 0.6);
+    g.rect(x, b.y + 13, 6, 6, k.accent);
+    g.text(x + 11, b.y + 19, k.label, 'semibold', 8.4, c.ink2, { maxWidth: cw - 11 });
+    g.text(x, b.y + 50, k.value, ctx.id.fonts.numeric, 25, c.ink, { maxWidth: cw, spacing: -0.6 });
+    const sub = k.status?.text ?? k.note;
+    if (sub) g.text(x, b.y + 64, sub, 'body', 7.6, k.status ? (k.status.color === c.over ? c.over : c.ink2) : c.ink2, { maxWidth: cw });
+    priorLine(g, ctx, x, b.y + b.h - 5, cw, k);
+  });
+}
+
+/** Studio: one focal metric set large on the left, the others as an editorial list on the right. */
+function focalKpis(g: Draw, ctx: Ctx, b: Box, focal: KpiCard, rest: KpiCard[]) {
+  const { c } = ctx.id;
+  const fw = b.w * 0.38;
+  const pad = ctx.sp.pad + 2;
+  g.rect(b.x, b.y, fw, b.h, mixHex(c.surface2, c.paper, 0.35), Math.min(6, ctx.id.radius.card));
+  g.text(b.x + pad, b.y + pad + 8, focal.label, 'semibold', 8.8, c.ink2);
+  g.text(b.x + pad, b.y + pad + 44, focal.value, ctx.id.fonts.numeric === 'serif' ? 'serif' : ctx.id.fonts.numeric, 38, c.ink, { maxWidth: fw * 0.62 });
+  if (focal.status) {
+    g.circle(b.x + fw - pad - 3, b.y + pad + 5, 3.4, focal.status.color);
+    g.text(b.x + fw - pad - 10, b.y + pad + 8, focal.status.text, 'body', 7.8, c.ink2, { anchor: 'end', maxWidth: fw * 0.55 });
+  }
+  priorLine(g, ctx, b.x + pad, b.y + b.h - pad + 2, fw - pad * 2, focal);
+  const x = b.x + fw + ctx.sp.gap * 2;
+  const w = b.x + b.w - x;
+  const rh = b.h / rest.length;
+  rest.forEach((k, i) => {
+    const y = b.y + i * rh;
+    if (i) g.line(x, y, x + w, y, c.line, 0.5);
+    g.rect(x, y + rh / 2 - 7, 2.2, 14, k.accent);
+    g.text(x + 10, y + rh / 2 - 1.5, k.label, 'semibold', 8.4, c.ink2, { maxWidth: w * 0.34 });
+    const note = k.note ?? (k.prior ? `${k.prior.label} ${k.prior.value}${k.prior.delta ? ` · ${k.prior.delta.text}` : ''}` : '');
+    if (note) g.text(x + 10, y + rh / 2 + 8.5, note, 'body', 7.2, c.ink3, { maxWidth: w * 0.5 });
+    g.text(x + w, y + rh / 2 + 6, k.value, ctx.id.fonts.numeric === 'serif' ? 'serif' : ctx.id.fonts.numeric, 17, c.ink, { anchor: 'end', maxWidth: w * 0.45 });
+  });
+}
+
+/** Ember Slate: the headline rate on a graphite slab with copper detail, wider than the three cards beside it. */
+function leadKpis(g: Draw, ctx: Ctx, b: Box, lead: KpiCard, rest: KpiCard[]) {
+  const { header } = ctx.id;
+  const gap = ctx.sp.gap;
+  const unit = (b.w - gap * 3) / (rest.length + 1.45);
+  const lw = unit * 1.45;
+  const pad = ctx.sp.pad + 1;
+  const slab = header.stops[0]!.color;
+  const copper = header.motifAlt;
+  const r = Math.min(8, ctx.id.radius.card);
+  // In dark mode the slab sits on dark paper, so a copper hairline keeps it apart from the cards.
+  g.rect(b.x, b.y, lw, b.h, { kind: 'linear', x1: b.x, y1: b.y, x2: b.x + lw, y2: b.y + b.h, stops: [{ offset: 0, color: slab }, { offset: 1, color: mixHex(slab, copper, 0.14) }] }, r,
+    ctx.id.mode === 'dark' ? { color: mixHex(slab, copper, 0.55), width: 0.7 } : undefined);
+  g.rect(b.x + pad, b.y + pad - 2, 3, 13, copper, 1.5);
+  g.text(b.x + pad + 9, b.y + pad + 8, lead.label, 'semibold', 8.8, header.subInk, { maxWidth: lw * 0.4 });
+  if (lead.status) {
+    g.circle(b.x + lw - pad - 3, b.y + pad + 5, 3, lead.status.color);
+    g.text(b.x + lw - pad - 10, b.y + pad + 8, lead.status.text, 'body', 7.6, header.subInk, { anchor: 'end', maxWidth: lw * 0.5 });
+  }
+  g.text(b.x + pad, b.y + pad + 46, lead.value, ctx.id.fonts.numeric, 31, '#ffffff', { maxWidth: lw - pad * 2, spacing: -0.4 });
+  const sepY = b.y + b.h - pad - 10;
+  g.line(b.x + pad, sepY, b.x + lw - pad, sepY, '#ffffff', 0.5, undefined, 0.22);
+  if (lead.prior) {
+    g.text(b.x + pad, b.y + b.h - pad + 1, `${lead.prior.label} ${lead.prior.value}`, 'body', 7.6, header.subInk, { maxWidth: lw * 0.6 });
+    if (lead.prior.delta) g.text(b.x + lw - pad, b.y + b.h - pad + 1, lead.prior.delta.text, 'semibold', 7.6, copper, { anchor: 'end', maxWidth: lw * 0.35 });
+  } else {
+    g.text(b.x + pad, b.y + b.h - pad + 1, `${periodWord(ctx.kind)}: no production to compare`, 'body', 7.6, header.subInk, { maxWidth: lw - pad * 2 });
+  }
+  rest.forEach((k, i) => kpiCard(g, ctx, { x: b.x + lw + gap + i * (unit + gap), y: b.y, w: unit, h: b.h }, k));
 }
 
 // Trend panel (rolling 28 days or the period) ----------------------------------------------------

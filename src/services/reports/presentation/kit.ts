@@ -183,6 +183,29 @@ export class Draw {
         this.rect(x, y, w, h, o.tint ?? c.paper, r);
         if (!o.flat) this.rect(x, y, w, id.style === 'swiss' ? 2.2 : 1.4, c.ink);
         break;
+      case 'frame': {
+        // Technical frame: a thin steel outline, amber corner ticks top-left and bottom-right, like a drawing border.
+        const steel = mixHex(c.lineStrong, c.accent, 0.25);
+        this.rect(x, y, w, h, o.tint ?? mixHex(c.surface, c.paper, 0.35), r, { color: mixHex(c.line, steel, 0.5), width: 0.55 });
+        if (!o.flat) {
+          const amber = id.header.motifAlt;
+          const k = Math.min(16, w * 0.12, h * 0.3);
+          this.path(polyline([[x, y + k], [x, y], [x + k, y]]), undefined, { color: amber, width: 1.5 });
+          this.path(polyline([[x + w, y + h - k], [x + w, y + h], [x + w - k, y + h]]), undefined, { color: amber, width: 1.5 });
+          this.rect(x + k + 4, y - 0.4, Math.min(26, w * 0.18), 0.9, steel);
+        }
+        break;
+      }
+      case 'ember': {
+        // Ember Slate: a flat warm surface with a graphite hairline and one short copper stroke on the top edge.
+        const graphite = mixHex(c.lineStrong, this.id.header.stops[0]!.color, 0.3);
+        this.rect(x, y, w, h, o.tint ?? mixHex(c.surface, c.paper, 0.25), r, { color: mixHex(c.line, graphite, 0.35), width: 0.6 });
+        if (!o.flat) {
+          const inset = typeof r === 'number' ? Math.max(r, 10) : 10;
+          this.rect(x + inset, y - 0.6, Math.min(34, w * 0.2), 1.8, this.id.header.motifAlt, 0.9);
+        }
+        break;
+      }
       case 'slab':
         this.rect(x, y, w, h, o.tint ?? mixHex(c.surface2, c.paper, 0.45), r, { color: mixHex(c.line, c.paper, 0.1), width: 0.6 });
         if (!o.flat) this.rect(x, y + 8, 2.6, Math.max(0, h - 16), accent, 1.3);

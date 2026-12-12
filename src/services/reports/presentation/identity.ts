@@ -13,7 +13,9 @@ export type Mode = 'light' | 'dark';
 
 export type MotifKind = 'pearl' | 'editorial' | 'gauge' | 'swiss' | 'modules' | 'trace' | 'canopy' | 'ribbons' | 'drafting' | 'shards' | 'contours' | 'beams';
 export type HeaderKind = 'band' | 'editorial' | 'split' | 'tiles';
-export type CardKind = 'glass' | 'outline' | 'soft' | 'tile' | 'notch' | 'leaf' | 'console' | 'rule' | 'slab' | 'neumorphism';
+export type CardKind = 'glass' | 'outline' | 'soft' | 'tile' | 'notch' | 'leaf' | 'console' | 'rule' | 'slab' | 'neumorphism' | 'frame' | 'ember';
+/** Composition of the headline KPIs: equal cards, ruled columns (Swiss), one focal metric (Studio) or technical frames. */
+export type KpiLayout = 'cards' | 'ruled' | 'focal' | 'technical' | 'lead';
 export type BarStyle = (typeof BAR_STYLES)[number];
 export type LineStyle = 'straight' | 'smooth';
 export type TrendStyle = 'bars' | 'area' | 'points' | 'lollipop';
@@ -42,6 +44,7 @@ export interface PrintIdentity {
   /** Corner radii of cards: uniform, or asymmetric for organic themes. */
   cardRadii: number | [number, number, number, number];
   card: CardKind;
+  kpi: KpiLayout;
   chip: 'circle' | 'square' | 'squircle' | 'leaf' | 'none';
   chart: { bar: BarStyle; line: LineStyle; trend: TrendStyle };
   /** Letter spacing of small labels. */
@@ -119,6 +122,7 @@ interface Spec {
   /** Second motif colour when the theme's rate colour is not the right light (amber edge light, ember glow). */
   alt?: (c: PrintColors) => string;
   card: CardKind;
+  kpi?: KpiLayout;
   chip: PrintIdentity['chip'];
   radius: number;
   cardRadii?: [number, number, number, number];
@@ -132,12 +136,12 @@ const light = (hex: string, t: number) => mixHex(hex, '#ffffff', t);
 const SPECS: Record<PrintStyle, Spec> = {
   glass: { name: 'Glass', description: 'Pearl glass, emerald depth and luminous charts.', texture: 'Pearl curves', display: 'rounded', header: 'band', motif: 'pearl', card: 'glass', chip: 'circle', radius: 12,
     stops: (c) => [dark(c.accent, 0.28), c.accent, mixHex(c.rate, c.accent, 0.35)] },
-  studio: { name: 'Studio', description: 'Editorial graphite with serif headlines and quiet rules.', texture: 'Editorial rules', display: 'serif', header: 'editorial', motif: 'editorial', card: 'rule', chip: 'none', radius: 4,
+  studio: { name: 'Studio', description: 'Editorial graphite with serif headlines and quiet rules.', texture: 'Editorial rules', display: 'serif', header: 'editorial', motif: 'editorial', card: 'rule', kpi: 'focal', chip: 'none', radius: 4,
     stops: (c) => [c.ink, mixHex(c.ink, c.rate, 0.25)] },
   field: { name: 'Field', description: 'Instrument panels, lime signals and compact figures.', texture: 'Gauge ticks', display: 'bold', numeric: 'mono', header: 'band', motif: 'gauge', card: 'slab', chip: 'square', radius: 4, tracking: 0.2,
     // Instrument black in both modes (in dark reports the ink is light, so it cannot be the base).
     stops: (c) => ['#151913', mixHex('#151913', c.accent, 0.32)] },
-  swiss: { name: 'Swiss Minimal', description: 'Strict grid, solid blocks and strong type.', texture: 'Typographic grid', display: 'bold', header: 'split', motif: 'swiss', card: 'rule', chip: 'square', radius: 0, tracking: -0.1,
+  swiss: { name: 'Swiss Minimal', description: 'Strict grid, solid blocks and strong type.', texture: 'Typographic grid', display: 'bold', header: 'split', motif: 'swiss', card: 'rule', kpi: 'ruled', chip: 'square', radius: 0, tracking: -0.1,
     stops: (c) => [c.accent, c.accent] },
   bento: { name: 'Bento Analytics', description: 'Rounded modules in lavender and sage.', texture: 'Rounded modules', display: 'rounded', header: 'tiles', motif: 'modules', card: 'tile', chip: 'squircle', radius: 14,
     stops: (c) => [dark(c.accent, 0.2), c.accent, mixHex(c.accent, c.cat[1]!, 0.45)] },
@@ -149,11 +153,11 @@ const SPECS: Record<PrintStyle, Spec> = {
     stops: (c) => [dark(c.accent, 0.45), c.accent, mixHex(c.cat[2]!, c.accent, 0.35), mixHex(c.rate, c.cat[2]!, 0.4)] },
   blueprint: { name: 'Blueprint', description: 'Engineering drawings, centre lines and precise marks.', texture: 'Drafting lines', display: 'monoBold', numeric: 'mono', header: 'band', motif: 'drafting', card: 'notch', chip: 'square', radius: 2,
     stops: (c) => [dark(c.accent, 0.3), c.accent] },
-  'ember-slate': { name: 'Ember Slate', description: 'Volcanic slate with a warm ember glow.', texture: 'Slate shards', display: 'grotesk', header: 'band', motif: 'shards', alt: () => '#f39a63', card: 'glass', chip: 'squircle', radius: 12,
+  'ember-slate': { name: 'Ember Slate', description: 'Volcanic slate with a warm ember glow.', texture: 'Slate shards', display: 'grotesk', header: 'band', motif: 'shards', alt: () => '#f39a63', card: 'ember', kpi: 'lead', chip: 'squircle', radius: 8,
     stops: () => ['#29232a', '#47313a', '#74452e'] },
   dune: { name: 'Dune', description: 'Sandstone tones and topographic contour lines.', texture: 'Topographic contours', display: 'serif', header: 'band', motif: 'contours', card: 'soft', chip: 'circle', radius: 12,
     stops: (c) => [dark(c.accent, 0.35), dark(c.accent, 0.08), light(c.accent, 0.12)] },
-  'immersive-industrial': { name: 'Immersive Industrial', description: 'Graphite architecture, amber edge light and blue steel.', texture: 'Lit planes', display: 'grotesk', numeric:'mono', header:'band', motif:'beams', alt: () => '#f2b868', card:'glass', chip:'squircle', radius:10, stops:()=>['#14212c','#34404a','#795127'] },
+  'immersive-industrial': { name: 'Immersive Industrial', description: 'Graphite architecture, amber edge light and blue steel.', texture: 'Lit planes', display: 'grotesk', numeric:'mono', header:'band', motif:'beams', alt: () => '#f2b868', card:'frame', kpi:'technical', chip:'squircle', radius:6, stops:()=>['#14212c','#34404a','#795127'] },
 };
 
 const HERO_TO_TREND: Record<string, TrendStyle> = { area: 'area', bar: 'bars', dots: 'points', line: 'area', matrix: 'bars' };
@@ -182,7 +186,7 @@ export function printIdentity(style: string | undefined, mode: Mode = 'light'): 
     motif: spec.motif,
     radius: { card: spec.radius, chip: Math.min(spec.radius, 8), bar: Math.min(3, spec.radius / 3) },
     cardRadii: spec.cardRadii ?? spec.radius,
-    card: spec.card, chip: spec.chip,
+    card: spec.card, kpi: spec.kpi ?? 'cards', chip: spec.chip,
     chart: { bar: preset.barStyle, line: preset.lineStyle, trend: HERO_TO_TREND[preset.heroStyle] ?? 'bars' },
     tracking: spec.tracking ?? 0,
   };

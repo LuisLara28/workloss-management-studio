@@ -175,6 +175,19 @@ Phase 4 is complete for the items above.
 - The daily report already met section 22 (Rolling 28 Days first, then the day; machines, classes, priority programs,
   top defects, FL1/FL2 defect charts, Program + Class cards); unchanged.
 
+### 5b — Report design per theme (done)
+
+- Themes now change the composition of the KPI band, not only colours (`PrintIdentity.kpi`):
+  - Swiss: four columns on one grid, no boxes, hairline separators, square colour keys.
+  - Studio: Workloss % as a large focal panel; the other three as an editorial list with right-aligned values.
+  - Ember Slate: Workloss % on a graphite slab with copper detail, wider than the three flat cards beside it;
+    cards are flat warm surfaces with one short copper stroke (new card kind `ember`, replaces glass).
+  - Immersive Industrial: technical frames (steel outline, amber corner ticks) on every card (`frame`).
+  - Other themes keep the equal cards.
+- Status colours stay semantic in every layout (above target is the theme's "over" colour, never the accent).
+- Same data and numbers in all layouts; only placement changes. The interactive preview, PDF and image exports
+  draw from the same scene, so they match.
+
 ## Known issues
 
 - WebGL context not explicitly released on unmount (see above).
