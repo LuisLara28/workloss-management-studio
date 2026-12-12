@@ -29,7 +29,7 @@ function Bars({ rows, value, label, fmt }: { rows: { key: string; v: number; det
       <ul className="space-y-1">
         {rows.map((r) => (
           <li key={r.key} className="grid grid-cols-[minmax(0,9rem)_1fr_5.5rem] items-center gap-2 text-xs" title={r.detail}>
-            <span className="truncate">{r.key}</span>
+            <span className="truncate" title={r.key}>{r.key}</span>
             <span className="relative h-2.5 rounded-sm bg-surface-2"><span className="absolute inset-y-0 left-0 rounded-[3px] bg-bad/65" style={{ width: `${(Math.max(0, r.v) / max) * 100}%` }} /></span>
             <span className="text-right tabular">{fmt(r.v)}</span>
           </li>
@@ -98,7 +98,7 @@ export function ProgramProfile({
           <Card key={l} className="px-3 py-2">
             <p className="text-2xs text-ink-3">{l}</p>
             <p className="text-lg font-medium tabular">{v}</p>
-            {s && <p className="truncate text-2xs text-ink-3">{s}</p>}
+            {s && <p className="truncate text-2xs text-ink-3" title={s}>{s}</p>}
             {l === 'Workloss %' && <Sparkline values={card.weekly.map((w) => w.rate)} target={card.target.target} className="mt-1 h-6" />}
           </Card>
         ))}
@@ -155,8 +155,8 @@ export function ProgramProfile({
           <Card>
             <CardHeader title="Related investigations and actions" />
             <div className="grid gap-4 p-4 md:grid-cols-2 text-xs">
-              <ul className="space-y-1">{d.investigations.map((i) => <li key={i.id} className="flex justify-between gap-2"><Link to="/investigations" className="truncate hover:underline">{i.code} · {i.title}</Link><Badge tone={i.status === 'closed' ? 'neutral' : 'warn'}>{i.status.replace(/_/g, ' ')}</Badge></li>)}{!d.investigations.length && <li className="text-ink-3">No investigations for this program.</li>}</ul>
-              <ul className="space-y-1">{d.actions.map((a) => <li key={a.id} className="flex justify-between gap-2"><Link to="/actions" className="truncate hover:underline">{a.code} · {a.title}</Link><span className="shrink-0 text-ink-3">{a.status.replace(/_/g, ' ')}{a.due ? ` · due ${shortDate(a.due)}` : ''}</span></li>)}{!d.actions.length && <li className="text-ink-3">No actions for this program.</li>}</ul>
+              <ul className="space-y-1">{d.investigations.map((i) => <li key={i.id} className="flex justify-between gap-2"><Link to={`/investigations/${i.id}`} className="truncate hover:underline" title={`${i.code} · ${i.title}`}>{i.code} · {i.title}</Link><Badge tone={i.status === 'closed' ? 'neutral' : 'warn'}>{i.status.replace(/_/g, ' ')}</Badge></li>)}{!d.investigations.length && <li className="text-ink-3">No investigations for this program.</li>}</ul>
+              <ul className="space-y-1">{d.actions.map((a) => <li key={a.id} className="flex justify-between gap-2"><Link to="/actions" className="truncate hover:underline" title={`${a.code} · ${a.title}`}>{a.code} · {a.title}</Link><span className="shrink-0 text-ink-3">{a.status.replace(/_/g, ' ')}{a.due ? ` · due ${shortDate(a.due)}` : ''}</span></li>)}{!d.actions.length && <li className="text-ink-3">No actions for this program.</li>}</ul>
             </div>
           </Card>
         </>

@@ -18,6 +18,7 @@ import type { FlameOee, Ratio } from '@/services/productivity/kpi';
 import type { DailyRow } from '@/repositories/productivity-flame.repo';
 import { cn } from '@/utils/cn';
 import { hours, num, shortDate } from '@/utils/format';
+import { usePageSession } from '@/hooks/use-page-session';
 
 export const pct1 = (v: number | null | undefined) => (v === null || v === undefined ? '—' : `${(v * 100).toFixed(1)}%`);
 export const h1 = (v: number | null | undefined) => hours(v, 1);
@@ -91,8 +92,8 @@ function bucketLabel(bucket: string, grain: Grain): string {
 }
 
 export function TrendCard({ daily, machine }: { daily: DailyRow[]; machine: string }) {
-  const [metric, setMetric] = useState<Metric>('oee');
-  const [grain, setGrain] = useState<Grain>('week');
+  const [metric, setMetric] = usePageSession<Metric>(`flame.trend.metric.${machine}`, 'oee');
+  const [grain, setGrain] = usePageSession<Grain>('flame.trend.grain', 'week');
   const points = useMemo(() => trend(daily, grain), [daily, grain]);
   const machines = machine === 'both' ? ['SLF01', 'SLF02'] : [machine];
   const series = machine === 'both' ? [...machines, 'both'] : machines;
@@ -194,7 +195,7 @@ interface PillarDatum {
  * summed components; or the same planned hours split into productive time and the loss of each pillar.
  */
 export function PillarsCard({ daily }: { daily: DailyRow[] }) {
-  const [view, setView] = useState<'rates' | 'hours'>('rates');
+  const [view, setView] = usePageSession<'rates' | 'hours'>('flame.pillars.view', 'rates');
   const [grain, setGrain] = useState<Grain>('day');
   const data: PillarDatum[] = useMemo(
     () =>
@@ -545,7 +546,7 @@ export function OrdersCard({ orders, program, onClearProgram, onOpen }: { orders
 
 export function ShiftsCard({ oee, events, crew }: { oee: OeeRowLite[]; events: EventLite[]; crew: CrewRow[] }) {
   const clock = useSettings().data?.eventClock ?? 'us_central';
-  const [group, setGroup] = useState<ShiftGroup>('shift');
+  const [group, setGroup] = usePageSession<ShiftGroup>('flame.shifts.group', 'shift');
   const { rows, unallocated } = useMemo(() => shiftAllocation(oee, events, clock, crew, group), [oee, events, clock, crew, group]);
   const noCrew = group !== 'shift' && rows.every((r) => ['Unassigned', 'Not tracked', 'Unknown time'].includes(r.group));
   return (

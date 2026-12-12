@@ -28,6 +28,7 @@ import { shiftISO, weekStartISO } from '@/utils/dates';
 import { date, money, num, pct, pp, shortDate, signedPct } from '@/utils/format';
 import { BarChart3 } from 'lucide-react';
 import { DefectScopeFilter, scopeLabel, useDefectScope } from '@/features/filters/DefectScope';
+import { usePageSession } from '@/hooks/use-page-session';
 
 function useCfg() {
   return useSettings().data?.calcConfig;
@@ -56,7 +57,7 @@ export function ParetoSection({ filters }: { filters: GlobalFilters }) {
   const base = useCfg();
   const defectScope = useDefectScope(base);
   const panel = useOrderPanel();
-  const [dim, setDim] = useState<ShownDimension>('program');
+  const [dim, setDim] = usePageSession<ShownDimension>('analytics.pareto.dim', 'program');
   // Defects follow the category filter of the defect views; other dimensions use the rules unchanged.
   const cfg = dim === 'defect' ? defectScope.scoped : base;
   const targets = useTargets();
@@ -353,7 +354,7 @@ export function HeatmapSection({ filters }: { filters: GlobalFilters }) {
   const defectScope = useDefectScope(base);
   const panel = useOrderPanel();
   const targets = useTargets();
-  const [mode, setMode] = useState<'machine_day' | 'program_week'>('machine_day');
+  const [mode, setMode] = usePageSession<'machine_day' | 'program_week'>('analytics.heatmap.mode', 'machine_day');
   const [measure, setMeasure] = useState<'rate' | 'net' | 'defect'>('defect');
   const cfg = measure === 'defect' ? defectScope.scoped : base;
   const q = useQuery({

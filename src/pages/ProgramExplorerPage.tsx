@@ -21,6 +21,7 @@ import { programCards, sortCards, type ExplorerGrouping, type ExplorerSort } fro
 import { getRawSetting } from '@/repositories/settings.repo';
 import { shiftISO } from '@/utils/dates';
 import { date } from '@/utils/format';
+import { usePageSession } from '@/hooks/use-page-session';
 
 type Preset = '7' | '14' | '28' | '91' | '182' | '365' | 'custom';
 const PRESETS: { value: Preset; label: string }[] = [
@@ -50,12 +51,12 @@ export function ProgramExplorerPage() {
       return n;
     }, { replace: true });
 
-  const [query, setQuery] = useState('');
-  const [sort, setSort] = useState<ExplorerSort>('net');
-  const [onlyAbove, setOnlyAbove] = useState(false);
-  const [onlyOpen, setOnlyOpen] = useState(false);
+  const [query, setQuery] = usePageSession('programs.query', '');
+  const [sort, setSort] = usePageSession<ExplorerSort>('programs.sort', 'net');
+  const [onlyAbove, setOnlyAbove] = usePageSession('programs.onlyAbove', false);
+  const [onlyOpen, setOnlyOpen] = usePageSession('programs.onlyOpen', false);
   const [limit, setLimit] = useState(PAGE);
-  const [picked, setPicked] = useState<string[]>([]);
+  const [picked, setPicked] = usePageSession<string[]>('programs.picked', []);
   const [compare, setCompare] = useState<{ title: string; items: CompareItem[] } | null>(null);
   const filter = useMemo(() => ({ from, to, machineIds: [], programIds: [], classIds: [] }), [from, to]);
   const targets = useQuery({ queryKey: ['targets-list'], queryFn: async () => listTargets(await getDb()) });

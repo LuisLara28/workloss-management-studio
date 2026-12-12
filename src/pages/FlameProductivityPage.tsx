@@ -13,6 +13,7 @@ import { useResolvedOee } from '@/features/productivity/oee';
 import { OeeStudioCard, SixBigLossesCard } from '@/features/flame/OeeStudio';
 import { CaptureEvidenceButton } from '@/features/evidence/CaptureEvidence';
 import type { FlameOrder } from '@/services/productivity/flame';
+import { usePageSession } from '@/hooks/use-page-session';
 
 /**
  * Flame Productivity (Manufacturing Performance Studio, phase 2): OEE of the flame laminators SLF01 and SLF02 from the
@@ -21,7 +22,7 @@ import type { FlameOrder } from '@/services/productivity/flame';
 export function FlameProductivityPage() {
   const sel = useFlameSelection();
   const q = useFlameData(sel.filter, sel.previousFilter);
-  const [program, setProgram] = useState<string | null>(null);
+  const [program, setProgram] = usePageSession<string | null>('flame.program', null);
   const [order, setOrder] = useState<FlameOrder | null>(null);
   const d = q.data;
   const days = d ? [...new Set(d.daily.map((r) => r.date))].sort() : [];

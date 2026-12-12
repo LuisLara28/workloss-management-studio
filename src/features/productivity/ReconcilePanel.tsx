@@ -8,6 +8,7 @@ import { reconcile, type RunDiscrepancy } from '@/services/productivity/kpi';
 import { RunKeySheet } from './Drilldowns';
 import { count, hours, monthLabel } from './labels';
 import { PQ, useActivePeriods } from './state';
+import { usePageSession } from '@/hooks/use-page-session';
 
 const KIND_LABEL: Record<RunDiscrepancy['kind'], string> = { difference: 'Both sources, different hours', only_in_oee: 'Only in the OEE export', only_in_events: 'Only in the event log' };
 const th = 'border-b border-line px-2.5 py-1.5 text-left font-medium text-ink-3 whitespace-nowrap';
@@ -22,7 +23,7 @@ const Diff = ({ a, b }: { a: number | null; b: number | null }) => {
 /** The OEE export against the machine event log. Differences are listed, never resolved in favour of either file. */
 export function ReconcilePanel() {
   const periods = useActivePeriods();
-  const [month, setMonth] = useState('all');
+  const [month, setMonth] = usePageSession('productivity.reconcile.month', 'all');
   const [open, setOpen] = useState<RunDiscrepancy | null>(null);
   const f = month === 'all' ? {} : { periodKeys: [month] };
   const q = useQuery({ queryKey: [...PQ, 'reconcile', month], queryFn: async () => reconcile(await getDb(), f) });

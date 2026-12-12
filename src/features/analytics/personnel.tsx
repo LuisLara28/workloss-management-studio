@@ -12,6 +12,7 @@ import { resolveTarget } from '@/services/targets.service';
 import { useTargets } from '@/features/targets/use-targets';
 import type { GlobalFilters } from '@/types/filters';
 import { money, pct, num, shortDate } from '@/utils/format';
+import { usePageSession } from '@/hooks/use-page-session';
 
 const GROUP_LABEL: Record<PersonnelDimension, string> = { shift: 'shift', supervisor: 'supervisor', leader: 'leader', machineShift: 'machine and shift' };
 /** Groups that are not a person (no schedule, not applicable, conflicts): shown, but muted and after the people. */
@@ -24,7 +25,7 @@ export function PersonnelSection({ filters }: { filters: GlobalFilters }) {
   const [auditMessage, setAuditMessage] = useState('');
   const [exporting, setExporting] = useState(false);
   // Workloss % by default: it compares groups that ran very different volumes on equal terms.
-  const [metric, setMetric] = useState<'net' | 'rate'>('rate');
+  const [metric, setMetric] = usePageSession<'net' | 'rate'>('analytics.personnel.metric', 'rate');
   const exportAudit = async () => {
     if (!cfg) return;
     setExporting(true);

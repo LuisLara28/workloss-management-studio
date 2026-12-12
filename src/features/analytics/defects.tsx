@@ -22,6 +22,7 @@ import { date, money, num, pct, shortDate } from '@/utils/format';
 import { Bug } from 'lucide-react';
 import { ClassTag } from './class-tag';
 import { DefectScopeFilter, scopeLabel as scopeName, useDefectScope } from '@/features/filters/DefectScope';
+import { usePageSession } from '@/hooks/use-page-session';
 
 const SERIES = ['var(--series-1)', 'var(--series-2)', 'var(--series-3)', 'var(--series-4)', 'var(--series-5)'];
 
@@ -51,7 +52,7 @@ export function DefectsSection({ filters }: { filters: GlobalFilters }) {
   const cfg = defectScope.scoped;
   const panel = useOrderPanel();
   const start = useStartInvestigation();
-  const [group, setGroup] = useState<DefectGroup>('program');
+  const [group, setGroup] = usePageSession<DefectGroup>('analytics.defects.group', 'program');
   const [focus, setFocus] = useState<Focus | null>(null);
   const [showAll, setShowAll] = useState(false);
   const scoped = focusFilter(filters, focus);

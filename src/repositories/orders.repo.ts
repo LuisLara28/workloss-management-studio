@@ -5,13 +5,29 @@ import type { CalcConfig } from '@/validators/calc-config.schema';
 import { defectCategorySql, orderJoins, orderWhere, preLamExpr, rateSql, LISTED } from './workloss-sql';
 import type { DefectCategory } from '@/services/calc/defect-categories';
 
+/**
+ * Fields the Production Orders search can pick values from. Plain fields are columns of the order query; Program
+ * Nameplate and PLM Code exist only in the retained Cognos rows (raw_data "Program" and "PPS - Program"), so an order
+ * matches when any of its Workloss rows carries the value.
+ */
 export const ORDER_SEARCH_FIELDS = {
-  order: 'po.order_number',
-  stockItem: 'po.stock_item',
-  program: 'p.code',
-  flameSetup: 'po.flame_setup',
-} as const;
+  order: { column: 'po.order_number' },
+  stockItem: { column: 'po.stock_item' },
+  program: { column: 'p.code' },
+  flameSetup: { column: 'po.flame_setup' },
+  nameplate: { raw: 'Program' },
+  plm: { raw: 'PPS - Program' },
+  machine: { column: 'm.code' },
+  class: { column: 'c.code' },
+} as const satisfies Record<string, { column: string } | { raw: string }>;
 export type OrderSearchField = keyof typeof ORDER_SEARCH_FIELDS;
+const rawValue = (key: string) => `TRIM(CAST(json_extract(wr.raw_data, '$."${key}"') AS TEXT))`;
+function searchClause(field: OrderSearchField): string {
+  const f = ORDER_SEARCH_FIELDS[field];
+  return 'column' in f
+    ? `${f.column} COLLATE NOCASE = ?`
+    : `po.id IN (SELECT wr.production_order_id FROM workloss_records wr WHERE wr.raw_data IS NOT NULL AND json_valid(wr.raw_data) AND ${rawValue(f.raw)} = ? COLLATE NOCASE)`;
+}
 
 export interface OrderQuery extends WorklossFilter {
   searchField?: OrderSearchField;
@@ -83,12 +99,12 @@ function where(q: OrderQuery, cfg: CalcConfig): { sql: string; params: SqlValue[
   const params = [...w.params];
   const s = q.search?.trim();
   if (s) {
-    parts.push('(po.order_number LIKE ? OR p.code LIKE ? OR IFNULL(po.stock_item, \'\') LIKE ? OR IFNULL(po.flame_setup, \'\') LIKE ?)');
+    parts.push('(po.order_number LIKE ? OR p.code LIKE ? OR IFNULL(po.stock_item, \'\') LIKE ? OR IFNULL(po.flame_setup, \'\') LIKE ? OR m.code LIKE ? OR IFNULL(c.code, \'\') LIKE ?)');
     const like = `%${s}%`;
-    params.push(like, like, like, like);
+    params.push(like, like, like, like, like, like);
   }
   if (q.searchField && q.searchValue?.trim()) {
-    parts.push(`${ORDER_SEARCH_FIELDS[q.searchField]} COLLATE NOCASE = ?`);
+    parts.push(searchClause(q.searchField));
     params.push(q.searchValue.trim());
   }
   if (q.personnelShift) { parts.push('person.shift = ?'); params.push(q.personnelShift); }
@@ -159,7 +175,18 @@ function toRow(r: Record<string, unknown>, cfg: CalcConfig): OrderRow {
 /** Distinct values in the same scope as Production Orders, before applying the category selection. */
 export async function listOrderSearchValues(db: DbAdapter, q: OrderQuery, cfg: CalcConfig, field: OrderSearchField): Promise<string[]> {
   const w = where({ ...q, search: undefined, searchField: undefined, searchValue: undefined }, cfg);
-  const col = ORDER_SEARCH_FIELDS[field];
+  const f = ORDER_SEARCH_FIELDS[field];
+  if ('raw' in f) {
+    const rows = await db.select<{ value: string }>(
+      `SELECT DISTINCT ${rawValue(f.raw)} AS value FROM workloss_records wr
+        WHERE wr.production_order_id IN (SELECT po.id FROM ${from(cfg)} WHERE ${w.sql})
+          AND wr.raw_data IS NOT NULL AND json_valid(wr.raw_data) AND ${rawValue(f.raw)} <> ''
+        ORDER BY value COLLATE NOCASE`,
+      w.params,
+    );
+    return rows.map(r => String(r.value));
+  }
+  const col = f.column;
   const rows = await db.select<{ value: string }>(
     `SELECT DISTINCT CAST(${col} AS TEXT) AS value FROM ${from(cfg)} WHERE ${w.sql}
       AND ${col} IS NOT NULL AND trim(CAST(${col} AS TEXT)) <> '' ORDER BY value COLLATE NOCASE`,

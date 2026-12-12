@@ -13,6 +13,7 @@ import {
 import { NO_REASON } from '@/services/productivity/downtime';
 import { cn } from '@/utils/cn';
 import { num, shortDate } from '@/utils/format';
+import { usePageSession } from '@/hooks/use-page-session';
 
 const fmt = (m: DowntimeMetric, v: number | null) => (v === null ? '—' : m === 'hours' ? `${h1(v)} h` : m === 'events' ? num(v) : m === 'average' ? `${(v * 60).toFixed(0)} min` : pct1(v));
 const SEQ = ['var(--seq-1)', 'var(--seq-2)', 'var(--seq-3)', 'var(--seq-4)', 'var(--seq-5)', 'var(--seq-6)'];
@@ -72,9 +73,9 @@ function Ranked({ data, metric, onOpen }: { data: BreakdownRow[]; metric: Downti
 }
 
 export function DowntimeAnalyticsCard({ rows, onOpen, onMachine }: { rows: DayRow[]; onOpen: (q: EventListQuery, title: string) => void; onMachine: (m: string) => void }) {
-  const [scope, setScope] = useState<DowntimeScope>('unplanned');
+  const [scope, setScope] = usePageSession<DowntimeScope>('downtime.analytics.scope', 'unplanned');
   const [dimension, setDimension] = useState<DowntimeDimension>('reason');
-  const [metric, setMetric] = useState<DowntimeMetric>('hours');
+  const [metric, setMetric] = usePageSession<DowntimeMetric>('downtime.analytics.metric', 'hours');
   const data = useMemo(() => breakdown(rows, dimension, metric, scope), [rows, dimension, metric, scope]);
   const points = useMemo(() => frequencyDuration(rows, dimension, scope), [rows, dimension, scope]);
   const heat = useMemo(() => machineDayHeatmap(rows, metric, scope), [rows, metric, scope]);

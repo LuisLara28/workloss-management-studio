@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { AlertTriangle } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Card, CardHeader } from '@/components/ui/card';
 import { Segmented } from '@/components/ui/segmented';
 import { getDb } from '@/database/client';
@@ -8,6 +8,7 @@ import type { ProdFilter } from '@/repositories/productivity-kpi.repo';
 import { coverage, downtime, flameOee, inspectionKpis, rollQuantities, type FlameOee } from '@/services/productivity/kpi';
 import { KpiStatusBadge, PreliminaryBadge, RatioCell, count, hours, monthLabel, useKpiApproved } from './labels';
 import { PQ, useActivePeriods } from './state';
+import { usePageSession } from '@/hooks/use-page-session';
 
 const th = 'border-b border-line px-2.5 py-1.5 text-left font-medium text-ink-3 whitespace-nowrap';
 const thr = `${th} text-right`;
@@ -56,7 +57,7 @@ function OeeRow({ k, label, strong }: { k: FlameOee; label: ReactNode; strong?: 
  */
 export function KpiPanel() {
   const periods = useActivePeriods();
-  const [month, setMonth] = useState('all');
+  const [month, setMonth] = usePageSession('productivity.kpi.month', 'all');
   const f: ProdFilter = month === 'all' ? {} : { periodKeys: [month] };
   const q = useQuery({
     queryKey: [...PQ, 'kpis', month],

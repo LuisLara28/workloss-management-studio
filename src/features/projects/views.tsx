@@ -40,7 +40,7 @@ export function PortfolioView({ rows, loading, onOpen }: { rows: ProjectRow[]; l
       accessorKey: 'name',
       cell: (c) => (
         <span className="flex max-w-64 items-center gap-1.5" title={c.row.original.name}>
-          <span className="truncate font-medium">{c.row.original.name}</span>
+          <span className="truncate font-medium" title={c.row.original.name}>{c.row.original.name}</span>
           {c.row.original.isDemo ? <Badge>Demo</Badge> : null}
         </span>
       ),
@@ -209,7 +209,7 @@ export function GanttView({ rows, milestones, onOpen }: { rows: ProjectRow[]; mi
           <div key={r.id} className="grid grid-cols-[18rem_1fr] items-center border-t border-line py-2">
             <button type="button" onClick={() => onOpen(r.id)} className="flex min-w-0 items-center gap-2 pr-3 text-left text-xs hover:underline">
               <span className="shrink-0 font-mono text-2xs text-ink-3">{r.code}</span>
-              <span className="truncate">{r.name}</span>
+              <span className="truncate" title={r.name}>{r.name}</span>
             </button>
             <div className="relative h-7">
               {ticks.map((t) => (
@@ -332,7 +332,7 @@ export function ProgressView({ rows, milestones, onOpen }: { rows: ProjectRow[];
             <li key={r.id}>
               <button type="button" onClick={() => onOpen(r.id)} className="grid w-full grid-cols-[5rem_minmax(0,1fr)_6rem_minmax(8rem,14rem)_8.5rem] items-center gap-3 py-2 text-left text-xs hover:bg-surface-2">
                 <span className="font-mono text-ink-3">{r.code}</span>
-                <span className="truncate">{r.name}</span>
+                <span className="truncate" title={r.name}>{r.name}</span>
                 <span>
                   <HealthBadge health={r.health} />
                 </span>

@@ -238,6 +238,20 @@ Phase 4 is complete for the items above.
 - Steel dashed chart grid, tighter frame spacing. All rules are scoped to the theme (`styles/immersive-industrial.css`);
   explicit Material Studio choices still win.
 
+### 5f — Global UI/UX (done for the items below)
+
+- Production Orders search: preloaded, searchable values for Order, Stock Item, Program, Flame Setup, Program
+  Nameplate, PLM Code, Machine and Class (values follow the active filters). Nameplate and PLM come from the retained
+  Cognos rows ("Program", "PPS - Program"); an order matches when any of its rows carries the value. The free-text
+  search also covers machine and class.
+- Analysis choices are kept when moving between modules and back (session only): Program Explorer search, sort,
+  toggles and comparison picks; Flame Productivity program, trend metric and grain, pillar view, shift grouping;
+  Analytics Pareto dimension, heatmap mode, defect grouping, personnel metric; Downtime scope, metric and grain;
+  Productivity month pickers. Global filters were already kept.
+- Program names on program cards wrap to two lines with the full name on hover; other cut names (machines, PLM,
+  investigations, actions, projects, dashboard widgets) show the full text on hover. Investigations listed in a
+  program profile open their workspace directly.
+
 ## Known issues
 
 - Main bundle above 1.5 MB (code splitting pending).

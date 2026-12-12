@@ -16,6 +16,7 @@ import { Link } from 'react-router';
 import type { Grain } from '@/services/productivity/flame';
 import { cn } from '@/utils/cn';
 import { num as fmtNum, shortDate } from '@/utils/format';
+import { usePageSession } from '@/hooks/use-page-session';
 
 const th = 'border-b border-line bg-surface-2 px-2.5 py-1.5 text-left font-medium whitespace-nowrap text-ink-3';
 const thr = `${th} text-right`;
@@ -127,7 +128,7 @@ export function ParetoCard({ rows, onOpen }: { rows: DayRow[]; onOpen: (q: Event
 const bucketLabel = (b: string, grain: Grain) => (grain === 'month' ? monthLabel(b) : grain === 'week' ? `Wk ${shortDate(b)}` : shortDate(b));
 
 export function DowntimeTrendCard({ rows }: { rows: DayRow[] }) {
-  const [grain, setGrain] = useState<Grain>('week');
+  const [grain, setGrain] = usePageSession<Grain>('downtime.trend.grain', 'week');
   const reasons = useMemo(() => pareto(rows).map((p) => p.reason), [rows]);
   const [reason, setReason] = useState<string>('');
   const focus = reason && reasons.includes(reason) ? reason : '';

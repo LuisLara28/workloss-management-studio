@@ -55,7 +55,7 @@ export function KpiProgramCard({ c, plm, onOpen }: { c: ProgramCard; plm: string
         <div className="min-w-0">
           <h3 className="truncate text-[15px] font-medium text-ink" title={c.name ?? c.program}>{c.program}</h3>
           <p className="truncate text-xs font-semibold text-ink-2">{c.cls === null ? 'Program total' : c.cls === 'Unclassified' ? 'Unclassified' : `Class ${c.cls}`}</p>
-          {(c.name && c.name !== c.program) || plm.length ? <p className="truncate text-2xs text-ink-3">{[c.name !== c.program ? c.name : null, plm.length ? `PLM ${plm.slice(0, 2).join(', ')}${plm.length > 2 ? '…' : ''}` : null].filter(Boolean).join(' · ')}</p> : null}
+          {(c.name && c.name !== c.program) || plm.length ? <p className="truncate text-2xs text-ink-3" title={[c.name !== c.program ? c.name : null, plm.length ? `PLM ${plm.join(', ')}` : null].filter(Boolean).join(' · ')}>{[c.name !== c.program ? c.name : null, plm.length ? `PLM ${plm.slice(0, 2).join(', ')}${plm.length > 2 ? '…' : ''}` : null].filter(Boolean).join(' · ')}</p> : null}
         </div>
         <TargetBadge c={c} />
       </div>
@@ -83,7 +83,7 @@ export function KpiProgramCard({ c, plm, onOpen }: { c: ProgramCard; plm: string
         <Trend delta={c.trend} />
         <span>{PATTERN[c.recurrence.pattern] ?? c.recurrence.pattern}</span>
         {c.mainDefect && <span className="truncate" title={`Main defect by cost: ${c.mainDefect.code}`}>Main defect {c.mainDefect.code}</span>}
-        <span className="truncate">{c.machines.join(', ')}</span>
+        <span className="truncate" title={c.machines.join(', ')}>{c.machines.join(', ')}</span>
         {c.openInvestigations > 0 && <span className="inline-flex items-center gap-0.5 text-warn-ink"><FileSearch size={11} /> {c.openInvestigations} open</span>}
       </div>
     </Card>
@@ -95,7 +95,7 @@ export function CompactProgramCard({ c, onOpen }: { c: ProgramCard; onOpen: () =
     <Card className="cursor-pointer px-3 py-2 hover:border-line-strong" {...open(onOpen)}>
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <p className="truncate text-xs font-medium">{c.program}</p>
+          <p className="line-clamp-2 text-xs font-medium break-words" title={c.program}>{c.program}</p>
           <p className="truncate text-2xs font-semibold text-ink-3">{c.cls === null ? 'Program total' : c.cls === 'Unclassified' ? 'Unclassified' : `Class ${c.cls}`}</p>
         </div>
         <div className="text-right">

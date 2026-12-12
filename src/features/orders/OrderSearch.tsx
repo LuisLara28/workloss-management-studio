@@ -8,6 +8,10 @@ export const SEARCH_CATEGORIES: { value: OrderSearchField; label: string }[] = [
   { value: 'stockItem', label: 'Stock Item' },
   { value: 'program', label: 'Program' },
   { value: 'flameSetup', label: 'Flame Setup' },
+  { value: 'nameplate', label: 'Program Nameplate' },
+  { value: 'plm', label: 'PLM Code' },
+  { value: 'machine', label: 'Machine' },
+  { value: 'class', label: 'Class' },
 ];
 
 export function OrderSearch({ field, value, onChange, options, loading, error }: {
