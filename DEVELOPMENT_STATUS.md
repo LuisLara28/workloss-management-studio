@@ -317,6 +317,13 @@ Phase 4 is complete for the items above.
   about 1.5 MB in several; no chunk is over the 1.5 MB warning.
 - Every module was opened in the built app (browser preview, demo data) with no page errors.
 
+### 6e — Regression and release 1.14.0 (done)
+
+- `docs/REGRESSION.md` maps each acceptance criterion of section 30 to the tests that check it (or the manual check
+  where only the built app can show it) and lists the release steps.
+- Final run: TypeScript clean; 482 tests passed, 7 skipped (real-data tests included); Rust 20 passed; 2,427 logged SQL
+  statements prepared against a database built by all 19 migrations with only the deliberate error test failing.
+
 ## Known issues
 
 - A Tauri development build cannot be run in this cloud workspace; installed-build checks (CSP media, WebGL) need the plant computer.

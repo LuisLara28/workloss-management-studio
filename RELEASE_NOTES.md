@@ -1,5 +1,34 @@
 # Release notes
 
+## 1.14.0 — 2026-12-12 (branch `manufacturing-expansion`, Phase 6: Coach, signed updates, release)
+
+- **Manufacturing Coach**: a "Coach" button on the Overview and Flame Productivity, and a Coach view in each
+  investigation. It works without AI and without Internet: every check runs on this computer with the app's
+  formulas.
+  - Plant: why the Workloss % changed, split exactly by machine and program; unusual days; defects that keep coming
+    back; how few programs carry most of the loss; programs above target with no investigation; the weakest OEE
+    factor.
+  - Investigation: what is missing step by step, evidence that would help, root-cause questions for the scope, a
+    5 Whys check, countermeasures and effectiveness to review, and drafts of the problem statement and summary.
+  - Every statement says what it is: observed, calculated, association, AI hypothesis or verified.
+  - A draft goes into a field only when you click Insert, and asks before replacing text. The Coach never verifies
+    causes, moves steps, approves or closes anything.
+- **AI Coach, optional** (Settings › AI Coach, off by default):
+  - Use a model on this computer (Ollama, LM Studio) or, if you allow it, an external provider (Anthropic or any
+    OpenAI-compatible service).
+  - Before anything is sent you see the exact text and choose what to include. External requests need your
+    confirmation every time.
+  - Names, program codes and order numbers can be replaced by aliases before sending; they are put back in the answer.
+  - API keys stay in Windows Credential Manager. A monthly spending limit applies, and every request is logged with
+    what was sent and what it cost.
+  - Answers are labelled as AI hypotheses.
+- **Signed updates**: from this version, in-app updates install only releases signed with the release key. The update
+  card says whether the database will change.
+- **Faster start**: the spreadsheet library loads only when a workbook is opened, and the app code is split into
+  smaller files.
+- Database: migration 19, additive (AI request log). A backup is made automatically before it runs, and the in-app
+  update makes another one before installing. Calculations and formulas are unchanged.
+
 ## 1.13.0 — 2026-12-12 (branch `manufacturing-expansion`, Phase 5: design studios)
 
 - **Report Center**: seventeen reports in four groups. New: Rolling 28 Days, Program Report (13 weeks), Program
