@@ -44,9 +44,12 @@ describe('report periods', () => {
 
 describe('report builders', () => {
   it('build every report type with content', async () => {
+    const programs = await ctx.db.select<{ id: number }>('SELECT id FROM programs ORDER BY id LIMIT 3');
+    const subject = { programId: programs[0]!.id, programIds: programs.map((p) => p.id), investigationId: 1, projectId: 1 };
     for (const kind of REPORT_KINDS) {
-      const r = await buildReport(ctx, { kind, date: ANCHOR, header });
-      expect(r.sections.length, kind).toBeGreaterThan(1);
+      const r = await buildReport(ctx, { kind, date: ANCHOR, header, subject });
+      // Without productivity data (the demo has none) these say so in one section.
+      expect(r.sections.length, kind).toBeGreaterThan(['oee', 'downtime', 'productivity'].includes(kind) ? 0 : 1);
       expect(r.header.plant).toBe('Leon plant');
       expect(r.header.title.length).toBeGreaterThan(3);
     }

@@ -159,8 +159,21 @@ Phase 3 is complete for the items above.
 - Kanban: active only (hides closed lanes), empty lanes fold to a narrow strip (still a drop target), any lane can be
   widened; widths are shares of the page, so there is no sideways scrolling.
 
-Phase 4 is complete for the items above. Next: Phase 5 (Report Design Studio, new productivity reports, Material and
-Background Studio, global UI/UX).
+Phase 4 is complete for the items above.
+
+## Phase 5
+
+### 5a — Report Center: new reports (done)
+
+- Seventeen reports in four groups. New: Rolling 28 Days, Program Report (13 weeks: KPIs vs target and prior period,
+  weekly trend, machines, defects, downtime on its orders, largest orders, investigations, Program + Class detail
+  cards), Program Comparison (2–6 programs, absolute and normalized), OEE Performance, Downtime Report, Productivity
+  Report, Investigation Report (TBP steps and evidence), A3 Report (the A3 storyboard page; Excel/CSV carry the
+  investigation data), Improvement Project Report.
+- Reports read the repositories the screens use (Program Explorer, Program Comparison, OEE Studio, Downtime, TBP,
+  Projects). Single-subject reports name their subject in the title. Preview, PDF, Excel and CSV share one model.
+- The daily report already met section 22 (Rolling 28 Days first, then the day; machines, classes, priority programs,
+  top defects, FL1/FL2 defect charts, Program + Class cards); unchanged.
 
 ## Known issues
 

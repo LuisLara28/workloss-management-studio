@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useBounds, useMasterData, useSettings } from '@/app/queries';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Field, TextArea, TextInput } from '@/components/ui/form';
+import { Field, Select, TextArea, TextInput } from '@/components/ui/form';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getDb } from '@/database/client';
 import { useFilters } from '@/features/filters/filters-context';
@@ -18,6 +18,10 @@ import { ReportPreview } from '@/features/reports/ReportPreview';
 import { PrintOptionsPanel } from '@/features/reports/PrintOptionsPanel';
 import { PrintPreview } from '@/features/reports/PrintPreview';
 import { useReportScene } from '@/features/reports/use-report-scene';
+import { useA3Scene } from '@/features/reports/use-a3-scene';
+import { listInvestigations } from '@/repositories/investigations.repo';
+import { listProjects } from '@/repositories/projects.repo';
+import type { ReportSubject } from '@/services/reports/builders-extra';
 import { Segmented } from '@/components/ui/segmented';
 import { reportScenePdf } from '@/services/reports/presentation/compose';
 import { resolvePrintOptions } from '@/services/reports/presentation/options';
@@ -25,12 +29,15 @@ import { useTargets } from '@/features/targets/use-targets';
 import { saveFile } from '@/services/export';
 import { DEFAULT_REPORT_PRIORITY, type ReportPriority } from '@/services/reports/priority';
 import { buildReport, defaultDailyRollingEnd, reportPeriod } from '@/services/reports/builders';
-import { REPORT_INFO, REPORT_KINDS, type Drill, type Report, type ReportKind } from '@/services/reports/model';
+import { REPORT_INFO, REPORT_KINDS, REPORT_SUBJECT, type Drill, type Report, type ReportKind } from '@/services/reports/model';
 import type { ExecutiveOptions } from '@/services/executive.service';
 import { cn } from '@/utils/cn';
 import { shiftISO, todayISO } from '@/utils/dates';
 import { errorMessage } from '@/utils/errors';
 import { date } from '@/utils/format';
+
+/** Headings that start each group of the report list. */
+const REPORT_GROUP_START: Partial<Record<ReportKind, string>> = { daily: 'Workloss', program: 'Programs', oee: 'Productivity', investigation: 'Improvement' };
 
 export function ReportsPage() {
   const {appearance} = useAppearance();
@@ -56,6 +63,11 @@ export function ReportsPage() {
   const [busy, setBusy] = useState<string | null>(null);
   /** Executive Summary: machine and classes under review (largest machine, all classes by default). */
   const [exec, setExec] = usePageSession<ExecutiveOptions>('reports.exec', { machineId: null, classIds: [] });
+  /** Program, programs, investigation or project of the single-subject reports (kept per session). */
+  const [subject, setSubject] = usePageSession<Required<ReportSubject>>('reports.subject', { programId: null, programIds: [], investigationId: null, projectId: null });
+  const subjectKind = REPORT_SUBJECT[kind];
+  const investigationsList = useQuery({ queryKey: ['investigations', 'report-subject'], enabled: subjectKind === 'investigation', queryFn: async () => listInvestigations(await getDb(), {}) });
+  const projectsList = useQuery({ queryKey: ['projects', 'report-subject'], enabled: subjectKind === 'project', queryFn: async () => listProjects(await getDb(), {}) });
   const panel = useImprovementPanel();
   const startInvestigation = useStartInvestigation();
 
@@ -73,7 +85,7 @@ export function ReportsPage() {
   const cfg = settings.data?.calcConfig;
   const selection = filters ? { machineIds: filters.machineIds, programIds: filters.programIds, classIds: filters.classIds } : null;
   const q = useQuery({
-    queryKey: ['report', kind, day, rollingEndDate, selection, cfg, targets.data, settings.data?.fiscalYearStartMonth, kind === 'executive' ? exec : null, priority, bounds.data?.lastDate],
+    queryKey: ['report', kind, day, rollingEndDate, selection, cfg, targets.data, settings.data?.fiscalYearStartMonth, kind === 'executive' ? exec : null, priority, bounds.data?.lastDate, subjectKind ? subject : null],
     enabled: Boolean(cfg && targets.data && selection && (day || !REPORT_INFO[kind].usesDate)),
     queryFn: async () =>
       buildReport(
@@ -86,7 +98,7 @@ export function ReportsPage() {
           today: todayISO(),
           fiscalYearStartMonth: settings.data!.fiscalYearStartMonth,
         },
-        { kind, date: day || todayISO(), rollingEndDate: kind === 'daily' ? rollingEndDate || undefined : undefined, header: { title: '', plant: '', author: '', notes: '' }, executive: exec, priority },
+        { kind, date: day || todayISO(), rollingEndDate: kind === 'daily' ? rollingEndDate || undefined : undefined, header: { title: '', plant: '', author: '', notes: '' }, executive: exec, priority, subject },
       ),
   });
 
@@ -94,7 +106,7 @@ export function ReportsPage() {
     if (!q.data || q.isError || q.isFetching) return null;
     return {
       ...q.data,
-      header: { ...q.data.header, title: title.trim() || REPORT_INFO[kind].label, plant: plant.trim(), author: author.trim(), notes: notes.trim() },
+      header: { ...q.data.header, title: title.trim() || q.data.header.title, plant: plant.trim(), author: author.trim(), notes: notes.trim() },
       sections: q.data.sections.filter((s) => !excluded.includes(s.id)),
     };
   }, [q.data, q.isError, q.isFetching, title, plant, author, notes, excluded, kind]);
@@ -141,7 +153,9 @@ export function ReportsPage() {
   // One printable report feeds the print preview, the PDF, Excel and CSV.
   const printable: Report | null = useMemo(() => (report ? { ...report, header: { ...report.header, filters: REPORT_INFO[kind].usesDate ? selectionText : report.header.filters } } : null), [report, kind, selectionText]);
   const printOptions = useMemo(() => resolvePrintOptions(appearance, { mode: appearance.pdfMode === 'active' ? workspaceMode : appearance.pdfMode }), [appearance, workspaceMode]);
-  const print = useReportScene(printable, q.data?.sections, printOptions);
+  const reportScene = useReportScene(kind === 'a3' ? null : printable, q.data?.sections, printOptions);
+  const a3 = useA3Scene(kind === 'a3' ? subject.investigationId : null, printOptions);
+  const print = kind === 'a3' ? a3 : reportScene;
   const [view, setView] = usePageSession<'print' | 'data'>('reports.view', 'print');
 
   const exportAs = async (ext: 'pdf' | 'xlsx' | 'csv') => {
@@ -176,8 +190,9 @@ export function ReportsPage() {
           <h2 className="label-meta mb-2 px-1">Report</h2>
           <div role="radiogroup" aria-label="Report type" className="space-y-1">
             {REPORT_KINDS.map((k) => (
+              <div key={k}>
+              {REPORT_GROUP_START[k] ? <p className="px-2.5 pt-2 pb-0.5 text-2xs font-medium text-ink-3">{REPORT_GROUP_START[k]}</p> : null}
               <button
-                key={k}
                 type="button"
                 role="radio"
                 aria-checked={kind === k}
@@ -190,9 +205,50 @@ export function ReportsPage() {
                 </span>
                 {k === kind ? <span className="mt-0.5 block pl-3.5 text-2xs text-ink-3">{REPORT_INFO[k].text}</span> : null}
               </button>
+              </div>
             ))}
           </div>
         </section>
+        {subjectKind ? (
+          <section className="space-y-3 rounded-xl border border-line bg-surface p-4 shadow-card">
+            <h2 className="label-meta">{subjectKind === 'programs' ? 'Programs' : subjectKind === 'program' ? 'Program' : subjectKind === 'investigation' ? 'Investigation' : 'Project'}</h2>
+            {subjectKind === 'program' ? (
+              <Select value={subject.programId ?? ''} onChange={(e) => setSubject({ ...subject, programId: e.target.value ? Number(e.target.value) : null })} aria-label="Program">
+                <option value="">Choose a program…</option>
+                {(master.data?.programs ?? []).map((p) => <option key={p.id} value={p.id}>{p.code}</option>)}
+              </Select>
+            ) : null}
+            {subjectKind === 'programs' ? (
+              <div className="space-y-2">
+                <Select value="" onChange={(e) => { const id = Number(e.target.value); if (id && !subject.programIds.includes(id) && subject.programIds.length < 6) setSubject({ ...subject, programIds: [...subject.programIds, id] }); }} aria-label="Add a program" disabled={subject.programIds.length >= 6}>
+                  <option value="">{subject.programIds.length >= 6 ? 'Six programs chosen' : 'Add a program…'}</option>
+                  {(master.data?.programs ?? []).filter((p) => !subject.programIds.includes(p.id)).map((p) => <option key={p.id} value={p.id}>{p.code}</option>)}
+                </Select>
+                <div className="flex flex-wrap gap-1.5">
+                  {subject.programIds.map((id) => (
+                    <button key={id} type="button" onClick={() => setSubject({ ...subject, programIds: subject.programIds.filter((x) => x !== id) })} className="rounded-full border border-line bg-surface-2 px-2 py-0.5 text-xs hover:border-line-strong" aria-label={`Remove ${master.data?.programs.find((p) => p.id === id)?.code}`}>
+                      {master.data?.programs.find((p) => p.id === id)?.code ?? id} ×
+                    </button>
+                  ))}
+                </div>
+                <p className="text-2xs text-ink-3">Two to six programs, same period and filters.</p>
+              </div>
+            ) : null}
+            {subjectKind === 'investigation' ? (
+              <Select value={subject.investigationId ?? ''} onChange={(e) => setSubject({ ...subject, investigationId: e.target.value ? Number(e.target.value) : null })} aria-label="Investigation">
+                <option value="">Choose an investigation…</option>
+                {(investigationsList.data ?? []).map((i) => <option key={i.id} value={i.id}>{i.code} {i.title}</option>)}
+              </Select>
+            ) : null}
+            {subjectKind === 'project' ? (
+              <Select value={subject.projectId ?? ''} onChange={(e) => setSubject({ ...subject, projectId: e.target.value ? Number(e.target.value) : null })} aria-label="Project">
+                <option value="">Choose a project…</option>
+                {(projectsList.data ?? []).map((p) => <option key={p.id} value={p.id}>{p.code} {p.name}</option>)}
+              </Select>
+            ) : null}
+            {kind === 'a3' ? <p className="text-2xs text-ink-3">The print preview and PDF are the investigation's A3 storyboard (arranged in its A3 page); Excel and CSV list the investigation data.</p> : null}
+          </section>
+        ) : null}
         <section className="space-y-3 rounded-xl border border-line bg-surface p-4 shadow-card">
           <h2 className="label-meta">Header and period</h2>
           {REPORT_INFO[kind].usesDate ? (
@@ -230,7 +286,7 @@ export function ReportsPage() {
           </Field>
           {REPORT_INFO[kind].usesDate ? <p className="text-2xs text-ink-3">Filters from the Overview filter bar: {selectionText}.</p> : null}
         </section>
-        {['daily','weekly','monthly','program_trend'].includes(kind) && <section className="space-y-3 rounded-xl border border-line bg-surface p-4 shadow-card">
+        {['daily','weekly','monthly','rolling_28','program_trend'].includes(kind) && <section className="space-y-3 rounded-xl border border-line bg-surface p-4 shadow-card">
           <h2 className="label-meta">Investigation focus</h2>
           <p className="text-xs text-ink-3">Positive Net WL: both loss and share thresholds, or material included defect cost. Maximum five programs. Financial totals never change.</p>
           {([{key:'minNet',label:'Minimum Net WL ($)',factor:1,max:undefined},{key:'minPositiveShare',label:'Minimum positive-loss share (%)',factor:100,max:100},{key:'minDefect',label:'Minimum included defect cost ($)',factor:1,max:undefined},{key:'minIndividualDefect',label:'Minimum individual defect ($)',factor:1,max:undefined}] as const).map(k=><Field key={k.key} label={k.label}><TextInput type="number" min={0} max={k.max} step={k.factor===100?0.1:1} value={priority[k.key]*k.factor} onChange={e=>{const n=e.currentTarget.valueAsNumber;if(Number.isFinite(n)&&n>=0&&(k.max===undefined||n<=k.max))setPriority(p=>({...p,[k.key]:n/k.factor}));}}/></Field>)}
@@ -244,7 +300,7 @@ export function ReportsPage() {
         </section>
         <section className="rounded-xl border border-line bg-surface p-4 shadow-card">
           <h2 className="label-meta mb-2">Sections</h2>
-          {['daily','weekly','monthly','program_trend'].includes(kind) && <p className="mb-2 text-2xs text-ink-3">The Executive profile prints the summary, loss drivers and program review; the Detailed profile adds the remaining selected sections. Excel and CSV always list every selected section.</p>}
+          {['daily','weekly','monthly','rolling_28','program_trend'].includes(kind) && <p className="mb-2 text-2xs text-ink-3">The Executive profile prints the summary, loss drivers and program review; the Detailed profile adds the remaining selected sections. Excel and CSV always list every selected section.</p>}
           {allSections.map((s) => (
             <label key={s.id} className="flex items-center gap-2 py-1 text-xs">
               <input type="checkbox" checked={!excluded.includes(s.id)} onChange={(e) => setExcludedByKind((prev) => ({ ...prev, [kind]: e.target.checked ? (prev[kind] ?? []).filter((i) => i !== s.id) : [...(prev[kind] ?? []), s.id] }))} />

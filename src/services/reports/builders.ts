@@ -22,8 +22,9 @@ import type { WorklossFilter } from '@/types/filters';
 import { fiscalYearStart, monthOf, monthStartISO, previousRange, shiftISO } from '@/utils/dates';
 import type { CalcConfig } from '@/validators/calc-config.schema';
 import { planPriority, groupSmallDefects, type ReportPriority } from './priority';
-import { REPORT_INFO, type Cell, type KpiItem, type Report, type ReportColumn, type ReportHeader, type ReportKind, type ReportSection, type ReportSource } from './model';
+import { REPORT_INFO, REPORT_SUBJECT, type Cell, type KpiItem, type Report, type ReportColumn, type ReportHeader, type ReportKind, type ReportSection, type ReportSource } from './model';
 import { periodCoverage } from '@/repositories/cognos-summary.repo';
+import { downtimeReport, investigationReport, oeeReport, productivityReport, programComparisonReport, programReport, projectReport, type ReportSubject } from './builders-extra';
 
 export interface ReportContext {
   db: DbAdapter;
@@ -46,6 +47,8 @@ export interface ReportOptions {
   /** Executive Summary: machine and classes to review. */
   executive?: ExecutiveOptions;
   priority?: Partial<ReportPriority>;
+  /** Program, programs, investigation or project of single-subject reports. */
+  subject?: ReportSubject;
 }
 
 /** Latest daily report follows the latest Cognos extraction's previous calendar day.
@@ -68,7 +71,15 @@ export function reportPeriod(kind: ReportKind, date: string): { from: string; to
       return { from: monthStartISO(date), to: date };
     case 'program_trend':
     case 'executive':
+    case 'rolling_28':
+    case 'program_comparison':
       return { from: shiftISO(date, -27), to: date };
+    case 'program':
+      return { from: shiftISO(date, -90), to: date };
+    case 'oee':
+    case 'downtime':
+    case 'productivity':
+      return { from: monthStartISO(date), to: date };
     default:
       return null;
   }
@@ -172,7 +183,7 @@ function comboBreakdown(id: string, title: string, items: DayBreakdownItem[]): R
 }
 
 type FocusProgram = DayBreakdownItem & { id:number; programId:number; classId:number|null; classCode:string; key:string; machines:string[]; share:number|null; positiveShare:number; defect:number; previous:NonNullable<import('./model').ProgramDetailModel['previous']> };
-async function prepareFocus(ctx:ReportContext,f:WorklossFilter,priority?:Partial<ReportPriority>) {
+export async function prepareFocus(ctx:ReportContext,f:WorklossFilter,priority?:Partial<ReportPriority>) {
   const prev=previousRange(f.from,f.to);
   const [programs, defects, previous, total] = await Promise.all([
     sumsByProgramClass(ctx.db,f,ctx.cfg),defectCostBy(ctx.db,f,ctx.cfg,'program_class'),
@@ -193,7 +204,7 @@ async function prepareFocus(ctx:ReportContext,f:WorklossFilter,priority?:Partial
   }));
   return {plan,selected,defectsByKey,programs};
 }
-type FocusData=Awaited<ReturnType<typeof prepareFocus>>;
+export type FocusData=Awaited<ReturnType<typeof prepareFocus>>;
 function focusSections(focus:FocusData,chartId:string):ReportSection[] {
   const {plan:p,selected}=focus;
   const rule=`Positive Net Workloss programs: Net WL >= ${usd(p.rules.minNet)} AND >= ${pctText(p.rules.minPositiveShare)} of positive named-program loss, OR positive included defect cost >= ${usd(p.rules.minDefect)}. Highest Net WL first; max 5. ${p.belowCount} below rules; ${p.cappedCount} eligible beyond limit.`;
@@ -213,7 +224,7 @@ function focusSections(focus:FocusData,chartId:string):ReportSection[] {
     ...(p.exceptions.length?[{id:'defect-exceptions',title:'Material defect cost despite nonpositive Net Workloss',kind:'table' as const,columns:[{key:'program',label:'Program',format:'text' as const},{key:'net',label:'Net WL $',format:'acct' as const},{key:'defect',label:'Included defect $',format:'money' as const}],rows:p.exceptions.slice(0,5).map(r=>({program:r.code,net:r.net,defect:r.defect})),note:`${p.exceptions.length} programs meet the defect rule but have nonpositive Net WL. Showing up to five for separate review; not counted in positive-loss coverage.`}]:[]),
   ];
 }
-async function dailyProgramDetails(ctx: ReportContext, f: WorklossFilter, focus:FocusData): Promise<ReportSection[]> {
+export async function dailyProgramDetails(ctx: ReportContext, f: WorklossFilter, focus:FocusData): Promise<ReportSection[]> {
   return Promise.all(focus.selected.map(async p=>{
     const w = orderWhere({...f,programIds:[p.programId],classIdExact:p.classId},ctx.cfg);
     const [q]=await ctx.db.select<{good:number;affected:number}>(`SELECT SUM(good) AS good, SUM(affected) AS affected FROM (SELECT DISTINCT po.id AS order_id, po.produced_qty AS good, po.rejected_qty AS affected FROM production_orders po ${orderJoins(ctx.cfg)} WHERE ${w.sql})`,w.params);
@@ -742,7 +753,30 @@ export async function buildReport(ctx: ReportContext, opts: ReportOptions): Prom
       break;
     case 'weekly':
     case 'monthly':
+    case 'rolling_28':
       sections = await periodReport(ctx, f,opts.priority);
+      break;
+    case 'program':
+      sections = await programReport(ctx, f, opts.subject?.programId);
+      break;
+    case 'program_comparison':
+      sections = await programComparisonReport(ctx, f, opts.subject?.programIds ?? []);
+      break;
+    case 'oee':
+      sections = await oeeReport(ctx, f);
+      break;
+    case 'downtime':
+      sections = await downtimeReport(ctx, f);
+      break;
+    case 'productivity':
+      sections = await productivityReport(ctx, f);
+      break;
+    case 'investigation':
+    case 'a3':
+      sections = await investigationReport(ctx, opts.subject?.investigationId);
+      break;
+    case 'project':
+      sections = await projectReport(ctx, opts.subject?.projectId);
       break;
     case 'program_trend':
       sections = await programTrend(ctx, f,opts.priority);
@@ -760,7 +794,7 @@ export async function buildReport(ctx: ReportContext, opts: ReportOptions): Prom
       sections = await executive(ctx, f, opts.executive ?? {});
       break;
   }
-  if(['daily','weekly','monthly','program_trend'].includes(opts.kind)) {
+  if(['daily','weekly','monthly','rolling_28','program_trend'].includes(opts.kind)) {
     const history=await historySections(ctx,f);
     const main=sections.filter(s=>s.id==='rolling-28-kpis'||s.id==='kpis'||s.id==='period-trend');
     const priorities=sections.filter(s=>['priority-summary','daily-program-chart','period-program-chart','priority-program-data','defect-exceptions'].includes(s.id));
@@ -772,7 +806,8 @@ export async function buildReport(ctx: ReportContext, opts: ReportOptions): Prom
     kind: opts.kind,
     header: {
       ...opts.header,
-      title: opts.header.title || REPORT_INFO[opts.kind].label,
+      // Single-subject reports name their subject (program, investigation, project) after the report type.
+      title: opts.header.title || (REPORT_SUBJECT[opts.kind] && sections[0]?.id === 'kpis' ? `${REPORT_INFO[opts.kind].label}: ${sections[0].title}` : REPORT_INFO[opts.kind].label),
       period,
       ...(rollingPeriod ? { rollingPeriod } : {}),
       ...(source ? { source } : {}),

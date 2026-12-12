@@ -2,13 +2,30 @@
  * Report model shared by the preview, PDF, Excel and CSV renderers. Builders put raw values in it;
  * renderers format them, so every output shows the same numbers.
  */
-export const REPORT_KINDS = ['daily', 'weekly', 'monthly', 'program_trend', 'investigations', 'actions', 'projects', 'executive'] as const;
+export const REPORT_KINDS = [
+  'daily', 'weekly', 'monthly', 'rolling_28', 'program_trend', 'executive',
+  'program', 'program_comparison', 'oee', 'downtime', 'productivity',
+  'investigation', 'a3', 'investigations', 'actions', 'project', 'projects',
+] as const;
+/** What a report is about, when it covers one item (program, investigation, project) or a set of programs. */
+export const REPORT_SUBJECT: Partial<Record<(typeof REPORT_KINDS)[number], 'program' | 'programs' | 'investigation' | 'project'>> = {
+  program: 'program', program_comparison: 'programs', investigation: 'investigation', a3: 'investigation', project: 'project',
+};
 export type ReportKind = (typeof REPORT_KINDS)[number];
 
 export const REPORT_INFO: Record<ReportKind, { label: string; text: string; usesDate: boolean }> = {
   daily: { label: 'Daily Workloss', text: 'One production day: KPIs against target, machines, classes, historical FGC context, economically material programs, defect shares and unexplained cost', usesDate: true },
   weekly: { label: 'Weekly Workloss', text: '7 calendar days ending on the report date: historical FGC comparison, financial focus and up to five program detail pages', usesDate: true },
   monthly: { label: 'Monthly Workloss', text: 'The month of the report date, from the 1st through the report date, with the same sections as the weekly report', usesDate: true },
+  rolling_28: { label: 'Rolling 28 Days', text: '28 days ending on the report date: performance, daily trend, machines and classes, priority programs, defects and program detail', usesDate: true },
+  program: { label: 'Program Report', text: 'One program over 13 weeks ending on the report date: KPIs against its target and the prior period, weekly trend, machines, defects, largest orders and Program + Class detail', usesDate: true },
+  program_comparison: { label: 'Program Comparison', text: 'Two to six programs over the 28 days ending on the report date, absolute and normalized (per 1,000 units, per order)', usesDate: true },
+  oee: { label: 'OEE Performance', text: 'Flame OEE from the 1st of the month through the report date: components, machines and the Six Big Losses', usesDate: true },
+  downtime: { label: 'Downtime Report', text: 'Event-log downtime from the 1st of the month through the report date: planned and not planned, reasons and machines', usesDate: true },
+  productivity: { label: 'Productivity Report', text: 'Flame run and standard hours, quantities, performance and quality, inspection, with Workloss for the same period', usesDate: true },
+  investigation: { label: 'Investigation Report', text: 'One investigation through its TBP steps: problem, breakdown, target, causes, countermeasures, results, standardization and evidence', usesDate: false },
+  a3: { label: 'A3 Report', text: 'One investigation on a single A3 page (the A3 storyboard); Excel and CSV carry the investigation report data', usesDate: false },
+  project: { label: 'Improvement Project Report', text: 'One project: charter, progress, milestones, actions, linked investigations and savings', usesDate: false },
   program_trend: { label: '28-Day Program Trend', text: '28 days ending on the report date: FGC history, priority programs and weekly recurrence, with detailed evidence', usesDate: true },
   investigations: { label: 'Investigations', text: 'Open and closed investigations with impact, owner, due date and actions', usesDate: false },
   actions: { label: 'Actions', text: 'Completion, overdue and upcoming countermeasures', usesDate: false },
