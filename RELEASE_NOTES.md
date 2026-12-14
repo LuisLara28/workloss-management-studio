@@ -1,5 +1,28 @@
 # Release notes
 
+## 1.17.0 — 2026-12-14 (branch `manufacturing-expansion`, MORI watches the plant and the follow-up)
+
+- **MORI now checks on its own**, with local rules on this computer (no AI, nothing sent anywhere): plant Workloss %
+  against target, programs above target, a rise against the previous period, unusual days, recurring defects,
+  concentrated losses, one order with a large share; Workloss or productivity reports behind; unclassified downtime,
+  missing standard hours and suspicious OEE values; overdue, unowned, blocked or due-soon actions, completed actions
+  without evidence and completed countermeasures whose effect was never checked; investigations without a baseline,
+  past step 4 without a verified root cause, countermeasures without a cause, results without standardization, and
+  investigations that have not moved for three weeks. Each finding says which rule, what scope and period, why it
+  showed, which records, and the next step.
+- **Short notes, not interruptions**: a count on MORI's avatar and, depending on the mode, one short note at a time
+  (Show, Later, Dismiss). Notes wait while you type, while a dialog is open, during an import and while the window is
+  hidden. An unchanged finding is not announced again within the cooldown (1 day by default); new numbers make it new.
+- **Modes**: Silent, Observer, Coach (default) and Proactive, per module if you like (by default more help in
+  Investigations and Actions, Observer in Reports, Silent in Settings), plus snooze, do not disturb, a severity floor
+  and a switch for each rule (Settings › Assistant Studio › Behaviour and Checks).
+- **MORI's panel**: Findings (mark reviewed, dismiss), Action review (open, in progress, blocked, pending verification,
+  verified effective, not effective, with the overdue and due-soon lists: completed is not the same as effective),
+  History, and the Coach for the page's own period and filters.
+- Checks run a few seconds after the app opens, when you come back to it, every 30 minutes and on "Check now"; they
+  read the database and never change a record.
+- No database change (schema 19). Workloss formulas and totals are unchanged.
+
 ## 1.16.0 — 2026-12-14 (branch `manufacturing-expansion`, MORI, classic A3, fewer themes)
 
 - **MORI**, the app's companion: an original robotic owl (Manufacturing Observation & Root-cause Intelligence). It

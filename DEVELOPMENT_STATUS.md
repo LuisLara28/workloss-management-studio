@@ -390,6 +390,25 @@ Report Center and the Coach, and the Flame Coach agreed with the Flame page. Thr
 - Tests: 500 passed, 7 skipped (new: tests/mori.test.ts, tests/tbp-foundations.test.ts, Other stops split, freshness,
   Coach starts, A3 legacy storyboard).
 
+### 1.17.0 — MORI Phase B: local intelligence (done)
+
+- services/assistant/rules.ts: runRules(EngineInput) → insights + ActionReview; 25 rules in five groups (RULES), each
+  insight with rule id, origin, module, entity, range, scope, trigger, evidence, explanation, next step, link and an
+  FNV-1a fingerprint of its numbers. Plant rules reuse services/coach/plant (no second calculation engine) on the whole
+  plant, 28 days to the latest complete production day. Failing rule groups are logged and skipped.
+- services/assistant/notes.ts: NoteRecord per insight id, syncNotes (new / changed fingerprint resets read, reviewed,
+  dismissed / gone → resolved), nextNote (mode threshold, disabled rules, cooldown via shouldNotify, quiet), unreadCount.
+  Persisted in setting assistant.notes (max 300) plus a local copy.
+- preferences: mode, moduleModes (route ids, 'hidden'), minSeverity, disabledRules, cooldownHours, deadlineDays, dnd,
+  snoozeUntil; modeFor() and noteThreshold().
+- AssistantEngine (react-query, staleTime 10 min, refetch on focus and every 30 min, disabled during imports);
+  companion badge and note; panel tabs Findings / Action review / History / This page; Assistant Studio Behaviour and
+  Checks.
+- Tests: tests/assistant-engine.test.ts (11). 511 passed, 7 skipped. Visual check in Chrome (headless) with demo data:
+  note on Overview, panel scrolled to the finding, action review.
+- Not done yet (Phases C to E): step-by-step engineering coach inside each TBP step beyond the existing Coach,
+  scoped memory, AI conversation, tool registry and confirmations for drafts, three-quarter design study.
+
 ## Known issues
 
 - A Tauri development build cannot be run in this cloud workspace; installed-build checks (CSP media, WebGL) need the plant computer.
