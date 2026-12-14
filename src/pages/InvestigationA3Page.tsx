@@ -3,7 +3,7 @@ import { ArrowDown, ArrowLeft, ArrowUp, Download, Eye, EyeOff, TriangleAlert } f
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { Button } from '@/components/ui/button';
-import { Select } from '@/components/ui/form';
+import { Field, Select, TextInput } from '@/components/ui/form';
 import { Segmented } from '@/components/ui/segmented';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getDb } from '@/database/client';
@@ -12,7 +12,7 @@ import { PrintPreview } from '@/features/reports/PrintPreview';
 import { useToast } from '@/features/notifications/toast';
 import { useTbpContext, useTbpDocument } from '@/features/tbp/doc';
 import { listEvidence } from '@/repositories/evidence.repo';
-import { A3_SECTIONS, composeA3, sectionColumn, sectionEvidence, sectionOrder, type A3Key } from '@/services/a3/compose';
+import { A3_SECTIONS, composeA3, EVIDENCE_SLOTS, sectionColumn, sectionOrder, slotEvidence, type A3Key } from '@/services/a3/compose';
 import { saveFile } from '@/services/export';
 import { loadReportFonts, type ReportFonts } from '@/services/reports/presentation/fonts-browser';
 import { printIdentity, PRINT_STYLES, type PrintStyle } from '@/services/reports/presentation/identity';
@@ -62,10 +62,10 @@ function A3Builder({ id }: { id: number }) {
   };
   const toggle = (k: A3Key) => setA3({ hidden: doc.a3.hidden.includes(k) ? doc.a3.hidden.filter((x) => x !== k) : [...doc.a3.hidden, k] });
   const setColumn = (k: A3Key, c: 1 | 2) => setA3({ columns: { ...doc.a3.columns, [k]: c } });
-  const setEvidence = (k: A3Key, v: string) => {
+  const setEvidence = (slot: string, v: string) => {
     const next = { ...doc.a3.evidence };
-    if (v === 'auto') delete next[k];
-    else next[k] = v === 'none' ? [] : [Number(v)];
+    if (v === 'auto') delete next[slot];
+    else next[slot] = v === 'none' ? [] : [Number(v)];
     setA3({ evidence: next });
   };
   const exportPdf = async () => {
@@ -102,18 +102,24 @@ function A3Builder({ id }: { id: number }) {
             </div>
           ) : null}
           <div className="rounded-xl border border-line bg-surface p-3">
+            <p className="mb-2 text-2xs text-ink-3">Header of the A3</p>
+            <div className="grid grid-cols-2 gap-2">
+              <Field label="Manager"><TextInput value={doc.clarify.manager ?? ''} onChange={(e) => update((d) => ({ ...d, clarify: { ...d.clarify, manager: e.target.value } }))} /></Field>
+              <Field label="Supervisor"><TextInput value={doc.clarify.supervisor ?? ''} onChange={(e) => update((d) => ({ ...d, clarify: { ...d.clarify, supervisor: e.target.value } }))} /></Field>
+            </div>
+            <p className="mt-1.5 text-2xs text-ink-3">Owner, status and the update date come from the investigation.</p>
+          </div>
+          <div className="rounded-xl border border-line bg-surface p-3">
             <p className="mb-2 text-2xs text-ink-3">Sections {state === 'saving' ? '· saving…' : ''}</p>
             <ol className="space-y-1">
               {order.map((k, i) => {
                 const sec = A3_SECTIONS.find((s) => s.key === k)!;
                 const hidden = doc.a3.hidden.includes(k);
                 const col = sectionColumn(doc, k);
-                const chosen = doc.a3.evidence[k];
-                const auto = sectionEvidence(input, k);
                 return (
                   <li key={k} className={cn('rounded-lg px-2 py-1.5', hidden ? 'opacity-55' : 'bg-surface-2')}>
                     <div className="flex items-center gap-1.5 text-xs">
-                      <span className="w-4 text-2xs text-ink-3 tabular">{i + 1}</span>
+                      <span className="min-w-6 rounded-full bg-surface-3 px-1 text-center text-2xs font-semibold text-ink-2 tabular">{sec.n}</span>
                       <span className={cn('min-w-0 flex-1 truncate', !hidden && 'font-medium')}>{sec.title}</span>
                       {mode === 'executive' ? (
                         <span className="inline-flex overflow-hidden rounded border border-line text-2xs" role="group" aria-label={`${sec.title} column`}>
@@ -124,13 +130,17 @@ function A3Builder({ id }: { id: number }) {
                       <button type="button" aria-label={`Move ${sec.title} down`} onClick={() => move(k, 1)} className="rounded p-0.5 text-ink-3 hover:text-ink disabled:opacity-30" disabled={i === order.length - 1}><ArrowDown size={12} /></button>
                       <button type="button" aria-label={hidden ? `Show ${sec.title}` : `Hide ${sec.title}`} onClick={() => toggle(k)} className="rounded p-0.5 text-ink-3 hover:text-ink">{hidden ? <EyeOff size={12} /> : <Eye size={12} />}</button>
                     </div>
-                    {!hidden && ['current', 'breakdown', 'results'].includes(k) ? (
-                      <select value={chosen === undefined ? 'auto' : chosen.length ? String(chosen[0]) : 'none'} onChange={(e) => setEvidence(k, e.target.value)} aria-label={`Evidence in ${sec.title}`} className="mt-1 w-full rounded border border-line bg-surface px-1.5 py-0.5 text-2xs text-ink-2">
-                        <option value="auto">Evidence: newest for step {sec.step}{auto[0] && chosen === undefined ? ` (${auto[0].title.slice(0, 30)})` : ''}</option>
-                        <option value="none">No evidence</option>
-                        {charts.map((e) => <option key={e.id} value={e.id}>{e.title.slice(0, 60)}</option>)}
-                      </select>
-                    ) : null}
+                    {!hidden ? (EVIDENCE_SLOTS[k] ?? []).map((slot) => {
+                      const chosen = doc.a3.evidence[slot.slot];
+                      const auto = chosen === undefined ? slotEvidence(input, { ...slot }) : [];
+                      return (
+                        <select key={slot.slot} value={chosen === undefined ? 'auto' : chosen.length ? String(chosen[0]) : 'none'} onChange={(e) => setEvidence(slot.slot, e.target.value)} aria-label={`${slot.label} chart in ${sec.title}`} className="mt-1 w-full rounded border border-line bg-surface px-1.5 py-1 text-2xs text-ink-2">
+                          <option value="auto">{slot.label} chart: newest from step {slot.step}{auto[0] ? ` (${auto[0].title.slice(0, 28)})` : ' (none yet)'}</option>
+                          <option value="none">{slot.label} chart: none</option>
+                          {charts.map((e) => <option key={e.id} value={e.id}>{e.title.slice(0, 60)}</option>)}
+                        </select>
+                      );
+                    }) : null}
                   </li>
                 );
               })}

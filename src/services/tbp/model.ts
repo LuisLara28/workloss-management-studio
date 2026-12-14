@@ -74,6 +74,8 @@ export const TbpDataSchema = z
         background: text, current: text, desired: text, gap: text, impact: text, statement: text, whyItMatters: text,
         kpi: z.enum(KPI_OPTIONS.map((k) => k.value) as [Kpi, ...Kpi[]]).optional(),
         kpiNote: text, baselineFrom: day, baselineTo: day, team: text,
+        /** Named on the A3 header with the owner. */
+        manager: text, supervisor: text,
       })
       .partial()
       .default({}),
@@ -106,6 +108,8 @@ export const TbpDataSchema = z
       .object({
         items: z.array(StandardItemSchema).max(40).default([]),
         lessons: text, replication: text, ownershipTransfer: text, followUp: text, approvedBy: text, approvedDate: day,
+        /** What the team takes on next, closing the A3 (section 6). */
+        nextChallenge: text,
       })
       .default({ items: [] }),
     a3: z

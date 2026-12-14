@@ -225,6 +225,7 @@ export function StandardizeStep({ h, doc, patch, work }: { h: TbpHeader; doc: Tb
           <Txt label="Replication opportunities" value={s.replication} onChange={(v) => set({ replication: v })} placeholder="Other machines, programs or plants with the same cause" />
           <Txt label="Ownership transfer" value={s.ownershipTransfer} onChange={(v) => set({ ownershipTransfer: v })} rows={2} placeholder="Who owns the standard from now on" />
           <Txt label="Follow-up schedule" value={s.followUp} onChange={(v) => set({ followUp: v })} rows={2} />
+          <Txt label="Next challenge" value={s.nextChallenge} onChange={(v) => set({ nextChallenge: v })} rows={2} placeholder="What the team takes on next; it closes the A3" />
           <Field label="Final approval by"><TextInput value={s.approvedBy ?? ''} onChange={(e) => set({ approvedBy: e.target.value })} /></Field>
           <DateField label="Approved on" value={s.approvedDate} onChange={(v) => set({ approvedDate: v })} />
         </div>

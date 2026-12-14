@@ -1,3 +1,4 @@
+import { toISODate } from '@/utils/dates';
 import type { DbAdapter, SqlValue, Statement } from '@/database/adapter';
 import {
   CATEGORY_SETTING_KEY,
@@ -58,6 +59,8 @@ export interface TbpHeader {
   closureDate: string | null;
   financialImpact: number;
   problemDescription: string | null;
+  /** Latest change to the investigation or its TBP narrative (UTC timestamp). */
+  updatedAt: string | null;
   /** Text recorded in the earlier investigation form (before TBP); shown where the TBP steps are still empty. */
   legacy: { rootCause: string | null; containment: string | null; corrective: string | null; preventive: string | null; validation: string | null };
   isDemo: boolean;
@@ -67,7 +70,8 @@ export async function getTbpHeader(db: DbAdapter, id: number): Promise<TbpHeader
   const r = await db.select<Record<string, unknown>>(
     `SELECT i.id, i.code, i.title, i.status, i.tbp_step, i.blocked_reason, i.program_id, p.code AS program_code, i.machine_id, m.code AS machine_code,
             i.defect_id, d.name AS defect_name, o.name AS owner_name, i.detection_date, i.due_date, i.closure_date, i.financial_impact, i.problem_description, i.is_demo,
-            i.root_cause, i.containment_action, i.corrective_action, i.preventive_action, i.validation_results
+            i.root_cause, i.containment_action, i.corrective_action, i.preventive_action, i.validation_results,
+            max(i.updated_at, coalesce((SELECT t.updated_at FROM investigation_tbp t WHERE t.investigation_id = i.id), i.updated_at)) AS updated_at
      FROM investigations i LEFT JOIN programs p ON p.id = i.program_id LEFT JOIN machines m ON m.id = i.machine_id
      LEFT JOIN defects d ON d.id = i.defect_id LEFT JOIN owners o ON o.id = i.owner_id WHERE i.id = ?`,
     [id],
@@ -80,9 +84,16 @@ export async function getTbpHeader(db: DbAdapter, id: number): Promise<TbpHeader
     blockedReason: s('blocked_reason'), programId: x.program_id == null ? null : Number(x.program_id), programCode: s('program_code'),
     machineId: x.machine_id == null ? null : Number(x.machine_id), machineCode: s('machine_code'), defectId: x.defect_id == null ? null : Number(x.defect_id),
     defectName: s('defect_name'), ownerName: s('owner_name'), detectionDate: String(x.detection_date), dueDate: s('due_date'), closureDate: s('closure_date'),
-    financialImpact: Number(x.financial_impact ?? 0), problemDescription: s('problem_description'), isDemo: Number(x.is_demo) === 1,
+    financialImpact: Number(x.financial_impact ?? 0), problemDescription: s('problem_description'), updatedAt: localDay(s('updated_at')), isDemo: Number(x.is_demo) === 1,
     legacy: { rootCause: s('root_cause'), containment: s('containment_action'), corrective: s('corrective_action'), preventive: s('preventive_action'), validation: s('validation_results') },
   };
+}
+
+/** Local calendar day of a stored UTC timestamp (the header shows the day the plant lived it). */
+function localDay(ts: string | null): string | null {
+  if (!ts) return null;
+  const d = new Date(ts.includes('T') ? ts : `${ts.replace(' ', 'T')}Z`);
+  return Number.isNaN(d.getTime()) ? ts.slice(0, 10) : toISODate(d);
 }
 
 /** Moves the team to a step. Any step can be chosen: TBP is iterative and teams go back when the facts change. */

@@ -33,11 +33,11 @@ beforeAll(async () => {
   const [ev] = await createEvidence(db, id, [await draftFor(db, cfg, { filter: { from: '2026-08-01', to: '2026-10-31', machineIds: [], programIds: [], classIds: [] }, label: 'Whole plant' }, { builder: 'trend' }, '1.12.0')], 1);
   void ev;
   const doc = parseTbp({
-    clarify: { background: 'Seat headliners from SLF02 show bubbles after lamination.', current: 'Workloss 4.1 % on SLF02 seats', desired: '2.0 % or less', statement: 'Bubble defects on SLF02 seat headliners doubled Workloss to 4.1 % since September.', team: 'Luis, Ana, Carla' },
+    clarify: { background: 'Seat headliners from SLF02 show bubbles after lamination.', current: 'Workloss 4.1 % on SLF02 seats', desired: '2.0 % or less', statement: 'Bubble defects on SLF02 seat headliners doubled Workloss to 4.1 % since September.', team: 'Luis, Ana, Carla', manager: 'Carla Ruiz', supervisor: 'Pedro Gómez' },
     breakdown: { levels: [{ dimension: 'machine', key: '2', label: 'SLF02', value: 12000, share: 0.62, rationale: 'Most of the loss and every week' }], conclusion: 'Night shift, zone 3 of the laminator' },
     target: { metric: 'Workloss %', unit: '%', baseline: 4.1, target: 2, due: '2027-01-31', justification: 'Best quarter of 2026' },
     evaluate: { beforeValue: 4.1, afterValue: 2.4, projectedSavings: 60000, observedSavings: 41000, conclusion: 'Bubbles fell sharply after the thermocouple change.' },
-    standardize: { items: [{ kind: 'control_plan', text: 'Weekly thermocouple check', owner: 'Maintenance', done: true }], lessons: 'Check sensors before process changes.' },
+    standardize: { items: [{ kind: 'control_plan', text: 'Weekly thermocouple check', owner: 'Maintenance', done: true }], lessons: 'Check sensors before process changes.', nextChallenge: 'Same check on SLF01 and SLF03.' },
   });
   input = { header: (await getTbpHeader(db, id))!, doc, causes: await listCauses(db, id), categories: await getCauseCategories(db), work: await listWork(db, id), evidence: await listEvidence(db, id), today: '2026-12-11' };
 });
@@ -48,10 +48,11 @@ describe('A3 storyboard', () => {
     expect(scene.pages).toHaveLength(1);
     expect(scene.pages[0]).toMatchObject({ width: 1191, height: 842 });
     const all = texts(scene.pages[0]!.nodes).map((t) => t.text).join('\n');
-    for (const s of ['Background', 'Problem statement', 'Root cause analysis', 'Countermeasures', 'Results', 'Night shift, zone 3', 'Replace thermocouple', '★ Thermocouple reads 8 °C low']) expect(all).toContain(s);
+    for (const s of ['Background', 'Current state', 'Target', 'Analysis', 'Hypotheses and go-see', 'Countermeasures and plan', 'Result and next challenge', 'Problem statement', 'Night shift, zone 3', 'Replace thermocouple', 'Thermocouple reads 8 °C low', 'Root cause', 'Confirmed', 'Ruled out', 'Next challenge', 'Manager', 'Supervisor', 'Updated', 'Carla Ruiz', '4-x']) expect(all).toContain(s);
     expect(overflow).toEqual([]);
-    expect(sectionOrder(input.doc)[0]).toBe('background');
-    expect(sectionColumn(input.doc, 'rootCause')).toBe(2);
+    expect(sectionOrder(input.doc)).toEqual(['background', 'current', 'target', 'analysis', 'hypotheses', 'countermeasures', 'results']);
+    expect(sectionColumn(input.doc, 'analysis')).toBe(1);
+    expect(sectionColumn(input.doc, 'hypotheses')).toBe(2);
     writeFileSync('/tmp/a3-exec.pdf', sceneToPdf(scene, fonts.binaries));
   });
 
@@ -74,11 +75,18 @@ describe('A3 storyboard', () => {
   });
 
   it('follows the chosen order, columns and hidden sections', () => {
-    const doc = { ...input.doc, a3: { ...input.doc.a3, order: ['statement', 'background'], hidden: ['lessons'], columns: { statement: 2 as const } } };
-    expect(sectionOrder(doc).slice(0, 2)).toEqual(['statement', 'background']);
-    const all = texts(composeA3({ ...input, doc }, printIdentity('swiss'), fonts.measurer, 'executive').scene.pages[0]!.nodes);
-    expect(all.some((t) => t.text === 'Lessons learned')).toBe(false);
-    const st = all.find((t) => t.text === 'Problem statement')!;
+    const doc = { ...input.doc, a3: { ...input.doc.a3, order: ['target', 'background'], hidden: ['hypotheses'], columns: { target: 2 as const } } };
+    expect(sectionOrder(doc).slice(0, 2)).toEqual(['target', 'background']);
+    const all = texts(composeA3({ ...input, doc }, printIdentity('studio'), fonts.measurer, 'executive').scene.pages[0]!.nodes);
+    expect(all.some((t) => t.text === 'Hypotheses and go-see')).toBe(false);
+    const st = all.find((t) => t.text === 'Target' && t.font === 'bold')!;
     expect(st.x).toBeGreaterThan(1191 / 2);
+  });
+
+  it('reads a storyboard saved with the earlier eleven sections', () => {
+    const doc = { ...input.doc, a3: { ...input.doc.a3, order: ['lessons', 'statement', 'rootCause', 'plan'], hidden: ['standardization'], columns: {} } };
+    expect(sectionOrder(doc)).toEqual(['results', 'current', 'analysis', 'countermeasures', 'background', 'target', 'hypotheses']);
+    const all = texts(composeA3({ ...input, doc }, printIdentity('glass'), fonts.measurer, 'executive').scene.pages[0]!.nodes).map((t) => t.text);
+    expect(all).toContain('Result and next challenge');
   });
 });
