@@ -1,5 +1,28 @@
 # Release notes
 
+## 1.18.0 — 2026-12-14 (branch `manufacturing-expansion`, every theme back, visual A3, Appearance studio)
+
+- **All themes are back**: the 16 earlier ones (Glass, Studio, Field, Data Flow, Swiss, Bento, Command, Frosted,
+  Verdant, Carbon, Aurora, Blueprint, Ember Slate, Dune, Midnight Neon, Immersive Industrial) plus eight new signature
+  themes with designed light and dark variants: Obsidian, Nordic, Ultraviolet, Porcelain, Deep Ocean, Eucalyptus,
+  Cobalt and Ember. A theme saved earlier opens as it was.
+- **All backgrounds are back**: Aurora, Topography, Material Flow, Data Network, Liquid Glass, Obsidian Flow (GPU with
+  Canvas fallback), Ambient Particles, Frost, Industrial Landscape, Static and Custom media. A theme only suggests its
+  background; it never switches it on by itself (Frosted no longer turns the frost scene on).
+- **Visual A3** in the order of the paper TBP sheet, four columns: background and steps 1-3 (gap chart today vs
+  target, the breakdown as a funnel to the point of cause, now-to-target path), the 4M root cause table judged with
+  drawn ○ △ ✕ marks plus the why chain, countermeasures with an evaluation matrix (safety, quality, productivity, cost,
+  judgment) and the week plan (W1-W5 per month, filled diamond when done, open while pending, a line for today), and
+  results (before, target, after) with standardization, yokoten and hansei. Each step has a header band coloured by
+  phase. The evaluation is entered in step 5 of the investigation.
+- **Settings › Appearance as a studio**: Themes, Colors, Materials, Charts, Backgrounds, Layout and Reports & PDF one
+  at a time, a live preview made of the app's own components, a reset per section and Reset all with confirmation.
+- **Custom colours**: brand accent and five data series by HEX or colour picker, contrast checks, the eight signature
+  palettes as presets and your own saved presets. Above-target, good, warning and missing keep their meaning.
+- **Chart Studio**: Track bars and Step lines (screen and PDF), plus line width, bar radius, width and opacity,
+  gridlines, area fill, target line, markers and tooltips for Custom mode. Follow theme keeps your values for later.
+- No database change (schema 19). Workloss formulas, imports and totals are unchanged.
+
 ## 1.17.0 — 2026-12-14 (branch `manufacturing-expansion`, MORI watches the plant and the follow-up)
 
 - **MORI now checks on its own**, with local rules on this computer (no AI, nothing sent anywhere): plant Workloss %
