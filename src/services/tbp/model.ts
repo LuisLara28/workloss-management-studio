@@ -36,6 +36,10 @@ export const TARGET_KINDS = ['financial', 'quality', 'productivity', 'oee', 'dow
 const text = z.string().max(8000).optional();
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional();
 const num = z.number().finite().nullable().optional();
+const MARK = z.enum(['good', 'fair', 'poor']).optional();
+export type Mark = 'good' | 'fair' | 'poor';
+export const MARK_SYMBOL: Record<Mark, string> = { good: '○', fair: '△', poor: '✕' };
+export const EVAL_CRITERIA = ['safety', 'quality', 'productivity', 'cost'] as const;
 
 export const BREAKDOWN_DIMENSIONS = ['machine', 'program', 'class', 'stock_item', 'flame_setup', 'shift', 'supervisor', 'leader', 'defect', 'week', 'order'] as const;
 export type BreakdownDimension = (typeof BREAKDOWN_DIMENSIONS)[number];
@@ -112,12 +116,22 @@ export const TbpDataSchema = z
         nextChallenge: text,
       })
       .default({ items: [] }),
+    /**
+     * Step 5 evaluation of each countermeasure (keyed by action id): safety, quality, productivity and cost, and the
+     * team's judgment, each good (○), fair (△) or not viable (✕), as in the TBP guide.
+     */
+    evaluation: z.record(z.string().max(20), z.object({ safety: MARK, quality: MARK, productivity: MARK, cost: MARK, judgment: MARK }).partial()).default({}),
     a3: z
       .object({
         order: z.array(z.string().max(40)).max(20).default([]),
         hidden: z.array(z.string().max(40)).max(20).default([]),
-        /** Column of each section on the one-page A3 (1 left, 2 right); missing = the section's default. */
-        columns: z.record(z.string().max(40), z.union([z.literal(1), z.literal(2)])).default({}),
+        /** Column of each section on the one-page A3; missing = the section's default. */
+        columns: z.record(z.string().max(40), z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)])).default({}),
+        /**
+         * Columns on the sheet the choices above were made for. Choices saved on the earlier two-column sheet (no value)
+         * are kept as they were but not applied to the four-column sheet, where "2" means something else.
+         */
+        grid: z.literal(4).optional(),
         /** Evidence snapshots shown in each section (ids); missing = the newest snapshot tagged with the section's step. */
         evidence: z.record(z.string().max(40), z.array(z.number().int().positive()).max(3)).default({}),
       })

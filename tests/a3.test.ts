@@ -45,15 +45,14 @@ beforeAll(async () => {
 describe('A3 storyboard', () => {
   it('assembles the story on one A3 landscape page, in the TBP order', () => {
     const { scene, overflow } = composeA3(input, printIdentity('glass'), fonts.measurer, 'executive');
+    writeFileSync('/tmp/a3-exec.pdf', sceneToPdf(scene, fonts.binaries));
     expect(scene.pages).toHaveLength(1);
     expect(scene.pages[0]).toMatchObject({ width: 1191, height: 842 });
     const all = texts(scene.pages[0]!.nodes).map((t) => t.text).join('\n');
-    for (const s of ['Background', 'Current state', 'Target', 'Analysis', 'Hypotheses and go-see', 'Countermeasures and plan', 'Result and next challenge', 'Problem statement', 'Night shift, zone 3', 'Replace thermocouple', 'Thermocouple reads 8 °C low', 'Root cause', 'Confirmed', 'Ruled out', 'Next challenge', 'Manager', 'Supervisor', 'Updated', 'Carla Ruiz', '4-x']) expect(all).toContain(s);
+    for (const s of ['Background', 'Clarify the problem', 'Break down the problem', 'Set the target', 'Root cause analysis', 'Develop countermeasures', 'Implement countermeasures', 'Monitor results', 'Standardize', 'Problem statement', 'Gap', 'Objective', 'Night shift, zone 3', 'Replace thermocouple', 'Thermocouple reads 8 °C low', 'Root cause:', 'Problem:', 'Material', 'Meets standard', 'Deviation', 'Next challenge', 'Manager', 'Supervisor', 'Updated', 'Carla Ruiz', 'W1', 'Not yet at target']) expect(all).toContain(s);
     expect(overflow).toEqual([]);
-    expect(sectionOrder(input.doc)).toEqual(['background', 'current', 'target', 'analysis', 'hypotheses', 'countermeasures', 'results']);
-    expect(sectionColumn(input.doc, 'analysis')).toBe(1);
-    expect(sectionColumn(input.doc, 'hypotheses')).toBe(2);
-    writeFileSync('/tmp/a3-exec.pdf', sceneToPdf(scene, fonts.binaries));
+    expect(sectionOrder(input.doc)).toEqual(['background', 'clarify', 'breakdown', 'target', 'analysis', 'countermeasures', 'plan', 'results', 'standardization']);
+    expect([sectionColumn(input.doc, 'target'), sectionColumn(input.doc, 'analysis'), sectionColumn(input.doc, 'plan'), sectionColumn(input.doc, 'results')]).toEqual([1, 2, 3, 4]);
   });
 
   it('cuts and warns instead of shrinking when the page is full; the detailed report keeps everything', () => {
@@ -75,18 +74,31 @@ describe('A3 storyboard', () => {
   });
 
   it('follows the chosen order, columns and hidden sections', () => {
-    const doc = { ...input.doc, a3: { ...input.doc.a3, order: ['target', 'background'], hidden: ['hypotheses'], columns: { target: 2 as const } } };
+    const doc = { ...input.doc, a3: { ...input.doc.a3, order: ['target', 'background'], hidden: ['plan'], columns: { target: 4 as const }, grid: 4 as const } };
     expect(sectionOrder(doc).slice(0, 2)).toEqual(['target', 'background']);
     const all = texts(composeA3({ ...input, doc }, printIdentity('studio'), fonts.measurer, 'executive').scene.pages[0]!.nodes);
-    expect(all.some((t) => t.text === 'Hypotheses and go-see')).toBe(false);
-    const st = all.find((t) => t.text === 'Target' && t.font === 'bold')!;
-    expect(st.x).toBeGreaterThan(1191 / 2);
+    expect(all.some((t) => t.text === 'Implement countermeasures')).toBe(false);
+    const st = all.find((t) => t.text === 'Set the target' && t.font === 'bold')!;
+    expect(st.x).toBeGreaterThan(1191 * 0.75);
   });
 
-  it('reads a storyboard saved with the earlier eleven sections', () => {
-    const doc = { ...input.doc, a3: { ...input.doc.a3, order: ['lessons', 'statement', 'rootCause', 'plan'], hidden: ['standardization'], columns: {} } };
-    expect(sectionOrder(doc)).toEqual(['results', 'current', 'analysis', 'countermeasures', 'background', 'target', 'hypotheses']);
+  it('reads storyboards saved with the earlier eleven and seven sections', () => {
+    const doc = { ...input.doc, a3: { ...input.doc.a3, order: ['lessons', 'statement', 'rootCause', 'hypotheses', 'current', 'plan'], hidden: [], columns: { analysis: 1 as const } } };
+    expect(sectionOrder(doc).slice(0, 4)).toEqual(['standardization', 'clarify', 'analysis', 'plan']);
+    expect(sectionOrder(doc)).toHaveLength(9);
+    // A column chosen on the old two-column sheet is kept in the file but not applied to the four-column one.
+    expect(sectionColumn(doc, 'analysis')).toBe(2);
+    expect(doc.a3.columns.analysis).toBe(1);
     const all = texts(composeA3({ ...input, doc }, printIdentity('glass'), fonts.measurer, 'executive').scene.pages[0]!.nodes).map((t) => t.text);
-    expect(all).toContain('Result and next challenge');
+    expect(all).toContain('Monitor results');
+  });
+
+  it('draws the countermeasure evaluation as symbols, not words', () => {
+    const cm = input.work.find((w) => w.title === 'Replace thermocouple')!;
+    const doc = { ...input.doc, evaluation: { [String(cm.id)]: { safety: 'good' as const, quality: 'good' as const, productivity: 'fair' as const, cost: 'poor' as const, judgment: 'good' as const } } };
+    const page = composeA3({ ...input, doc }, printIdentity('glass'), fonts.measurer, 'executive').scene.pages[0]!;
+    const all = texts(page.nodes).map((t) => t.text);
+    for (const s of ['Proposal', 'Safety', 'Quality', 'Prod.', 'Cost', 'Judg.', 'Not viable']) expect(all).toContain(s);
+    expect(all.some((t) => t.includes('Replace thermocouple'))).toBe(true);
   });
 });

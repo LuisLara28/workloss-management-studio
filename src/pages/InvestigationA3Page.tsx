@@ -12,7 +12,7 @@ import { PrintPreview } from '@/features/reports/PrintPreview';
 import { useToast } from '@/features/notifications/toast';
 import { useTbpContext, useTbpDocument } from '@/features/tbp/doc';
 import { listEvidence } from '@/repositories/evidence.repo';
-import { A3_SECTIONS, composeA3, EVIDENCE_SLOTS, sectionColumn, sectionOrder, slotEvidence, type A3Key } from '@/services/a3/compose';
+import { A3_SECTIONS, composeA3, EVIDENCE_SLOTS, sectionColumn, sectionOrder, slotEvidence, type A3Column, type A3Key } from '@/services/a3/compose';
 import { saveFile } from '@/services/export';
 import { loadReportFonts, type ReportFonts } from '@/services/reports/presentation/fonts-browser';
 import { printIdentity, PRINT_STYLES, type PrintStyle } from '@/services/reports/presentation/identity';
@@ -61,7 +61,7 @@ function A3Builder({ id }: { id: number }) {
     setA3({ order: next });
   };
   const toggle = (k: A3Key) => setA3({ hidden: doc.a3.hidden.includes(k) ? doc.a3.hidden.filter((x) => x !== k) : [...doc.a3.hidden, k] });
-  const setColumn = (k: A3Key, c: 1 | 2) => setA3({ columns: { ...doc.a3.columns, [k]: c } });
+  const setColumn = (k: A3Key, c: A3Column) => setA3({ grid: 4, columns: { ...(doc.a3.grid === 4 ? doc.a3.columns : {}), [k]: c } });
   const setEvidence = (slot: string, v: string) => {
     const next = { ...doc.a3.evidence };
     if (v === 'auto') delete next[slot];
@@ -98,7 +98,7 @@ function A3Builder({ id }: { id: number }) {
             <div className="rounded-xl border border-warn/40 bg-warn-soft p-3 text-xs text-warn-ink" role="status">
               <p className="flex items-center gap-1.5 font-medium"><TriangleAlert size={13} /> Does not fit on one page</p>
               <ul className="mt-1 space-y-0.5">{result.overflow.map((o) => <li key={o.section}><span className="font-medium">{o.title}:</span> {o.message}</li>)}</ul>
-              <p className="mt-1.5">Shorten the text in the workspace, hide a section, move one to the other column, or use the detailed report. Text is never shrunk to fit.</p>
+              <p className="mt-1.5">Shorten the text in the workspace, hide a section, move one to another column, or use the detailed report. Text is never shrunk to fit.</p>
             </div>
           ) : null}
           <div className="rounded-xl border border-line bg-surface p-3">
@@ -119,11 +119,11 @@ function A3Builder({ id }: { id: number }) {
                 return (
                   <li key={k} className={cn('rounded-lg px-2 py-1.5', hidden ? 'opacity-55' : 'bg-surface-2')}>
                     <div className="flex items-center gap-1.5 text-xs">
-                      <span className="min-w-6 rounded-full bg-surface-3 px-1 text-center text-2xs font-semibold text-ink-2 tabular">{sec.n}</span>
+                      <span className="min-w-6 rounded-full bg-surface-3 px-1 text-center text-2xs font-semibold text-ink-2 tabular">{sec.n || '·'}</span>
                       <span className={cn('min-w-0 flex-1 truncate', !hidden && 'font-medium')}>{sec.title}</span>
                       {mode === 'executive' ? (
                         <span className="inline-flex overflow-hidden rounded border border-line text-2xs" role="group" aria-label={`${sec.title} column`}>
-                          {([1, 2] as const).map((c) => <button key={c} type="button" onClick={() => setColumn(k, c)} className={cn('px-1.5', col === c ? 'bg-surface-3 text-ink' : 'text-ink-3')}>{c === 1 ? 'L' : 'R'}</button>)}
+                          {([1, 2, 3, 4] as const).map((c) => <button key={c} type="button" aria-label={`Column ${c}`} aria-pressed={col === c} onClick={() => setColumn(k, c)} className={cn('px-1.5 tabular', col === c ? 'bg-surface-3 text-ink' : 'text-ink-3')}>{c}</button>)}
                         </span>
                       ) : null}
                       <button type="button" aria-label={`Move ${sec.title} up`} onClick={() => move(k, -1)} className="rounded p-0.5 text-ink-3 hover:text-ink disabled:opacity-30" disabled={i === 0}><ArrowUp size={12} /></button>
@@ -145,7 +145,7 @@ function A3Builder({ id }: { id: number }) {
                 );
               })}
             </ol>
-            <Button size="sm" variant="ghost" className="mt-2" onClick={() => setA3({ order: [], hidden: [], columns: {}, evidence: {} })}>Reset layout</Button>
+            <Button size="sm" variant="ghost" className="mt-2" onClick={() => setA3({ order: [], hidden: [], columns: {}, evidence: {}, grid: undefined })}>Reset layout</Button>
           </div>
         </aside>
         <div className="min-w-0">

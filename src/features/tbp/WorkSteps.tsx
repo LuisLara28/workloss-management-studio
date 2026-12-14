@@ -10,7 +10,7 @@ import { useImprovementPanel } from '@/features/improvement/improvement-panel';
 import { useToast } from '@/features/notifications/toast';
 import { createAction } from '@/repositories/actions.repo';
 import { updatePlan, type PlanPatch, type TbpHeader, type WorkItem } from '@/repositories/tbp.repo';
-import { TBP_STEPS, type Cause } from '@/services/tbp/model';
+import { EVAL_CRITERIA, MARK_SYMBOL, TBP_STEPS, type Cause, type Mark, type TbpData } from '@/services/tbp/model';
 import { cn } from '@/utils/cn';
 import { todayISO } from '@/utils/dates';
 import { errorMessage } from '@/utils/errors';
@@ -65,7 +65,57 @@ function AddWork({ investigationId, kinds, step, causes, label }: { investigatio
 
 // Step 5 -----------------------------------------------------------------------------------------
 
-export function CountermeasuresStep({ h, causes, work }: { h: TbpHeader; causes: Cause[]; work: WorkItem[] }) {
+type Patch = <K extends keyof TbpData>(section: K, p: Partial<TbpData[K]>) => void;
+const MARK_LABEL: Record<Mark, string> = { good: 'Good', fair: 'Fair', poor: 'Not viable' };
+const MARK_INK: Record<Mark, string> = { good: 'text-good-ink', fair: 'text-warn-ink', poor: 'text-bad-ink' };
+const CRITERION_LABEL: Record<(typeof EVAL_CRITERIA)[number] | 'judgment', string> = { safety: 'Safety', quality: 'Quality', productivity: 'Productivity', cost: 'Cost', judgment: 'Judgment' };
+
+/**
+ * The TBP evaluation of each proposal: safety, quality, productivity and cost, then the team's judgment, each
+ * ○ good, △ fair or ✕ not viable. Clicking the chosen mark again clears it. It records the team's call and changes
+ * nothing else: no action is approved, closed or created from here.
+ */
+function EvaluationMatrix({ items, doc, patch }: { items: WorkItem[]; doc: TbpData; patch: Patch }) {
+  const set = (id: number, k: (typeof EVAL_CRITERIA)[number] | 'judgment', m: Mark) => {
+    const cur = doc.evaluation[String(id)] ?? {};
+    patch('evaluation', { [String(id)]: { ...cur, [k]: cur[k] === m ? undefined : m } });
+  };
+  const cols = [...EVAL_CRITERIA, 'judgment'] as const;
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[720px] text-xs">
+        <thead className="text-2xs text-ink-3">
+          <tr><th className="py-1.5 pr-2 text-left font-normal">Proposal</th>{cols.map((k) => <th key={k} className={cn('px-2 text-center font-normal', k === 'judgment' && 'border-l border-line')}>{CRITERION_LABEL[k]}</th>)}</tr>
+        </thead>
+        <tbody>
+          {items.map((w, i) => {
+            const ev = doc.evaluation[String(w.id)] ?? {};
+            return (
+              <tr key={w.id} className="border-t border-line">
+                <td className="py-2 pr-2"><span className="tabular text-ink-3">{String.fromCharCode(65 + i)}.</span> <span className="font-medium text-ink">{w.title}</span>{w.kind === 'containment' ? <span className="ml-1 text-2xs text-ink-3">containment</span> : null}</td>
+                {cols.map((k) => (
+                  <td key={k} className={cn('px-2 py-1.5 text-center', k === 'judgment' && 'border-l border-line')}>
+                    <span className="inline-flex overflow-hidden rounded-md border border-line" role="group" aria-label={`${CRITERION_LABEL[k]} of ${w.title}`}>
+                      {(['good', 'fair', 'poor'] as const).map((m) => (
+                        <button key={m} type="button" title={MARK_LABEL[m]} aria-label={MARK_LABEL[m]} aria-pressed={ev[k] === m} onClick={() => set(w.id, k, m)}
+                          className={cn('h-6 w-6 text-sm leading-none transition-colors', ev[k] === m ? cn('bg-surface-3 font-semibold', MARK_INK[m]) : 'text-ink-3/60 hover:text-ink-2')}>
+                          {MARK_SYMBOL[m]}
+                        </button>
+                      ))}
+                    </span>
+                  </td>
+                ))}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <p className="mt-1.5 text-2xs text-ink-3">○ good · △ fair · ✕ not viable. The A3 draws this matrix in step 5.</p>
+    </div>
+  );
+}
+
+export function CountermeasuresStep({ h, causes, work, doc, patch }: { h: TbpHeader; causes: Cause[]; work: WorkItem[]; doc: TbpData; patch: Patch }) {
   const toast = useToast();
   const refresh = useRefreshTbp(h.id);
   const { openAction } = useImprovementPanel();
@@ -135,6 +185,11 @@ export function CountermeasuresStep({ h, causes, work }: { h: TbpHeader; causes:
       <Group>
         <AddWork investigationId={h.id} kinds={['countermeasure', 'containment']} step={5} causes={verified} label="New countermeasure" />
       </Group>
+      {items.length ? (
+        <Group title="Evaluate the proposals" description="Judge each proposal on safety, quality, productivity and cost before choosing it, as in the TBP guide.">
+          <EvaluationMatrix items={items} doc={doc} patch={patch} />
+        </Group>
+      ) : null}
       {items.some((w) => w.impact && w.effort) ? (
         <Group title="Impact versus effort" description="Scores 1 (low) to 5 (high). Hover a dot to see the countermeasure.">
           <ImpactEffort items={items.filter((w) => w.impact && w.effort)} onOpen={openAction} />

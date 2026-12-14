@@ -154,7 +154,7 @@ function Workspace({ id }: { id: number }) {
           {evidence ? null : viewed === 2 ? <BreakdownStep h={h} doc={doc} patch={patch} /> : null}
           {evidence ? null : viewed === 3 ? <TargetStep h={h} doc={doc} patch={patch} /> : null}
           {evidence ? null : viewed === 4 ? <RootCauseStep h={h} doc={doc} causes={causes} categories={ctx.categories.data} /> : null}
-          {evidence ? null : viewed === 5 ? <CountermeasuresStep h={h} causes={causes} work={work} /> : null}
+          {evidence ? null : viewed === 5 ? <CountermeasuresStep h={h} causes={causes} work={work} doc={doc} patch={patch} /> : null}
           {evidence ? null : viewed === 6 ? <ImplementStep h={h} work={work} /> : null}
           {evidence ? null : viewed === 7 ? <EvaluateStep h={h} doc={doc} patch={patch} work={work} /> : null}
           {evidence ? null : viewed === 8 ? <StandardizeStep h={h} doc={doc} patch={patch} work={work} /> : null}
