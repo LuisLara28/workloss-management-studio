@@ -336,6 +336,19 @@ Report Center and the Coach, and the Flame Coach agreed with the Flame page. Thr
 - The OEE finding now states the OEE export's run-date span and says "data through …" when it ends before the period.
 - Tests: 485 passed, 7 skipped (3 new in `tests/coach.test.ts`; the step-count test fails on the old code).
 
+### 1.14.2 — Popovers in a top layer (done)
+
+- Reported on the plant computer: the Classes list on Program Investigation opened under the Construction catalog card
+  (Immersive Industrial: the filter strip and the cards both use backdrop-filter, so each is its own stacking context
+  and the later card paints over the list whatever its z-index).
+- `components/ui/popover.tsx` now portals the panel to a fixed, zero-size layer on <body> (z 55: above sheets 40 and
+  dialogs 50, below toasts 60), positioned from the trigger's rect, flipped upward when there is more room above,
+  clamped to the window, and re-measured on scroll, resize and panel size changes. The layer copies
+  `data-surface="filters"` so filter-panel materials still apply. Outside clicks are detected through React's event
+  path, so a popover opened from another popover's panel does not close its parent.
+- Checked in Chrome with blur on: the old code leaves the panel under the card (elementFromPoint), the new one puts it
+  on top; choose/keep open, outside click, Escape, glass material and upward flip checked. 485 tests passed.
+
 ## Known issues
 
 - A Tauri development build cannot be run in this cloud workspace; installed-build checks (CSP media, WebGL) need the plant computer.

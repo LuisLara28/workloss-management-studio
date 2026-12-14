@@ -1,5 +1,14 @@
 # Release notes
 
+## 1.14.2 — 2026-12-14 (branch `manufacturing-expansion`, dropdowns above cards)
+
+- **Dropdowns no longer hide behind cards.** With glass materials (blur), each surface draws in its own layer, so a
+  list opened from the filter strip (Machines, Programs, Classes, Personnel, Defects) could end up under the next card,
+  as on Program Investigation with Immersive Industrial. Lists now open in a top layer, anchored to their button: above
+  cards, side panels and dialogs, below notifications. They open upward when there is no room below, stay inside the
+  window, follow scrolling, and keep the material chosen for filters.
+- No database change (schema 19). Calculations and formulas are unchanged.
+
 ## 1.14.1 — 2026-12-14 (branch `manufacturing-expansion`, Coach corrections from the review with plant data)
 
 - **Investigation Coach**: counts finished steps the same way as the step list on the left. Before, activities of
