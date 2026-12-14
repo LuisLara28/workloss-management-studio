@@ -1,3 +1,4 @@
+import { AssistantStudio } from '@/features/settings/AssistantStudio';
 import { PersonnelSchedule } from '@/features/data/PersonnelSchedule';
 import { Tabs } from '@/components/ui/tabs';
 import { AppearanceSettings } from '@/features/settings/AppearanceSettings';
@@ -39,6 +40,8 @@ export function SettingsPage() {
         <OeeSettings />
       ) : section === 'productivity' ? (
         <ProductivitySourceSettings />
+      ) : section === 'assistant' ? (
+        <AssistantStudio />
       ) : section === 'ai' ? (
         <AiSettings />
       ) : section === 'updates' ? (

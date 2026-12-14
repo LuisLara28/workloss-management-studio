@@ -52,6 +52,7 @@ export const MODULE_VIEWS = {
     // Shift schedule, supervisors and leaders: one place (it was also a Data Management tab, same component).
     { value: 'personnel', label: 'Personnel Management' },
     { value: 'productivity', label: 'Productivity sources' },
+    { value: 'assistant', label: 'Assistant Studio' },
     { value: 'ai', label: 'AI Coach' },
     { value: 'updates', label: 'Updates' },
   ],

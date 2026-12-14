@@ -10,6 +10,7 @@ import { MotionProvider } from '@/features/motion/prefs';
 import { DailyDetailsProvider } from '@/features/performance/daily-details';
 import { ThemeProvider } from '@/features/theme/theme';
 import { AppShell } from '@/layouts/AppShell';
+import { AssistantProvider } from '@/features/assistant/AssistantProvider';
 import { AutoImportOnStart } from '@/features/filters/DataFreshness';
 import { LayoutProvider } from '@/layouts/layout-context';
 import { OverviewPage } from '@/pages/OverviewPage';
@@ -50,7 +51,9 @@ function Providers() {
               <OrderPanelProvider>
                 <ImprovementPanelProvider>
                   <DailyDetailsProvider>
-                    <AppShell />
+                    <AssistantProvider>
+                      <AppShell />
+                    </AssistantProvider>
                     <UpdateWatcher />
                     <AutoImportOnStart />
                   </DailyDetailsProvider>

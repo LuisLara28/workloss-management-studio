@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Sparkles } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Sheet } from '@/components/ui/sheet';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -16,11 +15,19 @@ import { filterItem } from '@/services/coach/ai-items';
 import type { WorklossFilter } from '@/types/filters';
 import { todayISO } from '@/utils/dates';
 import { errorMessage } from '@/utils/errors';
+import { LiveMori } from '@/features/assistant/components/LiveMori';
 import { AskAi } from './AskAi';
 import { BasisLegend, InsightCard } from './InsightCard';
 
 /** Findings for the active filters, computed on this computer, with the optional AI section under them. */
-export function PlantCoach({ filter, onLeave }: { filter?: WorklossFilter; /** Called before the Start investigation form opens, so the sheet can close. */ onLeave?: () => void }) {
+export type CoachSummary = 'pending' | 'act' | 'watch' | 'clear' | 'error';
+export function PlantCoach({ filter, onLeave, onSummary }: {
+  filter?: WorklossFilter;
+  /** Called before the Start investigation form opens, so the sheet can close. */
+  onLeave?: () => void;
+  /** How the checks came out, for whoever shows it (MORI's expression). */
+  onSummary?: (s: CoachSummary) => void;
+}) {
   const startInvestigation = useStartInvestigation();
   const global = useFilters().filters;
   const filters = filter ?? global;
@@ -35,6 +42,8 @@ export function PlantCoach({ filter, onLeave }: { filter?: WorklossFilter; /** C
       return plantInsights({ db, cfg: cfg!, filter: filters!, targets: await listTargets(db, todayISO()) });
     },
   });
+  const summary: CoachSummary = q.isPending ? 'pending' : q.isError ? 'error' : q.data.some((i) => i.severity === 'act') ? 'act' : q.data.length ? 'watch' : 'clear';
+  useEffect(() => { onSummary?.(summary); }, [summary, onSummary]);
   const master = useMasterData();
   const share = useMemo(() => {
     if (!q.data || !filters) return [];
@@ -66,7 +75,7 @@ export function CoachButton({ filter }: { filter?: WorklossFilter }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button size="sm" onClick={() => setOpen(true)}><Sparkles size={13} /> Coach</Button>
+      <Button size="sm" onClick={() => setOpen(true)}><LiveMori size={18} variant="face" still decorative /> Coach</Button>
       <Sheet open={open} onClose={() => setOpen(false)} title="Manufacturing Coach" subtitle="What stands out in this period, and why" panelId="coach" width={620}>
         <div className="p-4">{open ? <PlantCoach filter={filter} onLeave={() => setOpen(false)} /> : null}</div>
       </Sheet>

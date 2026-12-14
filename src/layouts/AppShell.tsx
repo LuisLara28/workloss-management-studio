@@ -6,6 +6,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { CommandPalette } from '@/features/command-palette/command-palette';
 import { usePalette } from '@/features/command-palette/palette-context';
 import { ShortcutsDialog } from '@/features/command-palette/shortcuts-dialog';
+import { AssistantCompanion } from '@/features/assistant/components/AssistantCompanion';
 import { useFilters } from '@/features/filters/filters-context';
 import { AnimatedBackground } from '@/features/motion/AnimatedBackground';
 import { showsBackground, useMotion } from '@/features/motion/prefs';
@@ -55,7 +56,7 @@ export function AppShell() {
   return (
     <div className="wms-shell flex h-full" data-workspace={layout.immersive ? "immersive" : "classic"}>
       <Navigation />
-      <div className="wms-workspace flex min-w-0 flex-1 flex-col">
+      <div className="wms-workspace relative flex min-w-0 flex-1 flex-col">
         <Topbar />
         <div
           className="wms-main-frame"
@@ -76,6 +77,8 @@ export function AppShell() {
           </main>
         </div>
         {layout.immersive && <WorkspaceDock />}
+        {/* One MORI for the session: outside the routed page, so navigation never remounts it. */}
+        <AssistantCompanion />
       </div>
       <CommandPalette />
       <ShortcutsDialog />

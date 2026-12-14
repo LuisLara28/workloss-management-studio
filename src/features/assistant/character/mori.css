@@ -1,0 +1,95 @@
+/*
+ * MORI motion (brief sections 9 and 10). Expressions arrive as CSS variables; transitions carry the change between
+ * states, and a few slow loops (breathing, scanning, orbit, pulse) run only when the state asks for them.
+ * data-anim: on = everything; reduced = state changes without loops; off = static character.
+ * data-paused = window hidden or unfocused: loops stop where they are.
+ * Every transform rotates around (0, 0) of its own group, which the markup places at the pivot (neck, shoulder, hinge).
+ */
+.mori { overflow: visible; display: block; }
+.mori * { transform-box: view-box; }
+.mori .mori-head, .mori .mori-brow, .mori .mori-wing, .mori .mori-beak, .mori .mori-lid, .mori .mori-lower, .mori .mori-pupil, .mori .mori-upper, .mori .mori-orbit { transform-origin: 0 0; }
+
+.mori .mori-head { transform: translateY(var(--mori-head-y, 0px)) rotate(var(--mori-tilt, 0deg)); transition: transform 380ms cubic-bezier(.3, .7, .3, 1); }
+.mori .mori-brow-l { transform: rotate(var(--mori-brow-l, 0deg)); transition: transform 300ms ease; }
+.mori .mori-brow-r { transform: rotate(var(--mori-brow-r, 0deg)); transition: transform 300ms ease; }
+.mori .mori-wing-l { transform: rotate(var(--mori-wing-l, 0deg)); transition: transform 420ms cubic-bezier(.3, .7, .3, 1); }
+.mori .mori-wing-r { transform: rotate(var(--mori-wing-r, 0deg)); transition: transform 420ms cubic-bezier(.3, .7, .3, 1); }
+.mori .mori-beak { transform: translateY(var(--mori-beak, 0px)); transition: transform 160ms ease-out; }
+.mori .mori-pupil {
+  transform: translate(calc(var(--mori-px, 0px) + var(--mori-tx, 0px)), calc(var(--mori-py, 0px) + var(--mori-ty, 0px))) scale(var(--mori-ps, 1));
+  transition: transform 180ms cubic-bezier(.2, .8, .3, 1);
+}
+/* Lids hang from the top (upper) or stand on the bottom (lower) of the glass, just past its 9.2-unit radius. */
+.mori .mori-lid { transform: translateY(-9.4px) scaleY(var(--mori-lid, 0)); transition: transform 140ms ease-out; }
+.mori .mori-lid-l { --mori-lid: var(--mori-lid-l, 0.08); }
+.mori .mori-lid-r { --mori-lid: var(--mori-lid-r, 0.08); }
+.mori .mori-lower { transform: translateY(9.4px) scaleY(var(--mori-low, 0)); transition: transform 200ms ease-out; }
+.mori .mori-lower-l { --mori-low: var(--mori-low-l, 0); }
+.mori .mori-lower-r { --mori-low: var(--mori-low-r, 0); }
+.mori[data-blink='on'] .mori-lid { --mori-lid: 1; transition-duration: 70ms; }
+.mori .mori-iris, .mori .mori-iris-glow { transition: stroke 300ms ease, fill 300ms ease; }
+.mori .mori-core { opacity: calc(0.35 + 0.65 * var(--mori-core, 0.55)); transition: opacity 400ms ease; }
+.mori .mori-core-halo { opacity: var(--mori-core, 0.55); transition: opacity 400ms ease; }
+.mori .mori-indicator { animation: mori-pop 260ms cubic-bezier(.3, 1.4, .5, 1) both; transform-origin: 0 0; }
+
+/* Loops: only with data-anim='on', amplitude scaled by --mori-amp. */
+.mori[data-anim='on'][data-loops~='breathe'] .mori-upper { animation: mori-breathe 5.2s ease-in-out infinite; }
+.mori[data-anim='on'][data-loops~='scan'] .mori-pupil { animation: mori-scan 3.4s ease-in-out infinite; }
+.mori[data-anim='on'][data-loops~='orbit'] .mori-orbit { animation: mori-orbit 6s linear infinite; }
+.mori[data-anim='on'][data-loops~='pulse'] .mori-core-halo { animation: mori-pulse 3.2s ease-in-out infinite; }
+.mori[data-anim='on'][data-state='critical'] .mori-core-halo { animation-duration: 2.4s; }
+.mori[data-anim='on'][data-loops~='speak'] .mori-beak { animation: mori-speak 280ms ease-in-out infinite alternate; }
+.mori[data-anim='on'][data-loops~='sway'] .mori-head { animation: mori-sway 4.6s ease-in-out infinite; }
+.mori[data-anim='on'][data-loops~='celebrate'] .mori-wing-l { animation: mori-flap-l 0.5s ease-in-out 3; }
+.mori[data-anim='on'][data-loops~='celebrate'] .mori-wing-r { animation: mori-flap-r 0.5s ease-in-out 3; }
+.mori[data-paused='on'] *, .mori[data-anim='off'] * { animation-play-state: paused !important; }
+.mori[data-anim='off'] *, .mori[data-anim='off'] .mori-indicator { transition: none !important; animation: none !important; }
+.mori[data-anim='reduced'] .mori-indicator { animation: none; }
+
+@keyframes mori-breathe { 50% { transform: translateY(calc(-1.1px * var(--mori-amp, 0.7))); } }
+@keyframes mori-scan {
+  0%, 100% { transform: translate(calc(-2.6px * var(--mori-amp, 0.7)), var(--mori-py, 0px)) scale(var(--mori-ps, 1)); }
+  50% { transform: translate(calc(2.6px * var(--mori-amp, 0.7)), var(--mori-py, 0px)) scale(var(--mori-ps, 1)); }
+}
+@keyframes mori-orbit { to { transform: rotate(360deg); } }
+@keyframes mori-pulse { 50% { opacity: calc(var(--mori-core, 0.6) * 0.45); } }
+@keyframes mori-speak { to { transform: translateY(calc(var(--mori-beak, 0px) * 0.25)); } }
+@keyframes mori-sway {
+  0%, 100% { transform: translateY(var(--mori-head-y, 0px)) rotate(var(--mori-tilt, 0deg)); }
+  50% { transform: translateY(var(--mori-head-y, 0px)) rotate(calc(var(--mori-tilt, 0deg) - 3deg * var(--mori-amp, 0.7))); }
+}
+@keyframes mori-flap-l { 50% { transform: rotate(calc(var(--mori-wing-l, 0deg) - 16deg * var(--mori-amp, 0.7))); } }
+@keyframes mori-flap-r { 50% { transform: rotate(calc(var(--mori-wing-r, 0deg) + 16deg * var(--mori-amp, 0.7))); } }
+@keyframes mori-pop { from { transform: scale(0.4); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .mori * { animation: none !important; }
+  .mori .mori-head, .mori .mori-brow, .mori .mori-wing, .mori .mori-pupil { transition-duration: 1ms !important; }
+}
+@media (forced-colors: active) {
+  .mori .mori-iris { stroke: CanvasText; }
+  .mori .mori-indicator { color: CanvasText; }
+}
+
+/* Presence in the shell ---------------------------------------------------------------------------------------- */
+.mori-companion { position: absolute; z-index: 30; bottom: 14px; display: flex; align-items: flex-end; gap: 6px; transition: opacity 200ms ease, transform 200ms ease; }
+.mori-companion[data-corner='bottom-right'] { right: 16px; flex-direction: row-reverse; }
+.mori-companion[data-corner='bottom-left'] { left: 16px; }
+.mori-companion-button { border-radius: 999px; padding: 0; background: none; border: 0; cursor: pointer; line-height: 0; }
+.mori-companion-button:focus-visible { outline: 2px solid var(--focus, var(--theme-accent)); outline-offset: 3px; }
+/* The compact avatar sits on a smoked disc so it reads on any background, animated ones included. */
+.mori-companion.is-compact .mori-companion-button {
+  padding: 5px 4px 3px; background: color-mix(in srgb, #0b1218 72%, transparent); box-shadow: 0 6px 18px rgb(0 0 0 / 0.28), inset 0 0 0 1px rgb(255 255 255 / 0.08);
+  backdrop-filter: blur(8px);
+}
+.mori-companion.is-full .mori-companion-button { filter: drop-shadow(0 8px 14px rgb(0 0 0 / 0.28)); }
+.mori-companion-say {
+  margin-bottom: 8px; border-radius: 999px; padding: 2px 8px; font-size: 11px; line-height: 16px; white-space: nowrap;
+  background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); box-shadow: 0 4px 12px rgb(0 0 0 / 0.16);
+}
+/* Out of the way while a dialog or side panel is open. */
+body:has([role='dialog']) .mori-companion { opacity: 0; pointer-events: none; transform: translateY(6px); }
+/* In the Immersive workspace it sits in the row of the bottom navigation, beside it rather than over the page. */
+.wms-shell[data-workspace='immersive'] .mori-companion { bottom: 8px; }
+.mori-panel-hero { background: radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, #72B6D2 10%, transparent), transparent 60%); }
+@media (prefers-reduced-motion: reduce) { .mori-companion { transition: none; } }
