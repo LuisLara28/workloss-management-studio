@@ -27,6 +27,23 @@ describe('Six Big Losses', () => {
     expect(s.rows.find((x) => x.loss === 'equipment_failure')!.reasons).toEqual([{ reason: 'Equipment breakdown', hours: 3 }]);
   });
 
+  it('says what Other stops is made of, so it can be classified', () => {
+    const s = sixBigLosses([
+      r('Waiting', 1, 1),
+      r('Waiting', 0.5, 1),
+      r('Cleaning', 2, 1, reason(5, 'Cleaning', 'availability_loss', 'none')),
+      r('Slow run', 0.25, 1, reason(6, 'Slow running', 'availability_loss', 'reduced_speed')),
+      r('Mechanical', 3, 2, reason(1, 'Equipment breakdown', 'availability_loss', 'equipment_failure')),
+    ], null);
+    expect(s.rows.find((x) => x.loss === 'other_stops')!.hours).toBeCloseTo(3.75, 12);
+    expect(s.other.unclassified).toBeCloseTo(1.5, 12);
+    expect(s.other.noCategory).toBe(2);
+    expect(s.other.speedOrQuality).toBe(0.25);
+    expect(s.other.unclassified + s.other.noCategory + s.other.speedOrQuality).toBeCloseTo(3.75, 12);
+    expect(s.other.topUnclassified).toEqual([{ reason: 'Waiting', hours: 1.5 }]);
+    expect(s.other.topNoCategory).toEqual([{ reason: 'Cleaning', hours: 2 }]);
+  });
+
   it('without the OEE export only measured losses appear', () => {
     const s = sixBigLosses([r('Mechanical', 3, 2, reason(1, 'Equipment breakdown', 'availability_loss', 'equipment_failure'))], null);
     expect(s.rows.map((x) => x.kind)).toEqual(['measured']);

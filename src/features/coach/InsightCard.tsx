@@ -1,7 +1,7 @@
-import { Copy, CornerDownLeft } from 'lucide-react';
+import { Copy, CornerDownLeft, SearchCheck } from 'lucide-react';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
-import { BASIS_INFO, DRAFT_FIELD_LABEL, TOPIC_LABEL, type Basis, type DraftField, type Insight } from '@/services/coach/model';
+import { BASIS_INFO, DRAFT_FIELD_LABEL, TOPIC_LABEL, type Basis, type CoachStart, type DraftField, type Insight } from '@/services/coach/model';
 import { cn } from '@/utils/cn';
 
 const BASIS_STYLE: Record<Basis, string> = {
@@ -31,8 +31,10 @@ export function BasisLegend() {
 
 const SEVERITY_BAR = { act: 'bg-bad', watch: 'bg-warn', info: 'bg-line-strong' } as const;
 
-export function InsightCard({ insight: i, onInsert, onCopy }: {
+export function InsightCard({ insight: i, onInsert, onCopy, onStart }: {
   insight: Insight;
+  /** Opens the Start investigation form filled in from the finding; the user saves it (or not) there. */
+  onStart?: (s: CoachStart) => void;
   /** Inserts a draft into its field (the caller confirms before replacing text). Absent: copy only. */
   onInsert?: (field: DraftField, text: string) => void;
   onCopy?: (text: string) => void;
@@ -75,6 +77,14 @@ export function InsightCard({ insight: i, onInsert, onCopy }: {
             ) : null}
             <Button size="sm" variant="ghost" onClick={() => onCopy?.(i.draft!.text)}><Copy size={12} /> Copy</Button>
           </div>
+        </div>
+      ) : null}
+      {i.starts?.length && onStart ? (
+        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          <span className="text-2xs text-ink-3">Start an investigation for</span>
+          {i.starts.map((st) => (
+            <Button key={st.label} size="sm" onClick={() => onStart(st)} title={st.context}><SearchCheck size={12} /> {st.label}</Button>
+          ))}
         </div>
       ) : null}
       {i.link ? <Link to={i.link.to} className="mt-2 inline-block text-xs text-primary hover:underline">{i.link.label}</Link> : null}

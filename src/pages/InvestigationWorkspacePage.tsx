@@ -1,4 +1,4 @@
-import { ArrowLeft, Ban, Camera, Check, FileText, PencilLine, Sparkles } from 'lucide-react';
+import { ArrowLeft, Ban, Camera, Check, FileText, PencilLine, Sparkles, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
@@ -17,7 +17,7 @@ import { BreakdownStep, ClarifyStep, TargetStep } from '@/features/tbp/Narrative
 import { RootCauseStep } from '@/features/tbp/RootCauseStep';
 import { CountermeasuresStep, ImplementStep } from '@/features/tbp/WorkSteps';
 import { setBlocked, setTbpStep } from '@/repositories/tbp.repo';
-import { TBP_STEPS, type TbpStep } from '@/services/tbp/model';
+import { missingFoundations, TBP_STEPS, type TbpStep } from '@/services/tbp/model';
 import { cn } from '@/utils/cn';
 import { errorMessage } from '@/utils/errors';
 import { date } from '@/utils/format';
@@ -41,6 +41,7 @@ function Workspace({ id }: { id: number }) {
   const steps = useStepStatus(doc, ctx);
   const [params, setParams] = useSearchParams();
   const [block, setBlock] = useState<string | null>(null);
+  const [confirmMove, setConfirmMove] = useState<TbpStep | null>(null);
   const h = ctx.header.data;
   const coach = params.get('step') === 'coach';
   // Evidence and Coach are side views: while either is shown, no step content renders.
@@ -56,6 +57,12 @@ function Workspace({ id }: { id: number }) {
   const work = ctx.work.data;
   const moveTeam = async (n: TbpStep) => {
     try { await setTbpStep(await getDb(), id, n); await refresh(); } catch (e) { toast.error('Not moved', errorMessage(e)); }
+  };
+  // Moving forward to countermeasures or later without a problem statement or a confirmed root cause asks first.
+  const requestMove = (n: TbpStep, view = false) => {
+    if (n > h.step && missingFoundations(doc, causes, n).length) { setConfirmMove(n); return; }
+    void moveTeam(n);
+    if (view) show(n);
   };
   const saveBlock = async (reason: string | null) => {
     try { await setBlocked(await getDb(), id, reason); setBlock(null); await refresh(); } catch (e) { toast.error('Not saved', errorMessage(e)); }
@@ -122,9 +129,20 @@ function Workspace({ id }: { id: number }) {
             <span className={cn(coach && 'font-medium')}>Coach</span>
           </button>
           {evidence ? null : viewed !== h.step ? (
-            <Button size="sm" className="mt-3 w-full" onClick={() => void moveTeam(viewed)}>Move the team to step {viewed}</Button>
+            <Button size="sm" className="mt-3 w-full" onClick={() => requestMove(viewed)}>Move the team to step {viewed}</Button>
           ) : viewed < 8 ? (
-            <Button size="sm" variant="primary" className="mt-3 w-full" onClick={() => { void moveTeam((viewed + 1) as TbpStep); show((viewed + 1) as TbpStep); }}>Continue to step {viewed + 1}</Button>
+            <Button size="sm" variant="primary" className="mt-3 w-full" onClick={() => requestMove((viewed + 1) as TbpStep, true)}>Continue to step {viewed + 1}</Button>
+          ) : null}
+          {!evidence && missingFoundations(doc, causes, viewed).length ? (
+            <div className="mt-3 rounded-md border border-warn/40 bg-warn-soft px-2.5 py-2 text-2xs text-warn-ink" role="status">
+              <p className="flex items-center gap-1 font-medium"><TriangleAlert size={12} /> Working on a fix without its basis</p>
+              <ul className="mt-1 space-y-0.5">
+                {missingFoundations(doc, causes, viewed).map((g) => (
+                  <li key={g.step}>{g.text} <button type="button" className="font-medium underline underline-offset-2" onClick={() => show(g.step)}>Go to step {g.step}</button></li>
+                ))}
+              </ul>
+              <p className="mt-1 text-ink-2">A countermeasure without them may treat a symptom.</p>
+            </div>
           ) : null}
           {!evidence && status && !status.done ? <p className="mt-3 rounded-md bg-surface-2 px-2.5 py-2 text-2xs text-ink-2">{status.hint}</p> : null}
         </nav>
@@ -142,6 +160,23 @@ function Workspace({ id }: { id: number }) {
           {evidence ? null : viewed === 8 ? <StandardizeStep h={h} doc={doc} patch={patch} work={work} /> : null}
         </section>
       </div>
+
+      <Dialog
+        open={confirmMove !== null}
+        onClose={() => setConfirmMove(null)}
+        title={`Move the team to step ${confirmMove ?? ''}?`}
+        description="TBP is iterative and the team decides. Before moving on, check what is still missing underneath:"
+        footer={
+          <>
+            <Button onClick={() => setConfirmMove(null)}>Stay</Button>
+            <Button variant="primary" onClick={() => { const n = confirmMove!; setConfirmMove(null); void moveTeam(n); show(n); }}>Move anyway</Button>
+          </>
+        }
+      >
+        <ul className="space-y-1 text-xs text-ink-2">
+          {confirmMove ? missingFoundations(doc, causes, confirmMove).map((g) => <li key={g.step} className="flex gap-1.5"><TriangleAlert size={13} className="mt-0.5 shrink-0 text-warn" /> {g.text}</li>) : null}
+        </ul>
+      </Dialog>
 
       <Dialog
         open={block !== null}

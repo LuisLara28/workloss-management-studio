@@ -44,6 +44,25 @@ export interface Insight {
   link?: { to: string; label: string };
   /** A draft the user may insert into a field, never applied without a click. */
   draft?: { field: DraftField; text: string };
+  /**
+   * Investigations worth starting from this finding. Each opens the Start investigation form filled in; nothing is
+   * created until the user saves that form.
+   */
+  starts?: CoachStart[];
+}
+
+/** What the Start investigation form is filled with (the same shape the form accepts from any page). */
+export interface CoachStart {
+  label: string;
+  title: string;
+  context: string;
+  programId?: number | null;
+  machineId?: number | null;
+  defectId?: number | null;
+  financialImpact?: number;
+  recurrence?: 'unknown' | 'isolated' | 'recurrent' | 'chronic';
+  sourceType: 'manual' | 'program' | 'defect';
+  period: { from: string; to: string };
 }
 
 /** Investigation fields a draft can go into (only text fields; nothing that marks, approves or closes). */

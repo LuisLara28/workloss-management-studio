@@ -212,6 +212,18 @@ export function stepStatus(d: TbpData, causes: readonly Pick<Cause, 'status' | '
   ];
 }
 
+/**
+ * What is missing underneath a step, for a warning when the team works on countermeasures or implementation without
+ * it: a countermeasure without a problem statement or a confirmed root cause often treats a symptom. It never blocks.
+ */
+export function missingFoundations(d: TbpData, causes: readonly Pick<Cause, 'status' | 'isRoot'>[], step: number): { step: TbpStep; text: string }[] {
+  const out: { step: TbpStep; text: string }[] = [];
+  if (step < 5) return out;
+  if (!has(d.clarify.statement)) out.push({ step: 1, text: 'There is no problem statement yet (step 1).' });
+  if (!causes.some((c) => c.isRoot && c.status === 'verified')) out.push({ step: 4, text: causes.some((c) => c.status === 'verified') ? 'No verified cause is marked as the root cause (step 4).' : 'No cause has been verified with a test or check (step 4).' });
+  return out;
+}
+
 /** Gap to target in the direction that counts as improvement (positive = still to go). */
 export function remainingGap(t: TbpData['target'], actual: number | null | undefined): number | null {
   if (t.target == null || actual == null) return null;

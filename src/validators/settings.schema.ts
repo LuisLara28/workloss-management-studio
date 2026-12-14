@@ -14,6 +14,7 @@ export const SETTING_KEYS = {
   productivityRoot: 'productivity.sourceRoot',
   productivityKpis: 'productivity.kpiApprovals',
   productivityEventClock: 'productivity.eventClock',
+  productivityAutoImport: 'productivity.autoImport',
 } as const;
 
 export const ShortTextSchema = z.string().trim().max(120);
@@ -30,6 +31,8 @@ export type KpiApprovals = z.infer<typeof KpiApprovalsSchema>;
  * assign events to plant shifts.
  */
 export const EventClockSchema = z.enum(['us_central', 'plant_local']);
+/** Import new files of the Productivity Reports folder when the desktop app opens. */
+export const AutoImportSchema = z.boolean();
 export type EventClock = z.infer<typeof EventClockSchema>;
 
 export const CurrencySchema = z.string().regex(/^[A-Z]{3}$/);

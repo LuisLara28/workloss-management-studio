@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { Plus, RotateCcw, Trash2, TriangleAlert } from 'lucide-react';
+import { savingsEstimate } from '@/services/tbp/evaluate';
 import { useState } from 'react';
 import { Bar, CartesianGrid, ComposedChart, Line, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { axisTick, ChartTooltipCard, gridStroke, type RechartsTooltipProps } from '@/components/charts/chart-tooltip';
@@ -66,6 +67,7 @@ export function EvaluateStep({ h, doc, patch, work }: { h: TbpHeader; doc: TbpDa
     const p = active ? payload?.[0]?.payload : undefined;
     return p ? <ChartTooltipCard title={`Week of ${date(p.week)}`} rows={[{ label: 'Net Workloss', value: money(p.net), color: 'var(--series-2)' }, { label: 'Workloss %', value: pct(p.rate), color: 'var(--series-1)' }]} /> : null;
   };
+  const estimate = figures.data ? savingsEstimate(figures.data[0]!, figures.data[1]!) : null;
   const verifiedIncomplete = e.verifiedSavings != null && (!e.verifiedBy?.trim() || !e.verifiedDate);
   const doReopen = async () => {
     try { await reopenInvestigation(await getDb(), h.id, reopen ?? ''); setReopen(null); await refresh(); toast.success('Investigation reopened', 'It is back at step 4, with everything recorded so far.'); } catch (err) { toast.error('Not reopened', errorMessage(err)); }
@@ -83,7 +85,7 @@ export function EvaluateStep({ h, doc, patch, work }: { h: TbpHeader; doc: TbpDa
     <StepSection title={TBP_STEPS[6].title} question={TBP_STEPS[6].question} aside={<Button variant="ghost" onClick={() => setReopen('')}><RotateCcw size={13} /> The problem came back</Button>}>
       <Group title="Before and after" description={`Point of cause: ${levels.length ? levels.map((l) => l.label).join(' › ') : 'the investigation scope'}${h.programCode || h.machineCode ? ` in ${[h.programCode, h.machineCode].filter(Boolean).join(' · ')}` : ''}.`}>
         <div className="grid gap-3 md:grid-cols-4">
-          <DateField label="Before from" value={before.from} onChange={(v) => set({ beforeFrom: v })} />
+          <DateField label="Before from" value={before.from} onChange={(v) => set({ beforeFrom: v })} hint={!e.beforeFrom ? 'Default: the baseline of step 1' : undefined} />
           <DateField label="Before to" value={before.to} onChange={(v) => set({ beforeTo: v })} />
           <DateField label="After from" value={aft.from} onChange={(v) => set({ afterFrom: v })} hint={!e.afterFrom ? 'Default: last countermeasure finished' : undefined} />
           <DateField label="After to" value={aft.to} onChange={(v) => set({ afterTo: v })} />
@@ -109,6 +111,22 @@ export function EvaluateStep({ h, doc, patch, work }: { h: TbpHeader; doc: TbpDa
               <Button size="sm" onClick={() => applyRate(figures.data)}>Use Workloss % as before and after</Button>
               <Button size="sm" onClick={() => applyNet(figures.data)}>Use Net Workloss per week</Button>
             </div>
+            {estimate ? (
+              <div className="mt-3 rounded-lg border border-line bg-surface-2 p-3 text-xs">
+                <p className="text-ink-2">
+                  Net Workloss per week {estimate.perWeek >= 0 ? 'fell' : 'rose'} by <span className="font-medium text-ink tabular">{money(Math.abs(estimate.perWeek))}</span>
+                  {estimate.perWeek >= 0 ? <>: about <span className="font-medium text-ink tabular">{money(estimate.annual)}</span> a year if it holds (× 52 weeks).</> : '. There is no saving to record from the data yet.'}
+                </p>
+                {estimate.warnings.length ? (
+                  <ul className="mt-1.5 space-y-0.5 text-warn-ink">{estimate.warnings.map((w) => <li key={w} className="flex gap-1.5"><TriangleAlert size={12} className="mt-0.5 shrink-0" /> {w}</li>)}</ul>
+                ) : null}
+                {estimate.perWeek > 0 ? (
+                  <Button size="sm" className="mt-2" onClick={() => set({ observedSavings: estimate.annual })}>
+                    Use as observed savings{estimate.warnings.length ? ' (with the warnings above)' : ''}
+                  </Button>
+                ) : null}
+              </div>
+            ) : null}
           </div>
         ) : null}
         {data.length ? (

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -251,7 +252,9 @@ export function DowntimeClassificationSettings() {
   const reasons = useQuery({ queryKey: ['downtime-reasons'], queryFn: async () => listReasons(await getDb()) });
   const sources = useQuery({ queryKey: ['downtime-sources'], queryFn: async () => listSourceDescriptions(await getDb()) });
   const [editing, setEditing] = useState<ReasonRow | 'new' | null>(null);
-  const [show, setShow] = useState<'unclassified' | 'all' | 'classified'>('unclassified');
+  const [params] = useSearchParams();
+  const initialShow = params.get('show');
+  const [show, setShow] = useState<'unclassified' | 'all' | 'classified' | 'no-category'>(initialShow === 'no-category' || initialShow === 'all' || initialShow === 'classified' ? initialShow : 'unclassified');
   const [query, setQuery] = useState('');
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [applying, setApplying] = useState(false);
@@ -259,10 +262,13 @@ export function DowntimeClassificationSettings() {
   const byId = useMemo(() => new Map((reasons.data ?? []).map((r) => [r.id, r])), [reasons.data]);
   const list = useMemo(() => {
     const q = query.trim().toLowerCase();
+    // A description classified to a reason with no Six Big Loss category lands in Other stops on the OEE pages.
+    const noCategory = (x: SourceDescription) => x.reasonIds.some((id) => byId.get(id)?.lossCategory === 'none');
     return (sources.data ?? []).filter(
-      (s) => (show === 'all' || (show === 'unclassified' ? s.status !== 'classified' : s.status === 'classified')) && (!q || descriptionText(s.text).toLowerCase().includes(q)),
+      (s) => (show === 'all' || (show === 'unclassified' ? s.status !== 'classified' : show === 'no-category' ? noCategory(s) : s.status === 'classified')) && (!q || descriptionText(s.text).toLowerCase().includes(q)),
     );
-  }, [sources.data, show, query]);
+  }, [sources.data, show, query, byId]);
+  const noCategoryCount = useMemo(() => (sources.data ?? []).filter((x) => x.reasonIds.some((id) => byId.get(id)?.lossCategory === 'none')).length, [sources.data, byId]);
   const queue = (sources.data ?? []).filter((s) => s.status !== 'classified');
   const selected = (sources.data ?? []).filter((s) => picked.has(s.key));
   const toggle = (k: string) => setPicked((p) => {
@@ -283,7 +289,7 @@ export function DowntimeClassificationSettings() {
             label="Show"
             value={show}
             onChange={(v) => { setShow(v); setPicked(new Set()); }}
-            options={[{ value: 'unclassified', label: `Unclassified (${queue.length})` }, { value: 'classified', label: 'Classified' }, { value: 'all', label: 'All' }]}
+            options={[{ value: 'unclassified', label: `Unclassified (${queue.length})` }, { value: 'no-category', label: `No Six Big Loss (${noCategoryCount})` }, { value: 'classified', label: 'Classified' }, { value: 'all', label: 'All' }]}
           />
           <TextInput className="max-w-64" placeholder="Search descriptions" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search descriptions" />
           <span className="flex-1" />
@@ -294,7 +300,12 @@ export function DowntimeClassificationSettings() {
             {queue.length} description{queue.length === 1 ? '' : 's'} with {minutes(queue.reduce((a, s) => a + s.unclassifiedHours, 0))} unclassified minutes.
           </p>
         )}
-        {applying && selected.length > 0 && <Apply selected={selected} reasons={reasons.data ?? []} onDone={() => { setApplying(false); setPicked(new Set()); }} />}
+        {show === 'no-category' && list.length > 0 && (
+          <p className="mb-2 text-2xs text-ink-2">
+            These descriptions are classified, but their reason has no Six Big Loss category, so their stops count under Other stops. Give the reason a category in Standardized reasons below, or classify the descriptions to another reason.
+          </p>
+        )}
+                {applying && selected.length > 0 && <Apply selected={selected} reasons={reasons.data ?? []} onDone={() => { setApplying(false); setPicked(new Set()); }} />}
         <div className="-mx-5 overflow-x-auto">
           <table className="w-full text-xs">
             <thead className="text-2xs text-ink-3">
@@ -329,7 +340,7 @@ export function DowntimeClassificationSettings() {
                   ) : null,
                 ];
               })}
-              {list.length === 0 && <tr><td colSpan={11} className="px-3 py-3 text-ink-3">{show === 'unclassified' ? 'Every imported description is classified.' : 'No descriptions match.'}</td></tr>}
+              {list.length === 0 && <tr><td colSpan={11} className="px-3 py-3 text-ink-3">{show === 'unclassified' ? 'Every imported description is classified.' : show === 'no-category' ? 'Every classified description has a Six Big Loss category.' : 'No descriptions match.'}</td></tr>}
             </tbody>
           </table>
         </div>
@@ -355,7 +366,7 @@ export function DowntimeClassificationSettings() {
                   <td className={cell}>{[r.category, r.subcategory].filter(Boolean).join(' › ') || '—'}</td>
                   <td className={cell}><PlannedBadge planned={r.planned} /></td>
                   <td className={cell}>{TREATMENT_LABEL[r.treatment]}</td>
-                  <td className={cell}>{LOSS_LABEL[r.lossCategory]}</td>
+                  <td className={cell}>{r.lossCategory === 'none' && r.descriptions > 0 ? <Badge tone="warn">{LOSS_LABEL[r.lossCategory]}</Badge> : LOSS_LABEL[r.lossCategory]}</td>
                   <td className={cell}>{r.department ?? '—'}</td>
                   <td className={cell}>{num(r.descriptions)}</td>
                   <td className={cell}>{r.active ? <Badge tone="good">Active</Badge> : <Badge>Inactive</Badge>}</td>

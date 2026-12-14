@@ -184,6 +184,24 @@ export function SixBigLossesCard({ filter, k }: { filter: ProdFilter; k: FlameOe
               Availability loss in the OEE export {h1(s.exportAvailabilityLoss)} h; measured stops {h1(s.measuredAvailability)} h; difference {h1(unexplained)} h (not spread over the losses).
             </p>
           )}
+          {s.other.unclassified + s.other.noCategory > 0.05 ? (
+            <div className="rounded-lg border border-warn/40 bg-warn-soft p-2.5 text-2xs text-warn-ink">
+              <p className="font-medium">Other stops can be classified ({h1(s.other.unclassified + s.other.noCategory)} h)</p>
+              {s.other.unclassified > 0.05 ? (
+                <p className="mt-1">
+                  {h1(s.other.unclassified)} h from descriptions nobody has classified{s.other.topUnclassified.length ? ` (${s.other.topUnclassified.slice(0, 3).map((x) => `${x.reason} ${h1(x.hours)} h`).join(', ')})` : ''}.{' '}
+                  <Link to="/settings?section=downtime&show=unclassified" className="font-medium underline underline-offset-2">Classify them</Link>
+                </p>
+              ) : null}
+              {s.other.noCategory > 0.05 ? (
+                <p className="mt-1">
+                  {h1(s.other.noCategory)} h from reasons without a Six Big Loss category{s.other.topNoCategory.length ? ` (${s.other.topNoCategory.slice(0, 3).map((x) => `${x.reason} ${h1(x.hours)} h`).join(', ')})` : ''}.{' '}
+                  <Link to="/settings?section=downtime&show=no-category" className="font-medium underline underline-offset-2">Give them a category</Link>
+                </p>
+              ) : null}
+              {s.other.speedOrQuality > 0.05 ? <p className="mt-1 text-ink-3">{h1(s.other.speedOrQuality)} h are stops tagged reduced speed or process defects; those two losses are counted from the OEE export instead.</p> : null}
+            </div>
+          ) : null}
           <p className="text-2xs text-ink-3">
             Categories come from <Link to="/settings?section=downtime" className="underline underline-offset-2">Settings › Downtime classification</Link>. Unclassified stops count under Other stops.
           </p>

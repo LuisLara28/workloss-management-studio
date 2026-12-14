@@ -25,45 +25,55 @@ export interface InvestigationCoachInput {
 const has = (s?: string | null) => Boolean(s && s.trim());
 const DONE = new Set(['completed', 'cancelled']);
 
+/**
+ * What is missing, focused on where the team is: gaps of the steps up to the next one, plus anything wrong with work
+ * that already exists (late items, unlinked countermeasures). Missing content of later steps is only counted, so the
+ * list does not ask for step 8 while the team is still clarifying the problem.
+ */
 export function completeness(i: InvestigationCoachInput): Insight {
   // Same counting as the workspace rail, so both say the same number of steps are done.
   const status = stepStatus(i.data, i.causes, workCounts(i.work));
-  const gaps: string[] = [];
+  const gaps: { step: number; text: string; existing?: boolean }[] = [];
+  const add = (step: number, text: string, existing = false) => gaps.push({ step, text: `Step ${step}: ${text}`, existing });
   const c = i.data.clarify;
-  if (!has(c.statement)) gaps.push('Step 1: no problem statement.');
-  if (!has(c.current) || !has(c.desired)) gaps.push('Step 1: current or desired condition missing.');
-  if (!c.baselineFrom || !c.baselineTo) gaps.push('Step 1: no baseline period.');
-  if (!i.data.breakdown.levels.length) gaps.push('Step 2: the problem is not broken down yet.');
-  else if (i.data.breakdown.levels.some((l) => !has(l.rationale))) gaps.push('Step 2: some breakdown levels have no reason recorded.');
+  if (!has(c.statement)) add(1, 'no problem statement.');
+  if (!has(c.current) || !has(c.desired)) add(1, 'current or desired condition missing.');
+  if (!c.baselineFrom || !c.baselineTo) add(1, 'no baseline period.');
+  if (!i.data.breakdown.levels.length) add(2, 'the problem is not broken down yet.');
+  else if (i.data.breakdown.levels.some((l) => !has(l.rationale))) add(2, 'some breakdown levels have no reason recorded.', true);
   const t = i.data.target;
-  if (t.baseline == null || t.target == null || !t.due) gaps.push('Step 3: baseline, target or due date missing.');
-  if (!has(t.owner)) gaps.push('Step 3: no owner for the target.');
+  if (t.baseline == null || t.target == null || !t.due) add(3, 'baseline, target or due date missing.');
+  if (!has(t.owner)) add(3, 'no owner for the target.');
   const verified = i.causes.filter((x) => x.status === 'verified');
-  if (!verified.length) gaps.push('Step 4: no verified cause yet (a cause needs a test result and a date).');
+  if (!verified.length) add(4, 'no verified cause yet (a cause needs a test result and a date).');
   const cm = i.work.filter((w) => w.kind === 'countermeasure');
   const noCause = cm.filter((w) => w.causeId === null);
-  if (noCause.length) gaps.push(`Step 5: ${noCause.length} countermeasure${noCause.length === 1 ? ' is' : 's are'} not linked to a cause.`);
+  if (noCause.length) add(5, `${noCause.length} countermeasure${noCause.length === 1 ? ' is' : 's are'} not linked to a cause.`, true);
   const roots = verified.filter((x) => x.isRoot);
   const uncovered = roots.filter((r) => !cm.some((w) => w.causeId === r.id));
-  if (uncovered.length) gaps.push(`Step 5: ${uncovered.length} verified root cause${uncovered.length === 1 ? ' has' : 's have'} no countermeasure.`);
+  if (uncovered.length) add(5, `${uncovered.length} verified root cause${uncovered.length === 1 ? ' has' : 's have'} no countermeasure.`, true);
   const noOwner = i.work.filter((w) => !DONE.has(w.status) && (!w.ownerName || !w.dueDate));
-  if (noOwner.length) gaps.push(`Step 6: ${noOwner.length} open item${noOwner.length === 1 ? '' : 's'} without owner or due date.`);
+  if (noOwner.length) add(6, `${noOwner.length} open item${noOwner.length === 1 ? '' : 's'} without owner or due date.`, true);
   const late = i.work.filter((w) => !DONE.has(w.status) && w.dueDate && w.dueDate < i.today);
-  if (late.length) gaps.push(`Step 6: ${late.length} item${late.length === 1 ? ' is' : 's are'} past due.`);
+  if (late.length) add(6, `${late.length} item${late.length === 1 ? ' is' : 's are'} past due.`, true);
   const e = i.data.evaluate;
-  if (cm.length && e.afterValue == null) gaps.push('Step 7: no after value to compare with the baseline.');
-  if (e.verifiedSavings != null && (!has(e.verifiedBy) || !e.verifiedDate)) gaps.push('Step 7: verified savings without who verified them and when.');
+  if (cm.length && e.afterValue == null) add(7, 'no after value to compare with the baseline.');
+  if (e.verifiedSavings != null && (!has(e.verifiedBy) || !e.verifiedDate)) add(7, 'verified savings without who verified them and when.', true);
   const st = i.data.standardize;
-  if (e.afterValue != null && !st.items.length) gaps.push('Step 8: nothing standardized yet.');
+  if (e.afterValue != null && !st.items.length) add(8, 'nothing standardized yet.');
+  const horizon = i.header.step + 1;
+  const now = gaps.filter((g) => g.step <= horizon || g.existing);
+  const later = gaps.length - now.length;
   const done = status.filter((s) => s.done).length;
   return {
     id: 'completeness', topic: 'completeness', basis: 'calculated',
-    severity: gaps.length > 4 ? 'act' : gaps.length ? 'watch' : 'info',
-    title: `${done} of 8 steps complete; ${gaps.length ? `${gaps.length} gap${gaps.length === 1 ? '' : 's'}` : 'no gaps found'}`,
-    summary: `The team is on step ${i.header.step} (${TBP_STEPS[i.header.step - 1]!.title}). Checks are rules on the recorded content; moving between steps stays the team's decision.`,
+    severity: now.length > 4 ? 'act' : now.length ? 'watch' : 'info',
+    title: `${done} of 8 steps complete; ${now.length ? `${now.length} thing${now.length === 1 ? '' : 's'} to do now` : 'nothing missing for now'}`,
+    summary: `The team is on step ${i.header.step} (${TBP_STEPS[i.header.step - 1]!.title}). Shown: what is missing up to step ${Math.min(8, horizon)} and problems with work already recorded. Moving between steps stays the team's decision.`,
     facts: [
-      ...status.map((s) => ({ label: `${s.step}. ${TBP_STEPS[s.step - 1]!.short}`, value: s.done ? 'Done' : s.hint, basis: 'calculated' as const })),
-      ...gaps.map((g) => ({ label: 'Gap', value: g, basis: 'calculated' as const })),
+      ...status.filter((s) => s.step <= horizon && !s.done).map((s) => ({ label: `${s.step}. ${TBP_STEPS[s.step - 1]!.short}`, value: s.hint, basis: 'calculated' as const })),
+      ...now.map((g) => ({ label: 'Gap', value: g.text, basis: 'calculated' as const })),
+      ...(later ? [{ label: 'Later steps', value: `${later} item${later === 1 ? '' : 's'} for when the team gets there.`, basis: 'calculated' as const }] : []),
     ],
   };
 }

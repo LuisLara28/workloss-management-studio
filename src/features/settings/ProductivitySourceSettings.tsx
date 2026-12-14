@@ -90,6 +90,25 @@ export function ProductivitySourceSettings() {
         <div className="space-y-3">
           <ImportControls />
           <LastImport />
+          {desktop ? (
+            <label className="flex items-start gap-2 text-xs">
+              <input
+                type="checkbox"
+                className="mt-0.5"
+                checked={settings.data?.autoImport ?? true}
+                onChange={async (e) => {
+                  try {
+                    await saveSettings(await getDb(), { [SETTING_KEYS.productivityAutoImport]: e.target.checked }, e.target.checked ? 'Productivity import at start turned on' : 'Productivity import at start turned off');
+                    await qc.invalidateQueries({ queryKey: ['settings'] });
+                  } catch (err) { toast.error('Not saved', errorMessage(err)); }
+                }}
+              />
+              <span>
+                Import new files when the app opens
+                <span className="block text-2xs text-ink-3">A few seconds after start, once per session. Files already imported are recognised and change nothing.</span>
+              </span>
+            </label>
+          ) : null}
           <p className="text-xs text-ink-3">
             Snapshots, data quality, reconciliation and the preliminary KPIs are in <Link to="/productivity" className="text-ink-2 underline underline-offset-2">Productivity Data</Link>.
           </p>

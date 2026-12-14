@@ -344,3 +344,11 @@ export function confirmScopeStatements(snapshot: SnapshotRow, current: SnapshotR
   });
   return s;
 }
+
+/** How current each productivity source is: the last day its active snapshots cover and when they were imported. */
+export async function productivityFreshness(db: DbAdapter): Promise<{ source: SourceId; through: string | null; importedAt: string | null }[]> {
+  return db.select(
+    `SELECT source, max(coalesce(observed_date_max, period_end)) AS through, max(imported_at) AS importedAt
+     FROM prod_snapshots WHERE status = 'active' GROUP BY source ORDER BY source`,
+  );
+}

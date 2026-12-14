@@ -8,6 +8,7 @@ import { useMasterData, useSettings } from '@/app/queries';
 import { getDb } from '@/database/client';
 import { useFilters } from '@/features/filters/filters-context';
 import { useToast } from '@/features/notifications/toast';
+import { useStartInvestigation } from '@/features/investigations/start-investigation';
 import { listTargets } from '@/repositories/performance-targets.repo';
 import { plantInsights } from '@/services/coach/plant';
 import { insightItems } from '@/services/coach/ai';
@@ -19,7 +20,8 @@ import { AskAi } from './AskAi';
 import { BasisLegend, InsightCard } from './InsightCard';
 
 /** Findings for the active filters, computed on this computer, with the optional AI section under them. */
-export function PlantCoach({ filter }: { filter?: WorklossFilter }) {
+export function PlantCoach({ filter, onLeave }: { filter?: WorklossFilter; /** Called before the Start investigation form opens, so the sheet can close. */ onLeave?: () => void }) {
+  const startInvestigation = useStartInvestigation();
   const global = useFilters().filters;
   const filters = filter ?? global;
   const settings = useSettings();
@@ -50,7 +52,7 @@ export function PlantCoach({ filter }: { filter?: WorklossFilter }) {
       {q.isPending ? <><Skeleton className="h-28" /><Skeleton className="h-28" /></> : q.isError ? (
         <p role="alert" className="text-xs text-bad-ink">The checks could not run: {errorMessage(q.error)}</p>
       ) : q.data.length ? (
-        q.data.map((i) => <InsightCard key={i.id} insight={i} onCopy={copy} />)
+        q.data.map((i) => <InsightCard key={i.id} insight={i} onCopy={copy} onStart={(st) => { onLeave?.(); startInvestigation({ ...st }); }} />)
       ) : (
         <p className="rounded-lg border border-line p-3 text-xs text-ink-2">Nothing stands out for these filters: no unusual days, recurring defects or programs above target without an investigation.</p>
       )}
@@ -66,7 +68,7 @@ export function CoachButton({ filter }: { filter?: WorklossFilter }) {
     <>
       <Button size="sm" onClick={() => setOpen(true)}><Sparkles size={13} /> Coach</Button>
       <Sheet open={open} onClose={() => setOpen(false)} title="Manufacturing Coach" subtitle="What stands out in this period, and why" panelId="coach" width={620}>
-        <div className="p-4">{open ? <PlantCoach filter={filter} /> : null}</div>
+        <div className="p-4">{open ? <PlantCoach filter={filter} onLeave={() => setOpen(false)} /> : null}</div>
       </Sheet>
     </>
   );

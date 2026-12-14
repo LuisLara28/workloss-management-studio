@@ -19,6 +19,7 @@ export const SETTINGS_DEFAULTS: Record<string, unknown> = {
   // Approved on 2026-12-08 by the plant: End Of Shift and Break are planned stops; flame quantities are yards.
   [SETTING_KEYS.productivityKpis]: { flame_oee: { approvedOn: '2026-12-08', definition: kpiDefinition('flame_oee') } },
   [SETTING_KEYS.productivityEventClock]: 'us_central',
+  [SETTING_KEYS.productivityAutoImport]: true,
 };
 
 /** Inserts default settings that do not exist yet; never overwrites user values. */

@@ -12,6 +12,7 @@ import {
   ProductivityRootSchema,
   KpiApprovalsSchema,
   EventClockSchema,
+  AutoImportSchema,
   CurrencySchema,
   ShortTextSchema,
   DateFormatSchema,
@@ -41,7 +42,7 @@ export function useDbStatus() {
 
 export async function loadSettings() {
   const db = await getDb();
-  const [currency, dateFormat, numberFormat, fiscalYearStartMonth, defaultPreset, calcRaw, demoRaw, plantName, reportAuthor, backupFolder, productivityRoot, kpiApprovals, eventClock] = await Promise.all([
+  const [currency, dateFormat, numberFormat, fiscalYearStartMonth, defaultPreset, calcRaw, demoRaw, plantName, reportAuthor, backupFolder, productivityRoot, kpiApprovals, eventClock, autoImport] = await Promise.all([
     getSetting(db, SETTING_KEYS.currency, CurrencySchema),
     getSetting(db, SETTING_KEYS.dateFormat, DateFormatSchema),
     getSetting(db, SETTING_KEYS.numberFormat, NumberFormatSchema),
@@ -55,6 +56,7 @@ export async function loadSettings() {
     getSetting(db, SETTING_KEYS.productivityRoot, ProductivityRootSchema),
     getSetting(db, SETTING_KEYS.productivityKpis, KpiApprovalsSchema),
     getSetting(db, SETTING_KEYS.productivityEventClock, EventClockSchema),
+    getSetting(db, SETTING_KEYS.productivityAutoImport, AutoImportSchema),
   ]);
   configureFormatting({ currency, dateFormat, number: numberFormat });
   const demo = DemoMetaSchema.safeParse(demoRaw);
@@ -72,6 +74,7 @@ export async function loadSettings() {
     productivityRoot,
     kpiApprovals,
     eventClock,
+    autoImport,
   };
 }
 export type AppSettings = Awaited<ReturnType<typeof loadSettings>>;

@@ -53,6 +53,9 @@ export async function kpiChange({ db, cfg, filter }: PlantCoachInput): Promise<I
       ...byProgram.slice(0, 4).map((m) => ({ label: `Program ${m.label}`, value: `${pp(m.contribution)} (${money(m.netBefore)} → ${money(m.netNow)})`, basis: 'calculated' as const })),
     ],
     link: lead ? { to: '/programs', label: 'Open Program Explorer' } : undefined,
+    starts: lead && delta > 0 && lead.contribution > 0 && pNow.some((r) => String(r.id) === lead.key)
+      ? [{ label: lead.label, title: `Workloss rise on ${lead.label}`, context: `Coach: ${lead.label} moved Workloss % most between ${prior.from} – ${prior.to} and ${filter.from} – ${filter.to} (${pp(lead.contribution)}).`, programId: Number(lead.key), financialImpact: Math.max(0, lead.netNow), sourceType: 'program', period: { from: filter.from, to: filter.to } }]
+      : undefined,
   };
 }
 
@@ -80,10 +83,10 @@ export async function recurringDefects({ db, cfg, filter }: PlantCoachInput): Pr
   const end = filter.to;
   const weeks = [0, 1, 2, 3].map((i) => ({ from: shiftISO(end, -7 * i - 6), to: shiftISO(end, -7 * i) }));
   const tops = await Promise.all(weeks.map((w) => defectPareto(db, { ...filter, ...w }, cfg)));
-  const seen = new Map<string, { weeks: number; cost: number }>();
+  const seen = new Map<string, { weeks: number; cost: number; id: number | null }>();
   for (const list of tops) {
     for (const d of list.filter((x) => x.id !== null && x.cost > 0).slice(0, 10)) {
-      const s = seen.get(d.code) ?? { weeks: 0, cost: 0 };
+      const s = seen.get(d.code) ?? { weeks: 0, cost: 0, id: d.id === null ? null : Number(d.id) };
       s.weeks += 1;
       s.cost += d.cost;
       seen.set(d.code, s);
@@ -98,6 +101,10 @@ export async function recurringDefects({ db, cfg, filter }: PlantCoachInput): Pr
     facts: recurring.slice(0, 6).map(([code, s]) => ({ label: code, value: `${s.weeks} of 4 weeks · ${money(s.cost)}`, basis: 'calculated' as const })),
     questions: ['Is there an open investigation or countermeasure for each of these defects?', 'Do they share a machine, program or setup?'],
     link: { to: '/analytics', label: 'Open defect analysis' },
+    starts: recurring.slice(0, 3).filter(([, x]) => x.id !== null).map(([code, x]) => ({
+      label: code, title: `Recurring defect ${code}`, context: `Coach: ${code} was among the ten costliest defects in ${x.weeks} of the last 4 weeks (${money(x.cost)}).`,
+      defectId: x.id, financialImpact: x.cost, recurrence: 'recurrent' as const, sourceType: 'defect' as const, period: { from: shiftISO(end, -27), to: end },
+    })),
   };
 }
 
@@ -116,6 +123,10 @@ export async function concentration({ db, cfg, filter }: PlantCoachInput): Promi
     summary: share <= 0.25 ? 'The loss is concentrated: a few programs explain most of it, which makes them good places to start.' : 'The loss is spread over many programs; look for a shared cause (machine, material, method) rather than one program.',
     facts: rows.slice(0, Math.min(n, 6)).map((r) => ({ label: r.code, value: `${money(r.sums.netWorkloss)} · ${pct(r.sums.netWorkloss / total, 1)} of positive loss`, basis: 'calculated' as const })),
     link: { to: '/programs', label: 'Open Program Explorer' },
+    starts: share <= 0.25 ? rows.slice(0, Math.min(n, 3)).filter((r) => r.id != null).map((r) => ({
+      label: r.code, title: `Workloss on ${r.code}`, context: `Coach: ${r.code} carries ${pct(r.sums.netWorkloss / total, 1)} of the positive Net Workloss in ${filter.from} – ${filter.to}.`,
+      programId: Number(r.id), financialImpact: r.sums.netWorkloss, sourceType: 'program' as const, period: { from: filter.from, to: filter.to },
+    })) : undefined,
   };
 }
 
@@ -156,6 +167,10 @@ export async function opportunities({ db, cfg, filter, targets }: PlantCoachInpu
     ],
     questions: ['Is the loss inherent to the product, or did something change?', 'Would one investigation cover several of these programs (same machine or material)?'],
     link: { to: '/investigations', label: 'Open Investigations' },
+    starts: list.slice(0, 3).map(([id, x]) => ({
+      label: x.code, title: `${x.code} above Workloss target`, context: `Coach: ${x.code} was above its Workloss target in ${x.above} of the last 4 weeks (${from} – ${filter.to}) with no open investigation.`,
+      programId: id, financialImpact: x.net, recurrence: 'recurrent' as const, sourceType: 'program' as const, period: { from, to: filter.to },
+    })),
   };
 }
 

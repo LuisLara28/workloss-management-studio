@@ -3,6 +3,7 @@ import { useLocation } from 'react-router';
 import { routeByPath } from '@/app/routes';
 import { Kbd } from '@/components/ui/kbd';
 import { usePalette } from '@/features/command-palette/palette-context';
+import { DataFreshness } from '@/features/filters/DataFreshness';
 import { useTheme } from '@/features/theme/theme';
 import { AlertCenter } from './AlertCenter';
 import { useLayout } from './layout-context';
@@ -24,6 +25,7 @@ export function Topbar() {
       </nav>}
       {!immersive && <div className="flex-1" />}
       <div className="wms-topbar-tools flex items-center gap-2">
+      <DataFreshness />
       <button
         type="button"
         onClick={() => palette.setOpen(true)}

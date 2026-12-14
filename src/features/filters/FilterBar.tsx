@@ -1,4 +1,4 @@
-import { CalendarClock, CalendarDays, Info, RotateCcw } from 'lucide-react';
+import { CalendarClock, CalendarDays, RotateCcw } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useMasterData } from '@/app/queries';
 import { Button } from '@/components/ui/button';
@@ -7,7 +7,6 @@ import { Segmented } from '@/components/ui/segmented';
 import type { DatePreset } from '@/types/filters';
 import { cn } from '@/utils/cn';
 import { date, shortDate } from '@/utils/format';
-import { DataStatusList } from './DataStatus';
 import { useFilters } from './filters-context';
 import { MultiSelect } from './MultiSelect';
 import { PersonnelFilter } from './PersonnelFilter';
@@ -81,23 +80,6 @@ function EndControl() {
           <p className="text-2xs text-ink-3">Presets count calendar days back from this date, the date itself included.</p>
         </div>
       )}
-    </Popover>
-  );
-}
-
-function DatesInfo() {
-  const f = useFilters();
-  return (
-    <Popover
-      align="end"
-      className="w-64 p-3.5"
-      trigger={({ toggle }) => (
-        <button type="button" onClick={toggle} className="ml-auto flex items-center gap-1.5 rounded-md px-1.5 py-1 text-2xs text-ink-3 hover:bg-surface-3 hover:text-ink">
-          <Info size={12} /> Data through {f.latestProduction ? date(f.latestProduction, 'MMM d, yyyy') : '—'}
-        </button>
-      )}
-    >
-      {() => <DataStatusList />}
     </Popover>
   );
 }
@@ -204,7 +186,6 @@ export function FilterBar() {
           <RotateCcw size={12} /> Reset
         </Button>
       ) : null}
-      <DatesInfo />
     </div>
   );
 }

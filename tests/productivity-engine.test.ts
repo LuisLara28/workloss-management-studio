@@ -12,7 +12,7 @@ import { confirmScope, importProductivity } from '@/services/productivity/import
 import { flameOee, flameOeeFrom } from '@/services/productivity/kpi';
 import { decodeUtf16Le, parseTsv } from '@/services/productivity/tsv';
 import { checkHeader, fullMonth, monthToDate, outranks } from '@/services/productivity/validate';
-import { acquireLock, activeCounts, listSnapshots, sourceRows } from '@/repositories/productivity.repo';
+import { acquireLock, activeCounts, listSnapshots, productivityFreshness, sourceRows } from '@/repositories/productivity.repo';
 
 /** Synthetic Cognos-like exports (UTF-16 LE + BOM, tab separated) for every failure path of spec section 7.2. */
 const utf16 = (text: string) => Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(text, 'utf16le')]);
@@ -175,6 +175,8 @@ describe('snapshot lifecycle', () => {
     expect(r.results.find((x) => x.folder.endsWith('_p14'))!.outcome).toBe('replaced');
     expect(await statusOf('_p13')).toBe('superseded');
     expect((await flameOee(db, {}))[0]!.rows).toBe(2);
+    // The freshness strip reads the newest day of the active snapshot, not of the superseded one.
+    expect((await productivityFreshness(db)).find((x) => x.source === 'oee')?.through).toBe('2026-09-14');
 
     // A shorter month to date downloaded later does not take over.
     write('oee/2026-09-01_2026-09-12/20260916_080000_p12', oeeCsv([oeeRow()]), OEE('2026-09-01', '2026-09-12', '2026-09-16T08:00:00', 1));

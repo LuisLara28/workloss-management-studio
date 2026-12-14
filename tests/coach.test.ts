@@ -106,6 +106,22 @@ describe('plant coach windows', () => {
     }
     expect(checked).toBeGreaterThan(0);
   });
+
+  it('offers to start an investigation for each program above target, filled in but not created', async () => {
+    const targets = [{ id: 1, name: 'Test', targetRate: 0.001, scopeType: 'plant' as const, scopeId: null, effectiveFrom: '2026-01-01', effectiveTo: null, fiscalYear: null, comments: null }];
+    const o = await opportunities({ db, cfg, filter: { ...f, to: '2026-11-30' }, targets });
+    expect(o).not.toBeNull();
+    const before = (await db.select<{ n: number }>('SELECT COUNT(*) AS n FROM investigations'))[0]!.n;
+    expect(o!.starts!.length).toBeGreaterThan(0);
+    expect(o!.starts!.length).toBeLessThanOrEqual(3);
+    for (const st of o!.starts!) {
+      expect(st.sourceType).toBe('program');
+      expect(st.programId).toBeGreaterThan(0);
+      expect(o!.facts.some((x) => x.label === st.label)).toBe(true);
+      expect(st.period.to).toBe('2026-11-30');
+    }
+    expect((await db.select<{ n: number }>('SELECT COUNT(*) AS n FROM investigations'))[0]!.n).toBe(before);
+  });
 });
 
 describe('investigation coach', () => {
@@ -123,10 +139,16 @@ describe('investigation coach', () => {
     expect(completeness(i).title.startsWith(`${done} of 8 steps complete`)).toBe(true);
   });
 
-  it('lists the gaps of an empty investigation and reads nothing as verified', async () => {
-    const c = completeness(await input());
+  it('lists what is missing up to the next step, and only counts the later ones', async () => {
+    const i = await input();
+    expect(i.header.step).toBe(1);
+    const c = completeness(i);
     expect(c.facts.some((x) => x.value.includes('no problem statement'))).toBe(true);
-    expect(c.facts.some((x) => x.value.includes('no verified cause'))).toBe(true);
+    // Step 4 is two steps away from a team on step 1: counted, not listed.
+    expect(c.facts.some((x) => x.value.includes('no verified cause'))).toBe(false);
+    expect(c.facts.find((x) => x.label === 'Later steps')?.value).toMatch(/^\d+ items? for when the team gets there/);
+    const on4 = completeness({ ...i, header: { ...i.header, step: 4 } });
+    expect(on4.facts.some((x) => x.value.includes('no verified cause'))).toBe(true);
   });
 
   it('flags short why-chains, unverified roots and countermeasures on unverified causes', async () => {

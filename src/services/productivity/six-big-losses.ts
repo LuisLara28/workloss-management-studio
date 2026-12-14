@@ -40,11 +40,15 @@ export interface SixBigLosses {
   /** Measured stops counted as availability loss. */
   measuredAvailability: number;
   total: number;
+  /** What Other stops is made of, so it can be classified: descriptions nobody mapped, and reasons without a category. */
+  other: { unclassified: number; noCategory: number; speedOrQuality: number; topUnclassified: { reason: string; hours: number }[]; topNoCategory: { reason: string; hours: number }[] };
 }
 
 export function sixBigLosses(rows: DayRow[], oee: { R: number | null; D: number | null; B: number | null; S: number | null; Q: number | null; F: number | null } | null): SixBigLosses {
   const by = new Map<BigLoss | 'other_stops', { hours: number; events: number; reasons: Map<string, number> }>();
   let measuredAvailability = 0;
+  const other = { unclassified: 0, noCategory: 0, speedOrQuality: 0 };
+  const otherReasons = { unclassified: new Map<string, number>(), noCategory: new Map<string, number>() };
   for (const r of rows) {
     const c = classify(r);
     if (c.kind !== 'planned' && c.kind !== 'unplanned') continue;
@@ -53,6 +57,15 @@ export function sixBigLosses(rows: DayRow[], oee: { R: number | null; D: number 
     const loss: BigLoss | 'other_stops' = !cat || cat === 'none' || cat === 'reduced_speed' || cat === 'process_defects' ? 'other_stops' : cat;
     const h = Number(r.hours ?? 0);
     if (c.treatment === 'availability_loss') measuredAvailability += h;
+    if (loss === 'other_stops') {
+      // Measured stops tagged reduced speed or process defects stay here: the export already counts those two losses.
+      const part = c.unclassified || !cat ? 'unclassified' : cat === 'none' ? 'noCategory' : 'speedOrQuality';
+      other[part] += h;
+      if (part !== 'speedOrQuality') {
+        const key = part === 'unclassified' ? (r.reason ?? 'No reason given') : (c.standard ?? r.reason ?? 'No reason given');
+        otherReasons[part].set(key, (otherReasons[part].get(key) ?? 0) + h);
+      }
+    }
     const s = by.get(loss) ?? { hours: 0, events: 0, reasons: new Map<string, number>() };
     s.hours += h;
     s.events += Number(r.events);
@@ -72,5 +85,10 @@ export function sixBigLosses(rows: DayRow[], oee: { R: number | null; D: number 
     exportAvailabilityLoss: oee && oee.D !== null ? oee.D - (oee.B ?? 0) : null,
     measuredAvailability,
     total: out.reduce((a, r) => a + r.hours, 0),
+    other: {
+      ...other,
+      topUnclassified: [...otherReasons.unclassified].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([reason, hours]) => ({ reason, hours })),
+      topNoCategory: [...otherReasons.noCategory].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([reason, hours]) => ({ reason, hours })),
+    },
   };
 }
