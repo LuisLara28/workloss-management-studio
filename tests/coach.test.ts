@@ -1,18 +1,23 @@
+import { existsSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { NodeAdapter } from './helpers/node-adapter';
-import { createAction } from '@/repositories/actions.repo';
+import { createAction, moveAction, patchAction } from '@/repositories/actions.repo';
 import { sumsByDimension } from '@/repositories/analytics.repo';
 import { loadDemoData } from '@/repositories/demo.repo';
 import { createInvestigation } from '@/repositories/investigations.repo';
 import { listTargets } from '@/repositories/performance-targets.repo';
 import { previousPeriod } from '@/repositories/program-compare.repo';
 import { scopeFigures } from '@/repositories/tbp-breakdown.repo';
-import { createCause, getCauseCategories, getTbp, getTbpHeader, listCauses, listWork } from '@/repositories/tbp.repo';
+import { createCause, getCauseCategories, getTbp, getTbpHeader, listCauses, listWork, workCounts } from '@/repositories/tbp.repo';
+import { programWeekSums } from '@/repositories/analytics.repo';
+import { importProductivity } from '@/services/productivity/importer';
+import { stepStatus } from '@/services/tbp/model';
+import { diskFiles } from './helpers/productivity-files';
 import { periodSums } from '@/repositories/workloss.repo';
 import { measures } from '@/services/calc/engine';
 import { completeness, draftProblemStatement, fiveWhys, investigationInsights, type InvestigationCoachInput } from '@/services/coach/investigation';
 import { BASES, rateContributions, robustSpread } from '@/services/coach/model';
-import { concentration, kpiChange, plantInsights } from '@/services/coach/plant';
+import { concentration, kpiChange, oeeLosses, opportunities, plantInsights } from '@/services/coach/plant';
 import { generateDemoDataset } from '@/services/demo/generator';
 import { DEFAULT_CALC_CONFIG as cfg } from '@/validators/calc-config.schema';
 import type { WorklossFilter } from '@/types/filters';
@@ -84,11 +89,39 @@ describe('plant coach on the demo plant', () => {
   });
 });
 
+describe('plant coach windows', () => {
+  it('reads "above target" over exactly four Monday-to-Sunday weeks', async () => {
+    // A plant target low enough that the demo programs sit above it most weeks.
+    const targets = [{ id: 1, name: 'Test', targetRate: 0.001, scopeType: 'plant' as const, scopeId: null, effectiveFrom: '2026-01-01', effectiveTo: null, fiscalYear: null, comments: null }];
+    let checked = 0;
+    for (const to of ['2026-11-30', '2026-11-26', '2026-11-23']) {
+      const o = await opportunities({ db, cfg, filter: { ...f, to }, targets });
+      const from: string | undefined = o?.summary.match(/Monday to Sunday, (\d{4}-\d{2}-\d{2}) to/)?.[1];
+      if (!o || !from) continue;
+      checked += 1;
+      expect(new Date(`${from}T00:00:00Z`).getUTCDay()).toBe(1);
+      const weeks = new Set((await programWeekSums(db, { ...f, from, to }, cfg)).map((c) => c.col));
+      expect(weeks.size).toBeLessThanOrEqual(4);
+      expect(o.facts.filter((x) => x.label !== 'More').every((x) => /^[34] of 4 weeks above target/.test(x.value))).toBe(true);
+    }
+    expect(checked).toBeGreaterThan(0);
+  });
+});
+
 describe('investigation coach', () => {
   const input = async (): Promise<InvestigationCoachInput> => {
     const header = (await getTbpHeader(db, inv))!;
     return { header, data: await getTbp(db, inv), causes: await listCauses(db, inv), work: await listWork(db, inv), evidence: [], categories: await getCauseCategories(db), baseline: await scopeFigures(db, f, cfg, []), today: ANCHOR };
   };
+
+  it('counts complete steps exactly as the workspace rail does', async () => {
+    const a = await createAction(db, { title: 'Walk the line with the operator', investigationId: inv, kind: 'action', tbpStep: 6 });
+    await patchAction(db, a.id, { requiresValidation: false }, ANCHOR);
+    await moveAction(db, a.id, 'completed', 0, ANCHOR);
+    const i = await input();
+    const done = stepStatus(i.data, i.causes, workCounts(i.work)).filter((x) => x.done).length;
+    expect(completeness(i).title.startsWith(`${done} of 8 steps complete`)).toBe(true);
+  });
 
   it('lists the gaps of an empty investigation and reads nothing as verified', async () => {
     const c = completeness(await input());
@@ -128,3 +161,27 @@ describe('investigation coach', () => {
     expect((await getTbpHeader(db, inv))!.status).not.toBe('closed');
   });
 });
+
+const ROOT = process.env.WMS_PRODUCTIVITY_ROOT;
+const real = ROOT && existsSync(ROOT) ? describe : describe.skip;
+
+real('plant coach on the real Flame export', () => {
+  it('says which days the OEE figures cover when the export ends before the period', async () => {
+    const rdb = await freshDb();
+    await importProductivity(rdb, diskFiles(ROOT!));
+    const last = (await rdb.select<{ d: string }>("SELECT MAX(run_date) AS d FROM prod_v_oee WHERE machine IN ('SLF01', 'SLF02')"))[0]!.d;
+    const to = shiftDays(last, 12);
+    const o = await oeeLosses({ db: rdb, cfg, filter: { from: shiftDays(last, -27), to, machineIds: [], programIds: [], classIds: [] }, targets: [] });
+    expect(o?.title).toContain(`(data through ${last})`);
+    expect(o?.summary).toContain(`no days after ${last}`);
+    const inside = await oeeLosses({ db: rdb, cfg, filter: { from: shiftDays(last, -27), to: last, machineIds: [], programIds: [], classIds: [] }, targets: [] });
+    expect(inside?.title).not.toContain('data through');
+    rdb.close();
+  }, 120_000);
+});
+
+function shiftDays(iso: string, n: number): string {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}

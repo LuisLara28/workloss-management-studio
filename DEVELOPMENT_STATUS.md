@@ -324,6 +324,18 @@ Phase 4 is complete for the items above.
 - Final run: TypeScript clean; 482 tests passed, 7 skipped (real-data tests included); Rust 20 passed; 2,427 logged SQL
   statements prepared against a database built by all 19 migrations with only the deliberate error test failing.
 
+### 1.14.1 — Coach corrections after a review on the plant computer (done)
+
+Reviewed on the plant computer (Overview, Report Center, Flame, investigations). Totals agreed between Overview,
+Report Center and the Coach, and the Flame Coach agreed with the Flame page. Three Coach problems were found and fixed:
+
+- Investigation completeness used its own work counts and missed "action"/"milestone" activities; it now calls
+  `workCounts` from `tbp.repo`, the same as the step rail (`features/tbp/doc.ts`).
+- "Above target" counted Monday-week buckets over 28 days (up to 5 weeks); it now starts on the Monday three weeks
+  before the period end's week, so there are exactly 4 buckets, and the card states the dates.
+- The OEE finding now states the OEE export's run-date span and says "data through …" when it ends before the period.
+- Tests: 485 passed, 7 skipped (3 new in `tests/coach.test.ts`; the step-count test fails on the old code).
+
 ## Known issues
 
 - A Tauri development build cannot be run in this cloud workspace; installed-build checks (CSP media, WebGL) need the plant computer.

@@ -1,5 +1,17 @@
 # Release notes
 
+## 1.14.1 — 2026-12-14 (branch `manufacturing-expansion`, Coach corrections from the review with plant data)
+
+- **Investigation Coach**: counts finished steps the same way as the step list on the left. Before, activities of
+  type "action" or "milestone" were not counted, so the Coach could say "0 of 8 steps complete" while the list
+  showed Implement as done.
+- **Programs above target**: now uses exactly the last four Monday-to-Sunday weeks (the week of the period end and the
+  three before it). Before, a 28-day window could touch five weeks, so "3 of 5 weeks" appeared under a title about
+  four. The card names the dates it used and lists up to 8 programs, then says how many more there are.
+- **Flame OEE in the Coach**: says which days the OEE export covers. When the export ends before the period (for
+  example, the OEE export stops two weeks before the Workloss data), the title says "data through …".
+- No database change (schema 19). Calculations and formulas are unchanged.
+
 ## 1.14.0 — 2026-12-12 (branch `manufacturing-expansion`, Phase 6: Coach, signed updates, release)
 
 - **Manufacturing Coach**: a "Coach" button on the Overview and Flame Productivity, and a Coach view in each

@@ -5,6 +5,7 @@ import { eventsDaily } from '@/repositories/productivity-downtime.repo';
 import { flameOeeSums } from '@/repositories/productivity-kpi.repo';
 import { dailySums, periodSums } from '@/repositories/workloss.repo';
 import { measures } from '@/services/calc/engine';
+import { FLAME_MACHINES } from '@/services/productivity/contracts';
 import { flameOeeFrom } from '@/services/productivity/kpi';
 import { sixBigLosses } from '@/services/productivity/six-big-losses';
 import { resolveTarget, type TargetRecord } from '@/services/targets.service';
@@ -118,9 +119,16 @@ export async function concentration({ db, cfg, filter }: PlantCoachInput): Promi
   };
 }
 
-/** Programs above target in at least three of the last four weeks with no open investigation. */
+/** Monday of the date's week: the same Monday-to-Sunday buckets programWeekSums groups by in SQL. */
+function mondayOf(iso: string): string {
+  const day = new Date(`${iso}T00:00:00Z`).getUTCDay();
+  return shiftISO(iso, -((day + 6) % 7));
+}
+
+/** Programs above target in at least three of the last four calendar weeks with no open investigation. */
 export async function opportunities({ db, cfg, filter, targets }: PlantCoachInput): Promise<Insight | null> {
-  const from = shiftISO(filter.to, -27);
+  // Exactly four Monday-to-Sunday weeks: the week of the period end (up to that day) and the three before it.
+  const from = shiftISO(mondayOf(filter.to), -21);
   const [cells, open] = await Promise.all([
     programWeekSums(db, { ...filter, from }, cfg),
     db.select<{ program_id: number }>("SELECT DISTINCT program_id FROM investigations WHERE status <> 'closed' AND program_id IS NOT NULL"),
@@ -141,8 +149,11 @@ export async function opportunities({ db, cfg, filter, targets }: PlantCoachInpu
   return {
     id: 'opportunities', topic: 'opportunity', basis: 'calculated', severity: 'act',
     title: `${list.length} program${list.length === 1 ? '' : 's'} above target with no open investigation`,
-    summary: 'Above the Workloss target (program target, or the plant target when the program has none) in at least three of the last four weeks, and no open investigation is linked to them.',
-    facts: list.slice(0, 6).map(([, s]) => ({ label: s.code, value: `${s.above} of ${s.weeks} weeks above target · ${money(s.net)}`, basis: 'calculated' as const })),
+    summary: `Above the Workloss target (program target, or the plant target when the program has none) in at least three of the last four weeks (Monday to Sunday, ${from} to ${filter.to}; a week without production counts as not above), and no open investigation is linked to them.`,
+    facts: [
+      ...list.slice(0, 8).map(([, s]) => ({ label: s.code, value: `${s.above} of 4 weeks above target · ${money(s.net)}`, basis: 'calculated' as const })),
+      ...(list.length > 8 ? [{ label: 'More', value: `${list.length - 8} more program${list.length - 8 === 1 ? '' : 's'} in Workloss Analytics`, basis: 'calculated' as const }] : []),
+    ],
     questions: ['Is the loss inherent to the product, or did something change?', 'Would one investigation cover several of these programs (same machine or material)?'],
     link: { to: '/investigations', label: 'Open Investigations' },
   };
@@ -151,7 +162,14 @@ export async function opportunities({ db, cfg, filter, targets }: PlantCoachInpu
 /** The weakest OEE factor per Flame machine and the largest of the Six Big Losses. */
 export async function oeeLosses({ db, filter }: PlantCoachInput): Promise<Insight | null> {
   const pf = { from: filter.from, to: filter.to };
-  const [all, machines, events] = await Promise.all([flameOeeSums(db, pf, 'all'), flameOeeSums(db, pf, 'machine'), eventsDaily(db, pf)]);
+  const [all, machines, events, span] = await Promise.all([
+    flameOeeSums(db, pf, 'all'), flameOeeSums(db, pf, 'machine'), eventsDaily(db, pf),
+    db.select<{ first: string | null; last: string | null }>(`SELECT MIN(run_date) AS first, MAX(run_date) AS last FROM prod_v_oee WHERE machine IN (${FLAME_MACHINES.map(() => '?').join(', ')}) AND run_date >= ? AND run_date <= ?`, [...FLAME_MACHINES, filter.from, filter.to]),
+  ]);
+  // The OEE export often ends before the Workloss data: say which days the figures cover.
+  const first = span[0]?.first ?? null;
+  const last = span[0]?.last ?? null;
+  const partial = last !== null && last < filter.to;
   const tot = all[0] && all[0].rows ? flameOeeFrom(all[0]) : null;
   if (!tot || tot.oee.value === null) return null;
   const per = machines.filter((m) => m.rows).map(flameOeeFrom);
@@ -160,8 +178,8 @@ export async function oeeLosses({ db, filter }: PlantCoachInput): Promise<Insigh
   const weakest = factors(tot).sort((a, b) => a[1] - b[1])[0];
   return {
     id: 'oee-losses', topic: 'oee-loss', basis: 'calculated', severity: tot.oee.value < 0.65 ? 'act' : 'watch',
-    title: `Flame OEE ${pct(tot.oee.value, 1)}${weakest ? `; ${weakest[0].toLowerCase()} is the weakest factor (${pct(weakest[1], 1)})` : ''}`,
-    summary: 'OEE = Availability × Performance × Quality from the OEE export. The Six Big Losses come from the event log where reasons are classified (measured) and from the OEE components otherwise (calculated).',
+    title: `Flame OEE ${pct(tot.oee.value, 1)}${weakest ? `; ${weakest[0].toLowerCase()} is the weakest factor (${pct(weakest[1], 1)})` : ''}${partial ? ` (data through ${last})` : ''}`,
+    summary: `OEE = Availability × Performance × Quality from the OEE export${first && last ? `, run dates ${first} to ${last}` : ''}.${partial ? ` The export has no days after ${last}, so it covers less of the period than the Workloss figures.` : ''} The Six Big Losses come from the event log where reasons are classified (measured) and from the OEE components otherwise (calculated); "other stops" are stops whose reason is not classified.`,
     facts: [
       ...per.map((o) => {
         const w = factors(o).sort((a, b) => a[1] - b[1])[0];

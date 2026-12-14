@@ -1,5 +1,5 @@
 import type { ScopeFigures } from '@/repositories/tbp-breakdown.repo';
-import type { TbpHeader, WorkItem } from '@/repositories/tbp.repo';
+import { workCounts, type TbpHeader, type WorkItem } from '@/repositories/tbp.repo';
 import type { Evidence } from '@/services/evidence/model';
 import { DIMENSION_LABEL, TBP_STEPS, stepStatus, type Cause, type CauseCategory, type TbpData } from '@/services/tbp/model';
 import { money, pct } from '@/utils/format';
@@ -25,19 +25,9 @@ export interface InvestigationCoachInput {
 const has = (s?: string | null) => Boolean(s && s.trim());
 const DONE = new Set(['completed', 'cancelled']);
 
-function counts(work: readonly WorkItem[]) {
-  const open = work.filter((w) => !DONE.has(w.status));
-  return {
-    countermeasures: work.filter((w) => w.kind === 'countermeasure').length,
-    containment: work.filter((w) => w.kind === 'containment').length,
-    activities: work.filter((w) => w.kind === 'activity').length,
-    open: open.length,
-    standardized: work.filter((w) => w.kind === 'countermeasure' && w.standardized).length,
-  };
-}
-
 export function completeness(i: InvestigationCoachInput): Insight {
-  const status = stepStatus(i.data, i.causes, counts(i.work));
+  // Same counting as the workspace rail, so both say the same number of steps are done.
+  const status = stepStatus(i.data, i.causes, workCounts(i.work));
   const gaps: string[] = [];
   const c = i.data.clarify;
   if (!has(c.statement)) gaps.push('Step 1: no problem statement.');
