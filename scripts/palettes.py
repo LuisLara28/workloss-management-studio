@@ -19,7 +19,7 @@ enforces, for every style and mode (the script stops when a rule cannot be met):
   - primary chart colours sit in the original OKLCH lightness band; secondary categories can use a wider
     lightness and chroma range to stay within a coherent hue family; all marks
     reach 3:1 on the base card surface; text inks (status, accent) reach 4.5:1.
-Studio draws bars in ink on purpose (neutral_s1). Immersive Industrial's palette is kept by hand in palettes.css. The same checks were run with the dataviz palette
+Studio and Swiss draw bars in ink on purpose (neutral_s1). The same checks were run with the dataviz palette
 validator (scripts/validate_palette.js of the dataviz skill): all styles pass in dark and light.
 """
 from __future__ import annotations
@@ -44,9 +44,57 @@ PALETTES: dict[str, dict[str, dict[str, str]]] = {
         'dark': dict(surface='#131518', ink='#ecedef', accent='#ecedef', s1='#c9ced8', line='#5b8cff', s3='#e58a35', s4='#2fb08e', s5='#b07cf0', over='#ff6a4d', good='#3cc98d', warn='#e8a93a', neutral_s1='1'),
         'light': dict(surface='#ffffff', ink='#17191d', accent='#17191d', s1='#2f343d', line='#2f66f0', s3='#c06c1c', s4='#13866a', s5='#8a55df', over='#e14b2d', good='#16875a', warn='#ad7309', neutral_s1='1'),
     },
-    'frosted': {  # frosted slate glass, glacier-blue bars, teal rate line
-        'dark': dict(surface='#1a2834', ink='#eef5fa', accent='#8ccbec', s1='#b5d8ee', line='#5fb3e0', s3='#58c4ad', s4='#a294ee', s5='#e3a361', over='#ec6276', good='#55c99a', warn='#e9b25a'),
-        'light': dict(surface='#f6f9fb', ink='#152430', accent='#2a6f9c', s1='#2f6f99', line='#1b86b8', s3='#a26a16', s4='#6652b7', s5='#ab4c72', over='#d4503a', good='#16835b', warn='#a26a16'),
+    'field': {  # lime on graphite, violet rate line
+        'dark': dict(surface='#1e2124', ink='#eceef0', accent='#c7ed45', s1='#9fc93a', line='#a58bf6', s3='#e09a3a', s4='#3fb4d2', s5='#e86fa4', over='#ff6a43', good='#58c98a', warn='#e3ab3d'),
+        'light': dict(surface='#ffffff', ink='#17191b', accent='#5b8300', s1='#5c8a12', line='#6b4fd6', s3='#b06c0c', s4='#0b84a2', s5='#c0407c', over='#dd4a2c', good='#15875a', warn='#a8700b'),
+    },
+    'data-flow': {  # indigo, cyan, green (Delta-like)
+        'dark': dict(surface='#1b2130', ink='#eef0ff', accent='#7b78ff', s1='#7d79f5', line='#20b5d6', s3='#2fb586', s4='#e5a23a', s5='#e370b3', over='#ff6b6e', good='#35c48d', warn='#e8aa3c'),
+        'light': dict(surface='#ffffff', ink='#161a33', accent='#5551d6', s1='#5551d6', line='#0a84a5', s3='#138867', s4='#ad6e0d', s5='#b5408a', over='#d93b4b', good='#14875d', warn='#a8700a'),
+    },
+    'swiss': {  # ink bars, electric blue line, Swiss red above target
+        'dark': dict(surface='#202020', ink='#f2f2f2', accent='#4c80ff', s1='#d6d6d6', line='#4c80ff', s3='#d9a128', s4='#22ad9b', s5='#a98bf5', over='#ff5236', good='#3bc488', warn='#e0a52e', neutral_s1='1'),
+        'light': dict(surface='#ffffff', ink='#111111', accent='#1f5cff', s1='#1c1c1c', line='#1f5cff', s3='#b07612', s4='#0d877a', s5='#7a4ce8', over='#e8371c', good='#11865a', warn='#a8700b', neutral_s1='1'),
+    },
+    'bento': {  # soft lavender, sage, sand
+        'dark': dict(surface='#222636', ink='#eceef7', accent='#958ff0', s1='#958ff0', line='#56b892', s3='#d79e62', s4='#68a5e6', s5='#cf86c0', over='#f07b62', good='#56c195', warn='#e0a75a'),
+        'light': dict(surface='#ffffff', ink='#1d2030', accent='#6c62c6', s1='#6c62c6', line='#2d8769', s3='#a5672a', s4='#3670b0', s5='#a24e8d', over='#cf553a', good='#1d855f', warn='#a36c18'),
+    },
+    'command': {  # petroleum blue, mint, amber alarms
+        'dark': dict(surface='#1b2833', ink='#e8f2f7', accent='#33b1da', s1='#33a8d4', line='#4fc79d', s3='#e5a832', s4='#9a88ee', s5='#e384a3', over='#ff6c52', good='#45c992', warn='#e8ac34'),
+        'light': dict(surface='#ffffff', ink='#10222d', accent='#1a7fa8', s1='#1a78a5', line='#0c876a', s3='#ad7210', s4='#6853c2', s5='#ae4d72', over='#d9452e', good='#15875c', warn='#a86f0c'),
+    },
+    'frosted': {  # steel-blue glass, ice bars, sand line, coral above target
+        'dark': dict(surface='#1c3341', ink='#f1f8fb', accent='#5fbde6', s1='#5db4dd', line='#e2b765', s3='#58c4ad', s4='#a294ee', s5='#e3a361', over='#ec6276', good='#55c99a', warn='#e9b25a'),
+        'light': dict(surface='#f7fbfc', ink='#142b38', accent='#1f78a4', s1='#1f76a3', line='#108a62', s3='#a26a16', s4='#6652b7', s5='#ab4c72', over='#d4503a', good='#16835b', warn='#a26a16'),
+    },
+    'verdant': {  # forest, lime bars, gold line, terracotta above target
+        'dark': dict(surface='#172b20', ink='#edf5e6', accent='#a5d24f', s1='#97c74a', line='#dfb24e', s3='#4dbf9d', s4='#9592ea', s5='#e889c8', over='#f37658', good='#64cf8f', warn='#e5b24c'),
+        'light': dict(surface='#fbfdf8', ink='#1b3421', accent='#4b7c1f', s1='#4b7c1f', line='#9e6b0c', s3='#11826a', s4='#5d54b0', s5='#ac4762', over='#c2384a', good='#1b7f4f', warn='#9a660c'),
+    },
+    'carbon': {  # smoked graphite, periwinkle and amber
+        'dark': dict(surface='#1c2231', ink='#f0f2fc', accent='#8c9ff8', s1='#8c9ff8', line='#e5b154', s3='#45bfb2', s4='#c08ced', s5='#ea86a5', over='#ff6c60', good='#4fc99b', warn='#e5b154'),
+        'light': dict(surface='#fbfbfe', ink='#20283b', accent='#4a5ec3', s1='#4a5ec3', line='#a16a0d', s3='#0e8a62', s4='#8050b6', s5='#b5486a', over='#d4423a', good='#15845d', warn='#a16a0d'),
+    },
+    'aurora': {  # mint bars, sky rate line, gold, lilac, lime; coral above target
+        'dark': dict(surface='#1b3933', ink='#e5f6ec', accent='#4fcfac', s1='#4ccaa6', line='#7aa6e8', s3='#e3b456', s4='#b995e6', s5='#a8cc5c', over='#ff7b6c', good='#5ad49f', warn='#e3b456'),
+        'light': dict(surface='#fbfefc', ink='#133b32', accent='#14866b', s1='#14866b', line='#3d6cb2', s3='#a26b12', s4='#7a52ae', s5='#5f8a1f', over='#d0473c', good='#12814f', warn='#9c6a10'),
+    },
+    'blueprint': {
+        'dark': dict(surface='#142d46', ink='#e3f2ff', accent='#72b9ed', s1='#72b9ed', line='#72d2d8', s3='#8d9fd0', s4='#5d9ebc', s5='#b597d8', over='#e46c91', good='#6acfa1', warn='#e0b775'),
+        'light': dict(surface='#f5faff', ink='#173754', accent='#286eb0', s1='#286eb0', line='#237e89', s3='#607eaf', s4='#477c92', s5='#8a6aa3', over='#c34c70', good='#167653', warn='#98601b'),
+    },
+    'ember-slate': {
+        'dark': dict(surface='#29252d', ink='#f5eae4', accent='#e09572', s1='#e09572', line='#78b5bd', s3='#a99ac8', s4='#83b3a0', s5='#ca90b5', over='#e46c91', good='#6acfa1', warn='#e0b775'),
+        'light': dict(surface='#fbf6f2', ink='#352b2b', accent='#ae5839', s1='#ae5839', line='#4a7785', s3='#887796', s4='#6b8c7c', s5='#a36c88', over='#c34c70', good='#167653', warn='#98601b'),
+    },
+    'dune': {
+        'dark': dict(surface='#302c25', ink='#f5ecdc', accent='#cfad7d', s1='#cfad7d', line='#83bcaa', s3='#b9a2d5', s4='#9fb4ce', s5='#d29ca9', over='#e46c91', good='#6acfa1', warn='#e0b775'),
+        'light': dict(surface='#fdf9f1', ink='#493e31', accent='#9a754b', s1='#9a754b', line='#4d8274', s3='#8f749c', s4='#78869d', s5='#ae7080', over='#c34c70', good='#167653', warn='#98601b'),
+    },
+    'midnight-neon': {
+        'dark': dict(surface='#1b1b35', ink='#efedff', accent='#a591f3', s1='#a591f3', line='#67d4de', s3='#83a9ec', s4='#72c7a8', s5='#e08cc9', over='#e46c91', good='#6acfa1', warn='#e0b775'),
+        'light': dict(surface='#f9f7ff', ink='#282344', accent='#6655c7', s1='#6655c7', line='#187e91', s3='#627fbc', s4='#528b7e', s5='#b35e9b', over='#c34c70', good='#167653', warn='#98601b'),
     },
 }
 
@@ -56,7 +104,19 @@ PALETTES: dict[str, dict[str, dict[str, str]]] = {
 INTENT = {
     'glass':   ('#66b1d1', '#8c85c6', '#529783', '#ba80ad'),
     'studio':  ('#5b8cff', '#8298b2', '#2fb08e', '#af83d3'),
+    'field':   ('#55afa0', '#8593b8', '#8e72cf', '#bc7495'),
+    'data-flow': ('#20b5d6', '#58a77c', '#5b8de2', '#d17dbc'),
+    'swiss':   ('#4c80ff', '#7e8eae', '#22ad9b', '#a98bf5'),
+    'bento':   ('#56b892', '#699ed4', '#a39abc', '#cf86c0'),
+    'command': ('#4fc79d', '#7297d1', '#a094df', '#d17da4'),
     'frosted': ('#69cfbd', '#8497d3', '#2f8cab', '#bd80b5'),
+    'verdant': ('#4dbf9d', '#7ca2c8', '#b5b66a', '#c88cae'),
+    'carbon':  ('#45bfb2', '#7090cf', '#aa89dd', '#d17baf'),
+    'aurora':  ('#7aa6e8', '#a48ad7', '#6b9a9b', '#c88fbd'),
+    'blueprint': ('#72d2d8', '#8d9fd0', '#5d9ebc', '#b597d8'),
+    'ember-slate': ('#78b5bd', '#a99ac8', '#83b3a0', '#ca90b5'),
+    'dune': ('#83bcaa', '#b9a2d5', '#9fb4ce', '#d29ca9'),
+    'midnight-neon': ('#67d4de', '#83a9ec', '#72c7a8', '#e08cc9'),
 }
 for style, modes in PALETTES.items():
     for mode, p in modes.items():

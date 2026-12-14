@@ -69,7 +69,7 @@ describe.skipIf(!OUT || !process.env.WMS_EDGE)('render edge cases for review', (
     ];
     const trend = base.sections.find((s) => s.id === 'rolling-28-trend');
     if (trend && trend.kind === 'combo') cases.push(['gaps', { ...base, sections: base.sections.map((s) => (s === trend ? { ...trend, points: trend.points.filter((_, i) => i % 4 !== 1 && i % 7 !== 3) } : s)) }]);
-    for (const [name, r] of cases) for (const style of ['glass', 'frosted'] as const) {
+    for (const [name, r] of cases) for (const style of ['glass', 'blueprint'] as const) {
       const scene = composeReport({ report: r, options: resolvePrintOptions({ ...DEFAULT_APPEARANCE, style }), measurer: fonts.measurer });
       writeFileSync(`${OUT}/edge-${name}-${style}.pdf`, reportScenePdf(scene, fonts.binaries, r));
       console.log(name, style, scene.pages.length);

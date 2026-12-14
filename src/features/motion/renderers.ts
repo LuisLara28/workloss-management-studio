@@ -37,6 +37,65 @@ function fillBase(ctx: CanvasRenderingContext2D, w: number, h: number, p: Motion
   ctx.fillRect(0, 0, w, h);
 }
 
+/** Aurora Flow: large soft color fields drifting on slow, unrelated orbits (a moving mesh gradient). */
+export function aurora(): Renderer {
+  return {
+    scale: (low) => (low ? 0.16 : 0.25),
+    fps: (low) => (low ? 12 : 24),
+    draw(ctx, w, h, t, p, o) {
+      fillBase(ctx, w, h, p);
+      const colors: RGB[] = [p.series[0]!, p.line, p.series[2]!, p.accent, p.series[1]!];
+      const strength = (p.dark ? 0.62 : 0.38) * (0.35 + 0.65 * o.intensity);
+      ctx.globalCompositeOperation = p.dark ? 'screen' : 'source-over';
+      const m = Math.max(w, h);
+      colors.forEach((c, i) => {
+        const x = w * (0.5 + 0.42 * Math.sin(t * 0.061 * (1 + i * 0.17) + i * 1.9));
+        const y = h * (0.5 + 0.38 * Math.cos(t * 0.047 * (1 + i * 0.13) + i * 2.6));
+        const r = m * (0.42 + 0.1 * Math.sin(t * 0.083 + i * 1.3));
+        const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+        g.addColorStop(0, rgba(c, strength));
+        g.addColorStop(0.55, rgba(c, strength * 0.35));
+        g.addColorStop(1, rgba(c, 0));
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+      });
+      // Curtains: thin luminous sheets hanging from a slow, sinuous line, brightest at their lower edge like aurora.
+      const atm = o.scene?.atmosphere ?? 0.35;
+      const curtains: [RGB, number, number][] = [[p.line, 0.30, 0], [p.series[0]!, 0.44, 2.4], [p.accent, 0.24, 4.1]];
+      const steps = o.low ? 24 : 48;
+      for (const [c, y0, ph] of curtains) {
+        const top: number[] = [];
+        for (let k = 0; k <= steps; k++) {
+          const u = k / steps;
+          top.push(h * (y0 + 0.07 * Math.sin(u * 5.2 + t * 0.05 + ph) + 0.03 * Math.sin(u * 13 - t * 0.08 + ph * 2)));
+        }
+        const depth = h * (0.16 + 0.08 * Math.sin(t * 0.03 + ph));
+        const g = ctx.createLinearGradient(0, h * (y0 - 0.12), 0, h * (y0 + 0.1) + depth);
+        const a = strength * 0.55;
+        g.addColorStop(0, rgba(c, 0));
+        g.addColorStop(0.55, rgba(c, a * 0.35));
+        g.addColorStop(0.86, rgba(mix(c, p.ink, p.dark ? 0.25 : 0), a));
+        g.addColorStop(1, rgba(c, 0));
+        ctx.beginPath();
+        ctx.moveTo(0, top[0]! - depth);
+        for (let k = 0; k <= steps; k++) ctx.lineTo((k / steps) * w, top[k]! - depth * (0.7 + 0.3 * Math.sin(k * 0.7 + t * 0.06 + ph)));
+        for (let k = steps; k >= 0; k--) ctx.lineTo((k / steps) * w, top[k]! + h * 0.02);
+        ctx.closePath();
+        ctx.fillStyle = g;
+        ctx.fill();
+      }
+      ctx.globalCompositeOperation = 'source-over';
+      // Atmosphere: a low haze that softens the lower part of the sky.
+      if (atm > 0) {
+        const haze = ctx.createLinearGradient(0, h * 0.45, 0, h);
+        haze.addColorStop(0, rgba(p.base, 0));
+        haze.addColorStop(1, rgba(mix(p.base, p.ink, p.dark ? 0.08 : 0.04), atm * 0.75));
+        ctx.fillStyle = haze;
+        ctx.fillRect(0, 0, w, h);
+      }
+    },
+  };
+}
 
 /** Industrial Topography: iso-lines of a slowly changing height field (marching squares), every fifth line stronger. */
 export function topography(): Renderer {
@@ -121,9 +180,274 @@ export function topography(): Renderer {
 }
 
 /** Material Flow: bundles of fine parallel strands folding slowly, like fabric under light. */
+/**
+ * Material Flow: folded satin. Each fold is a filled ribbon shaded from its local slope against the light direction,
+ * with a narrow specular sheen; no line strokes, no repeated pattern.
+ */
+export function material(): Renderer {
+  return {
+    scale: (low) => (low ? 0.45 : 0.7),
+    fps: (low) => (low ? 10 : 20),
+    draw(ctx, w, h, t, p, o) {
+      fillBase(ctx, w, h, p);
+      const sc = o.scene ?? DEFAULT_SCENE;
+      const la = ((sc.lightAngle - 90) * Math.PI) / 180;
+      // Screen coordinates (y down): light from the side opposite the shadow direction.
+      const lx = -Math.cos(la), ly = -Math.sin(la);
+      const k = 1 / sc.sceneScale;
+      const folds: { c: RGB; y: number; amp: number; f: number; ph: number; v: number; th: number }[] = [
+        { c: p.series[0]!, y: 0.24, amp: 0.09, f: 1.3, ph: 0, v: 0.10, th: 0.2 },
+        { c: p.line, y: 0.52, amp: 0.12, f: 0.95, ph: 2.1, v: 0.075, th: 0.24 },
+        { c: p.series[2]!, y: 0.80, amp: 0.08, f: 1.7, ph: 4.2, v: 0.12, th: 0.18 },
+      ];
+      const layers = o.low ? 4 : 6;
+      const steps = o.low ? 28 : 56;
+      const stops = o.low ? 8 : 14;
+      const strength = (p.dark ? 0.5 : 0.36) * (0.4 + 0.6 * o.intensity);
+      const sheen = 0.15 + 0.85 * sc.reflection;
+      const center = (fd: (typeof folds)[number], u: number, layer: number) =>
+        fd.y + fd.amp * Math.sin(u * TAU * fd.f * k + t * fd.v + fd.ph + layer * 0.22) + 0.02 * Math.sin(u * TAU * 3.1 * k - t * 0.05 + layer);
+      for (const fd of folds) {
+        for (let l = 0; l < layers; l++) {
+          const off = (l / (layers - 1) - 0.5) * fd.th;
+          // Each layer overlaps the next, so the fold reads as one continuous cloth, not separate stripes.
+          const thick = (fd.th / (layers - 1)) * (2.3 + 0.5 * Math.sin(t * 0.04 + l));
+          const yTop = (u: number) => h * (center(fd, u, l) + off);
+          const yBot = (u: number) => h * (center(fd, u, l) + off + thick * (0.8 + 0.4 * Math.cos(u * TAU * 0.9 + t * 0.03 + fd.ph)));
+          ctx.beginPath();
+          ctx.moveTo(0, yTop(0));
+          for (let j = 1; j <= steps; j++) ctx.lineTo((j / steps) * w, yTop(j / steps));
+          for (let j = steps; j >= 0; j--) ctx.lineTo((j / steps) * w, yBot(j / steps));
+          ctx.closePath();
+          const g = ctx.createLinearGradient(0, 0, w, 0);
+          const weight = 1 - Math.abs(l / (layers - 1) - 0.5) * 1.2;
+          for (let s2 = 0; s2 <= stops; s2++) {
+            const u = s2 / stops;
+            const e = 0.002;
+            const slope = ((center(fd, u + e, l) - center(fd, u - e, l)) / (2 * e)) * (h / w);
+            const nx = -slope, ny = -1, len = Math.hypot(nx, ny);
+            const shade = Math.max(0, (nx * lx + ny * ly) / len);
+            const spec = Math.pow(shade, 24) * sheen;
+            let c = mix(p.base, fd.c, strength * (0.12 + 0.88 * shade) * (0.6 + 0.4 * weight));
+            c = mix(c, p.dark ? mix(p.ink, fd.c, 0.3) : [255, 255, 255], spec * (p.dark ? 0.45 : 0.6));
+            g.addColorStop(u, rgba(c, 0.8 + 0.2 * weight));
+          }
+          ctx.fillStyle = g;
+          ctx.fill();
+        }
+      }
+    },
+  };
+}
 
+/** Data Network: sparse drifting points joined when close; few, slow and faint by design. */
+export function network(): Renderer {
+  let pts: { x: number; y: number; vx: number; vy: number }[] = [];
+  let lastT = 0;
+  let lastCount = 0;
+  return {
+    scale: () => 1,
+    fps: (low) => (low ? 12 : 24),
+    draw(ctx, w, h, t, p, o) {
+      fillBase(ctx, w, h, p);
+      const count = Math.round(Math.max(12, Math.min(o.low ? 50 : 90, (w * h) / 16000) * (o.scene?.particleDensity ?? 1)));
+      if (count !== lastCount) {
+        let seed = 7;
+        const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+        pts = Array.from({ length: count }, () => ({ x: rnd(), y: rnd(), vx: (rnd() - 0.5) * 0.012, vy: (rnd() - 0.5) * 0.012 }));
+        lastCount = count;
+      }
+      const dt = Math.min(0.2, Math.max(0, t - lastT));
+      lastT = t;
+      for (const q of pts) {
+        q.x = (q.x + q.vx * dt + 1) % 1;
+        q.y = (q.y + q.vy * dt + 1) % 1;
+      }
+      const reach = Math.min(200, Math.max(130, Math.min(w, h) * 0.22));
+      const lineColor = mix(p.line, p.ink, p.dark ? 0.2 : 0.1);
+      const strength = (p.dark ? 0.55 : 0.42) * (0.4 + 0.6 * o.intensity);
+      ctx.lineWidth = 1;
+      for (let i = 0; i < pts.length; i++) {
+        const a = pts[i]!;
+        const ax = a.x * w;
+        const ay = a.y * h;
+        for (let j = i + 1; j < pts.length; j++) {
+          const b = pts[j]!;
+          const dx = ax - b.x * w;
+          const dy = ay - b.y * h;
+          const d2 = dx * dx + dy * dy;
+          if (d2 > reach * reach) continue;
+          const k = 1 - Math.sqrt(d2) / reach;
+          ctx.strokeStyle = rgba(lineColor, strength * k * k);
+          ctx.beginPath();
+          ctx.moveTo(ax, ay);
+          ctx.lineTo(b.x * w, b.y * h);
+          ctx.stroke();
+        }
+      }
+      for (let i = 0; i < pts.length; i++) {
+        const a = pts[i]!;
+        ctx.fillStyle = rgba(i % 7 === 0 ? p.accent : lineColor, strength * 1.8);
+        ctx.beginPath();
+        ctx.arc(a.x * w, a.y * h, i % 7 === 0 ? 2 : 1.4, 0, TAU);
+        ctx.fill();
+      }
+    },
+  };
+}
 
+/** Obsidian Flow v2: broad continuous folded surfaces, not repeated wave strokes. */
+export function obsidianFlow():Renderer {
+  const black:RGB=[5,8,13], silver:RGB=[210,222,239], white:RGB=[255,255,255];
+  const folds=[
+    {y:.12,slope:-.36,amp:.18,width:.50,phase:.4,velocity:.024,accent:.25},
+    {y:.49,slope:-.48,amp:.23,width:.62,phase:2.1,velocity:.019,accent:.65},
+    {y:.91,slope:-.42,amp:.19,width:.72,phase:3.7,velocity:.014,accent:.40},
+  ];
+  const bell=(x:number,c:number,w:number)=>Math.exp(-(((x-c)/w)**2));
+  function glow(ctx:CanvasRenderingContext2D,w:number,h:number,x:number,y:number,r:number,c:RGB,a:number){
+    const g=ctx.createRadialGradient(x*w,y*h,0,x*w,y*h,Math.max(w,h)*r);
+    g.addColorStop(0,rgba(c,a));g.addColorStop(.48,rgba(c,a*.30));g.addColorStop(1,rgba(c,0));
+    ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+  }
+  return {
+    scale:low=>low ? .55 : .9,
+    fps:low=>low?8:20,
+    draw(ctx,w,h,t,p,o){
+      fillBase(ctx,w,h,p);
+      const strength=.30+.70*o.intensity;
+      const graphite=p.dark?mix(p.base,black,.62):mix(p.base,silver,.13);
+      const cool=mix(p.accent,p.line,.24);
+      const neutral=p.dark?mix(graphite,silver,.16):mix(p.surface,silver,.30);
+      const background=ctx.createLinearGradient(0,h,w,0);
+      background.addColorStop(0,rgba(graphite,1));
+      background.addColorStop(.55,rgba(mix(graphite,p.base,.6),1));
+      background.addColorStop(1,rgba(mix(graphite,cool,p.dark ? .10 : .045),1));
+      ctx.fillStyle=background;ctx.fillRect(0,0,w,h);
+      glow(ctx,w,h,.13,.15,.57,cool,(p.dark ? .16 : .11)*strength);
+      glow(ctx,w,h,.94,.82,.65,mix(cool,silver,.42),(p.dark ? .12 : .09)*strength);
+      const count=o.low?18:32, steps=o.low?32:64;
+      for(let i=0;i<folds.length;i++){
+        const f=folds[i]!,phase=f.phase+t*f.velocity;
+        const chroma=mix(cool,p.series[1]??cool,i*.13);
+        const base=p.dark?mix(graphite,neutral,.42+i*.08):mix(p.base,neutral,.60);
+        const shade=p.dark?mix(base,black,.66):mix(base,[114,131,157],.26);
+        const highlight=p.dark?mix(silver,chroma,.40):mix(white,chroma,.08);
+        const mid=mix(base,chroma,(p.dark ? .13 : .065)*strength*f.accent);
+        const samples=Array.from({length:steps+1},(_,j)=>{
+          const u=-.25+1.5*j/steps;
+          const center=f.y+f.slope*(u-.5)+f.amp*Math.sin(u*3.8+phase)+.044*Math.sin(u*8.2-phase*.7);
+          const thickness=f.width*(.67+.29*Math.sin(u*2.5+phase*.40+1.1));
+          return {x:u*w,center,thickness,u};
+        });
+        const ordinate=(q:typeof samples[number],v:number)=>{
+          const bend=.10*Math.sin(v*Math.PI)*Math.sin(q.u*4.1+phase);
+          return h*(q.center+q.thickness*(v-.5+bend));
+        };
+        const strip=(a:number,b:number)=>{
+          ctx.beginPath();
+          const first=samples[0]!;ctx.moveTo(first.x,ordinate(first,a));
+          for(let j=1;j<samples.length;j++){const q=samples[j]!;ctx.lineTo(q.x,ordinate(q,a));}
+          for(let j=samples.length-1;j>=0;j--){const q=samples[j]!;ctx.lineTo(q.x,ordinate(q,b));}
+          ctx.lineTo(first.x,ordinate(first,a));ctx.fill();
+        };
+        ctx.fillStyle=rgba(shade,1);strip(0,1);
+        for(let k=0;k<count;k++){
+          const v=(k+.5)/count;
+          const spec=bell(v,.27,.105),edge=bell(v,.055,.036),broad=bell(v,.45,.29);
+          const darkBand=bell(v,.76,.17);
+          let c=mix(mid,shade,.18+.66*darkBand);
+          c=mix(c,highlight,Math.min(.79,(.16*broad+.55*spec+.27*edge)*strength));
+          const focus=.52+.20*Math.sin(phase*.67);
+          const reflected=ctx.createLinearGradient(0,0,w,h*.12);
+          reflected.addColorStop(0,rgba(mix(c,shade,.36),1));
+          reflected.addColorStop(Math.max(.12,focus-.23),rgba(c,1));
+          reflected.addColorStop(focus,rgba(mix(c,highlight,(.05+.23*spec)*strength),1));
+          reflected.addColorStop(Math.min(.96,focus+.25),rgba(c,1));
+          reflected.addColorStop(1,rgba(mix(c,shade,.42),1));
+          ctx.fillStyle=reflected;
+          strip(Math.max(0,(k-.17)/count),Math.min(1,(k+1.17)/count));
+        }
+      }
+      glow(ctx,w,h,.80,.08,.50,cool,(p.dark ? .10 : .06)*strength);
+      const vignette=ctx.createRadialGradient(w*.52,h*.46,Math.min(w,h)*.14,w*.52,h*.46,Math.max(w,h)*.74);
+      vignette.addColorStop(0,rgba(graphite,0));vignette.addColorStop(.58,rgba(graphite,0));
+      vignette.addColorStop(1,rgba(p.dark?black:p.base,p.dark ? .58 : .35));
+      ctx.fillStyle=vignette;ctx.fillRect(0,0,w,h);
+    },
+  };
+}
 
+/**
+ * Ambient Particles: luminous motes at different depths. Near motes drift faster (parallax); with depth of field on,
+ * motes away from the focus plane grow softer and dimmer; atmosphere fades the far ones into the background.
+ */
+export function ambientParticles(): Renderer {
+  let motes: { x: number; y: number; z: number; c: number; ph: number }[] = [];
+  let made = -1;
+  return {
+    scale: (low) => (low ? 0.35 : 0.6),
+    fps: (low) => (low ? 8 : 20),
+    draw(ctx, w, h, t, p, o) {
+      fillBase(ctx, w, h, p);
+      const sc = o.scene ?? DEFAULT_SCENE;
+      const count = Math.max(6, Math.round((o.low ? 26 : 64) * sc.particleDensity));
+      if (count !== made) {
+        let seed = 11;
+        const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+        // Far first, so near motes paint on top.
+        motes = Array.from({ length: count }, (_, i) => ({ x: rnd(), y: rnd(), z: rnd(), c: i, ph: rnd() * TAU })).sort((a, b) => a.z - b.z);
+        made = count;
+      }
+      const m = Math.min(w, h);
+      // Two broad glows give the motes an atmosphere to sit in.
+      for (const [gx, gy, c] of [[0.78, 0.22, p.accent], [0.18, 0.86, p.line]] as const) {
+        const g = ctx.createRadialGradient(gx * w, gy * h, 0, gx * w, gy * h, Math.max(w, h) * 0.6);
+        g.addColorStop(0, rgba(c, (p.dark ? 0.10 : 0.07) * (0.4 + sc.atmosphere)));
+        g.addColorStop(1, rgba(c, 0));
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+      }
+      const focus = 0.55;
+      ctx.globalCompositeOperation = p.dark ? 'lighter' : 'source-over';
+      for (const q of motes) {
+        const x = ((q.x + t * 0.0035 * (0.3 + q.z) + 0.02 * Math.sin(t * 0.05 + q.ph)) % 1) * w;
+        const y = ((q.y - t * 0.0022 * (0.3 + q.z) + 0.015 * Math.cos(t * 0.04 + q.ph) + 1) % 1) * h;
+        const blur = Math.abs(q.z - focus) * sc.depthOfField * 2;
+        const r = Math.max(1.5, m * (0.005 + 0.028 * q.z * q.z) * (1 + blur * 2.2));
+        const base = p.series[q.c % p.series.length]!;
+        const c = mix(mix(base, p.ink, p.dark ? 0.25 * q.z : 0), p.base, sc.atmosphere * 0.7 * (1 - q.z));
+        const a = (0.3 + 0.55 * o.intensity) * (0.4 + 0.6 * q.z) / (1 + blur * 2.2);
+        const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+        g.addColorStop(0, rgba(c, a));
+        g.addColorStop(Math.max(0.05, 0.42 - blur * 0.3), rgba(c, a * 0.55));
+        g.addColorStop(1, rgba(c, 0));
+        ctx.fillStyle = g;
+        ctx.fillRect(x - r, y - r, r * 2, r * 2);
+      }
+      ctx.globalCompositeOperation = 'source-over';
+    },
+  };
+}
+/** Low-power isometric illustration. */
+export function industrialLandscape():Renderer {
+ return {scale:low=>low ? .55 : .85,fps:low=>low?8:16,draw(ctx,w,h,t,p,o){
+  fillBase(ctx,w,h,p);
+  const unit=Math.min(w*.10,h*.18), ox=w*.68, oy=h*.43;
+  const project=(x:number,y:number,z:number):[number,number]=>[ox+(x-z)*unit*.76,oy+(x+z)*unit*.36-y*unit];
+  const poly=(v:[number,number][],color:RGB)=>{ctx.beginPath();ctx.moveTo(v[0]![0],v[0]![1]);for(const q of v.slice(1))ctx.lineTo(q[0],q[1]);ctx.lineTo(v[0]![0],v[0]![1]);ctx.fillStyle=rgba(color,1);ctx.fill();};
+  const cuboid=(x:number,z:number,y:number,dx:number,dz:number,dy:number,c:RGB)=>{const b=project(x+dx,y,z),d=project(x,y,z+dz),e=project(x+dx,y,z+dz),A=project(x,y+dy,z),B=project(x+dx,y+dy,z),D=project(x,y+dy,z+dz),E=project(x+dx,y+dy,z+dz);poly([b,e,E,B],mix(c,[0,0,0],.28));poly([d,e,E,D],mix(c,[0,0,0],.13));poly([A,B,E,D],mix(c,[255,255,255],.16));};
+  const steel=mix(p.surface,p.ink,p.dark ? .16 : .10),amber=mix(p.accent,[235,174,100],.3+.2*o.intensity);
+  cuboid(-3,-2,-.45,6,4.6,.45,mix(p.surface,p.base,.4));
+  cuboid(-2.6,-1.6,0,2.2,1.6,1.35,steel);cuboid(-2.7,-1.7,1.35,2.4,1.8,.10,mix(steel,p.ink,.18));
+  cuboid(.2,-1.6,0,2.1,1.45,.95,steel);cuboid(.1,-1.7,.95,2.3,1.65,.10,mix(steel,p.ink,.18));
+  for(let i=0;i<3;i++)cuboid(-2.4+i*.73,-1.35,1.45,.35,1.05,.06,mix(steel,p.line,.36));
+  cuboid(-2.3,.55,0,1.75,1.10,.62,steel);cuboid(1.35,.48,0,.75,.75,1.35,mix(steel,p.ink,.22));
+  cuboid(-.10,-1.85,0,.17,.17,2.1,steel);
+  cuboid(2.15*Math.sin(t*.14)-.25,2.1,0,.5,.26,.23,amber);
+  cuboid(-2.8,2.48,0,5.6,.035,.035,amber);
+ }};
+}
 /**
  * Frost: frosted conifers seen from above, the look of a winter forest photographed by drone, drawn from code (no image
  * files). Each tree is a whorl of branches with needles that thin toward the tips; far trees are smaller, dimmer and
@@ -259,25 +583,6 @@ export function frost(): Renderer {
   };
 }
 
-/** Low-power isometric illustration. */
-export function industrialLandscape():Renderer {
- return {scale:low=>low ? .55 : .85,fps:low=>low?8:16,draw(ctx,w,h,t,p,o){
-  fillBase(ctx,w,h,p);
-  const unit=Math.min(w*.10,h*.18), ox=w*.68, oy=h*.43;
-  const project=(x:number,y:number,z:number):[number,number]=>[ox+(x-z)*unit*.76,oy+(x+z)*unit*.36-y*unit];
-  const poly=(v:[number,number][],color:RGB)=>{ctx.beginPath();ctx.moveTo(v[0]![0],v[0]![1]);for(const q of v.slice(1))ctx.lineTo(q[0],q[1]);ctx.lineTo(v[0]![0],v[0]![1]);ctx.fillStyle=rgba(color,1);ctx.fill();};
-  const cuboid=(x:number,z:number,y:number,dx:number,dz:number,dy:number,c:RGB)=>{const b=project(x+dx,y,z),d=project(x,y,z+dz),e=project(x+dx,y,z+dz),A=project(x,y+dy,z),B=project(x+dx,y+dy,z),D=project(x,y+dy,z+dz),E=project(x+dx,y+dy,z+dz);poly([b,e,E,B],mix(c,[0,0,0],.28));poly([d,e,E,D],mix(c,[0,0,0],.13));poly([A,B,E,D],mix(c,[255,255,255],.16));};
-  const steel=mix(p.surface,p.ink,p.dark ? .16 : .10),amber=mix(p.accent,[235,174,100],.3+.2*o.intensity);
-  cuboid(-3,-2,-.45,6,4.6,.45,mix(p.surface,p.base,.4));
-  cuboid(-2.6,-1.6,0,2.2,1.6,1.35,steel);cuboid(-2.7,-1.7,1.35,2.4,1.8,.10,mix(steel,p.ink,.18));
-  cuboid(.2,-1.6,0,2.1,1.45,.95,steel);cuboid(.1,-1.7,.95,2.3,1.65,.10,mix(steel,p.ink,.18));
-  for(let i=0;i<3;i++)cuboid(-2.4+i*.73,-1.35,1.45,.35,1.05,.06,mix(steel,p.line,.36));
-  cuboid(-2.3,.55,0,1.75,1.10,.62,steel);cuboid(1.35,.48,0,.75,.75,1.35,mix(steel,p.ink,.22));
-  cuboid(-.10,-1.85,0,.17,.17,2.1,steel);
-  cuboid(2.15*Math.sin(t*.14)-.25,2.1,0,.5,.26,.23,amber);
-  cuboid(-2.8,2.48,0,5.6,.035,.035,amber);
- }};
-}
-export const RENDERERS = { topography, frost, 'industrial-landscape': industrialLandscape } as const;
+export const RENDERERS = { aurora, topography, material, network, 'obsidian-flow':obsidianFlow, 'ambient-particles':ambientParticles, frost, 'industrial-landscape':industrialLandscape } as const;
 export type CanvasBackground = keyof typeof RENDERERS;
 export const isCanvasBackground = (b: string): b is CanvasBackground => b in RENDERERS;

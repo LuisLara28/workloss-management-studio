@@ -85,7 +85,7 @@ const ROOT = process.env.WMS_PRODUCTIVITY_ROOT;
     const dt = await buildReport(c, { kind: 'downtime', date: '2026-10-31', header });
     expect(kpi(dt.sections, 'Not planned')).toBeCloseTo(Math.round(totals(await eventsDaily(db, f)).unplanned * 10) / 10, 6);
     writeFileSync('/tmp/report-oee.pdf', printReport(oee, { style: 'immersive-industrial' }).bytes);
-    writeFileSync('/tmp/report-downtime.pdf', printReport(dt, { style: 'studio' }).bytes);
+    writeFileSync('/tmp/report-downtime.pdf', printReport(dt, { style: 'swiss' }).bytes);
     db.close();
   }, 300_000);
 });

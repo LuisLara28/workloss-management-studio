@@ -105,7 +105,7 @@ export function AppearanceSettings() {
           ]}
         />
       </Row>
-      <Row title="Sidebar width" description="Width of the sidebar when it is expanded.">
+      <Row title="Sidebar width" description={a.style === 'field' ? 'Width of the context panel next to the icon rail.' : 'Width of the sidebar when it is expanded.'}>
         <input
           type="range"
           min={200}

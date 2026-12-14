@@ -23,15 +23,24 @@ export function paintStrength(style: BackgroundStyle, dark: boolean, intensity: 
       return 0;
     case 'custom':
       return null;
+    case 'aurora':
+      return Math.min(0.95, 1.5 * (dark ? 0.62 : 0.38) * (0.35 + 0.65 * intensity));
     case 'liquid-glass':
       return Math.min(0.95, 1.3 * (dark ? 0.3 + 0.5 * intensity : 0.18 + 0.32 * intensity));
-    case 'topography':
-      return ((dark ? 0.1 : 0.12) + 0.16 * intensity) * 1.7 * 0.5;
     case 'frost':
       // White frost strokes; the brightest needles reach about this share before the layer opacity.
       return Math.min(0.95, (dark ? 0.55 : 0.35) * (0.5 + 0.5 * intensity));
+    case 'topography':
+      return ((dark ? 0.1 : 0.12) + 0.16 * intensity) * 1.7 * 0.5;
+    case 'material':
+      return Math.min(0.9, (dark ? 0.34 : 0.26) * (0.4 + 0.6 * intensity) * 2 * 0.5);
     case 'industrial-landscape':
+    case 'obsidian-flow':
       return null; // GPU specular lighting is not modeled by this estimator.
+    case 'ambient-particles':
+      return Math.min(.95,.25+.55*intensity);
+    case 'network':
+      return (dark ? 0.55 : 0.42) * (0.4 + 0.6 * intensity) * 1.8 * 0.5;
   }
 }
 

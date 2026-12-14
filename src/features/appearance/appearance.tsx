@@ -13,16 +13,12 @@ import { getRawSetting, setSetting } from '@/repositories/settings.repo';
  * tokens (CSS variables on <html>) and the navigation frame (single sidebar or icon rail + context panel).
  * Stored in SQLite (setting `ui.appearance`) and mirrored to localStorage so the first paint is already right.
  */
-export const STYLES = ['immersive-industrial', 'frosted', 'glass', 'studio'] as const;
+export const STYLES = ['immersive-industrial', 'obsidian', 'nordic', 'ultraviolet', 'porcelain', 'deep-ocean', 'eucalyptus', 'cobalt', 'ember', 'glass', 'studio', 'field', 'data-flow', 'swiss', 'bento', 'command', 'frosted', 'verdant', 'carbon', 'aurora', 'blueprint', 'ember-slate', 'dune', 'midnight-neon'] as const;
 /**
- * Retired styles (1.11.0, and 1.16.0 when the gallery was reduced to four). A saved choice moves to the closest
- * remaining style, here and in public/theme-init.js.
+ * Styles that no longer exist move to the closest one, here and in public/theme-init.js. Every style ever shipped is
+ * available again (1.18.0), so the map is empty; it stays for future renames.
  */
-export const RETIRED_STYLES: Readonly<Record<string, (typeof STYLES)[number]>> = {
-  'data-flow': 'glass', carbon: 'immersive-industrial', 'midnight-neon': 'glass',
-  field: 'studio', swiss: 'studio', dune: 'studio', bento: 'glass', aurora: 'glass',
-  command: 'immersive-industrial', 'ember-slate': 'immersive-industrial', verdant: 'frosted', blueprint: 'frosted',
-};
+export const RETIRED_STYLES: Readonly<Record<string, (typeof STYLES)[number]>> = {};
 export const currentStyle = (v: unknown): unknown => (typeof v === 'string' && Object.hasOwn(RETIRED_STYLES, v) ? RETIRED_STYLES[v] : v);
 /** 'theme' takes the accent of the style's own palette (styles/palettes.css); the others are fixed colours. */
 export const ACCENTS = ['theme', 'blue', 'ink', 'lime', 'violet', 'cyan'] as const;
@@ -71,10 +67,30 @@ export const AppearanceSchema = z.object({
 export type Appearance = z.infer<typeof AppearanceSchema>;
 
 export const STYLE_DEFAULTS: Record<Appearance['style'], Pick<Appearance, 'accent' | 'density' | 'sidebarWidth'>> = {
-  'immersive-industrial': { accent: 'theme', density: 'comfortable', sidebarWidth: 232 },
-  frosted: { accent: 'theme', density: 'comfortable', sidebarWidth: 232 },
   glass: { accent: 'theme', density: 'comfortable', sidebarWidth: 240 },
   studio: { accent: 'theme', density: 'comfortable', sidebarWidth: 232 },
+  field: { accent: 'theme', density: 'compact', sidebarWidth: 248 },
+  swiss: { accent: 'theme', density: 'spacious', sidebarWidth: 232 },
+  bento: { accent: 'theme', density: 'comfortable', sidebarWidth: 240 },
+  command: { accent: 'theme', density: 'compact', sidebarWidth: 224 },
+  verdant: { accent: 'theme', density: 'comfortable', sidebarWidth: 224 },
+  aurora: { accent: 'theme', density: 'comfortable', sidebarWidth: 224 },
+  'blueprint': { accent: 'theme', density: 'comfortable', sidebarWidth: 224 },
+  'ember-slate': { accent: 'theme', density: 'comfortable', sidebarWidth: 224 },
+  'dune': { accent: 'theme', density: 'comfortable', sidebarWidth: 224 },
+  'immersive-industrial': { accent: 'theme', density: 'comfortable', sidebarWidth: 232 },
+  'data-flow': { accent: 'theme', density: 'comfortable', sidebarWidth: 240 },
+  carbon: { accent: 'theme', density: 'comfortable', sidebarWidth: 224 },
+  frosted: { accent: 'theme', density: 'comfortable', sidebarWidth: 224 },
+  'midnight-neon': { accent: 'theme', density: 'comfortable', sidebarWidth: 224 },
+  obsidian: { accent: 'theme', density: 'comfortable', sidebarWidth: 232 },
+  nordic: { accent: 'theme', density: 'spacious', sidebarWidth: 232 },
+  ultraviolet: { accent: 'theme', density: 'comfortable', sidebarWidth: 232 },
+  porcelain: { accent: 'theme', density: 'spacious', sidebarWidth: 232 },
+  'deep-ocean': { accent: 'theme', density: 'compact', sidebarWidth: 224 },
+  eucalyptus: { accent: 'theme', density: 'comfortable', sidebarWidth: 232 },
+  cobalt: { accent: 'theme', density: 'comfortable', sidebarWidth: 232 },
+  ember: { accent: 'theme', density: 'comfortable', sidebarWidth: 232 },
 };
 /**
  * Revision 2 (version 1.1.0) introduced Glass as the default style. Revision 3 gave every style its own palette

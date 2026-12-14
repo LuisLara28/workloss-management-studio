@@ -181,7 +181,7 @@ export class Draw {
       }
       case 'rule':
         this.rect(x, y, w, h, o.tint ?? c.paper, r);
-        if (!o.flat) this.rect(x, y, w, 1.4, c.ink);
+        if (!o.flat) this.rect(x, y, w, id.style === 'swiss' ? 2.2 : 1.4, c.ink);
         break;
       case 'frame': {
         // Technical frame: a thin steel outline, amber corner ticks top-left and bottom-right, like a drawing border.

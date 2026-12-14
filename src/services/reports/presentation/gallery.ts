@@ -15,12 +15,27 @@ const SAMPLE_RATE = [2.4, 2.9, 2.5, 3.1, 2.6, 3.4, 2.7, 2.8, 2.5, 3.2];
 const SAMPLE_TARGET = 2.9;
 
 type Nav = 'rail' | 'sidebar' | 'top' | 'floating';
-const NAV: Record<PrintStyle, Nav> = { glass: 'rail', studio: 'sidebar', frosted: 'floating', 'immersive-industrial': 'floating' };
+const NAV: Record<PrintStyle, Nav> = {
+  glass: 'rail', studio: 'sidebar', field: 'rail', swiss: 'sidebar', bento: 'top', command: 'rail',
+  verdant: 'floating', aurora: 'top', blueprint: 'sidebar', 'ember-slate': 'floating', dune: 'sidebar', 'immersive-industrial':'floating',
+  'data-flow': 'top', frosted: 'floating', carbon: 'rail', 'midnight-neon': 'floating',
+  obsidian: 'rail', nordic: 'sidebar', ultraviolet: 'floating', porcelain: 'sidebar', 'deep-ocean': 'rail', eucalyptus: 'floating', cobalt: 'sidebar', ember: 'rail',
+};
 type Widget = 'donut' | 'gauge' | 'table' | 'ranking';
 /** Arrangement of the miniature: KPI row on top, chart beside stacked KPIs, or a hero chart above the cards. */
 type Layout = 'row' | 'stack' | 'hero';
-const LAYOUT: Record<PrintStyle, Layout> = { glass: 'row', studio: 'hero', frosted: 'hero', 'immersive-industrial': 'stack' };
-const WIDGET: Record<PrintStyle, Widget> = { glass: 'gauge', studio: 'table', frosted: 'donut', 'immersive-industrial': 'ranking' };
+const LAYOUT: Record<PrintStyle, Layout> = {
+  glass: 'row', studio: 'hero', field: 'stack', swiss: 'row', bento: 'stack', command: 'stack',
+  verdant: 'hero', aurora: 'hero', blueprint: 'row', 'ember-slate': 'stack', dune: 'hero', 'immersive-industrial':'stack',
+  'data-flow': 'hero', frosted: 'row', carbon: 'stack', 'midnight-neon': 'row',
+  obsidian: 'stack', nordic: 'hero', ultraviolet: 'hero', porcelain: 'row', 'deep-ocean': 'stack', eucalyptus: 'hero', cobalt: 'row', ember: 'stack',
+};
+const WIDGET: Record<PrintStyle, Widget> = {
+  glass: 'gauge', studio: 'table', field: 'gauge', swiss: 'table', bento: 'donut', command: 'gauge',
+  verdant: 'ranking', aurora: 'donut', blueprint: 'table', 'ember-slate': 'ranking', dune: 'donut', 'immersive-industrial':'ranking',
+  'data-flow': 'donut', frosted: 'ranking', carbon: 'table', 'midnight-neon': 'gauge',
+  obsidian: 'gauge', nordic: 'ranking', ultraviolet: 'donut', porcelain: 'table', 'deep-ocean': 'gauge', eucalyptus: 'ranking', cobalt: 'donut', ember: 'ranking',
+};
 
 function canvasColor(id: PrintIdentity): string {
   return id.mode === 'light' ? mixHex(id.colors.surface2, '#ffffff', 0.25) : mixHex(id.colors.surface, '#000000', 0.25);
@@ -107,12 +122,13 @@ function miniDashboard(g: Draw, x: number, y: number, w: number, h: number, id: 
   const navInk = (i: number) => (i === 1 ? c.accent : mixHex(c.ink3, c.paper, 0.35));
   if (nav === 'rail') {
     const rw = 14 * scale;
-    g.rect(cx, cy, rw, ch, mixHex(c.paper, c.surface2, 0.3), Math.min(r, rw / 2));
-    for (let i = 0; i < 5; i++) g.rect(cx + rw * 0.28, cy + 8 * scale + i * 11 * scale, rw * 0.44, rw * 0.44, i === 1 ? c.accent : navInk(i), 2 * scale);
+    const dark = id.style === 'command' || id.style === 'field';
+    g.rect(cx, cy, rw, ch, dark ? mixHex(c.ink, '#000000', 0.1) : mixHex(c.paper, c.surface2, 0.3), Math.min(r, rw / 2));
+    for (let i = 0; i < 5; i++) g.rect(cx + rw * 0.28, cy + 8 * scale + i * 11 * scale, rw * 0.44, rw * 0.44, i === 1 ? c.accent : dark ? mixHex(c.paper, c.ink, 0.5) : navInk(i), 2 * scale);
     cx += rw + 5 * scale; cw -= rw + 5 * scale;
   } else if (nav === 'sidebar') {
     const sw = cw * 0.2;
-    g.rect(cx, cy, sw, ch, mixHex(c.paper, c.surface2, 0.4), Math.min(r, 6 * scale));
+    g.rect(cx, cy, sw, ch, id.style === 'swiss' ? c.paper : mixHex(c.paper, c.surface2, 0.4), Math.min(r, 6 * scale));
     g.rect(cx + 6 * scale, cy + 7 * scale, sw * 0.45, 3 * scale, c.ink, 1.5 * scale);
     for (let i = 0; i < 6; i++) g.rect(cx + 6 * scale, cy + 18 * scale + i * 9 * scale, sw * (i === 1 ? 0.62 : 0.5), 2.6 * scale, navInk(i), 1.3 * scale);
     cx += sw + 5 * scale; cw -= sw + 5 * scale;
@@ -216,7 +232,8 @@ export function showcaseScene(style: PrintStyle, mode: Mode, m: Measurer, w = 86
     y += 44; ch -= 44;
   } else {
     const nw = nav === 'sidebar' ? 150 : 46;
-    const navBg = c.paper;
+    const dark = style === 'command' || style === 'field';
+    const navBg = dark ? mixHex(c.ink, '#000000', mode === 'light' ? 0.1 : 0.4) : c.paper;
     g.rect(x, nav === 'floating' ? y + 40 : y, nw, nav === 'floating' ? ch - 80 : ch, navBg, nav === 'floating' ? nw / 2 : Math.min(id.radius.card, 14), { color: c.line, width: 0.6 });
     if (nav === 'sidebar') {
       g.text(x + 14, y + 24, 'Workloss Studio', id.fonts.display, 11, c.ink, { maxWidth: nw - 20 });
@@ -228,8 +245,8 @@ export function showcaseScene(style: PrintStyle, mode: Mode, m: Measurer, w = 86
       const icons = ['gauge', 'chart-column', 'file-text', 'boxes', 'layers', 'cog'] as const;
       icons.forEach((ic, i) => {
         const iy = (nav === 'floating' ? y + 60 : y + 20) + i * 34;
-        if (i === 0) g.rect(x + 8, iy - 6, nw - 16, 28, mixHex(c.accentSoft, c.paper, 0.1), 8);
-        g.icon(ic, x + nw / 2 - 8, iy, 16, i === 0 ? c.accent : c.ink3, 2);
+        if (i === 0) g.rect(x + 8, iy - 6, nw - 16, 28, dark ? mixHex(c.accent, navBg, 0.5) : mixHex(c.accentSoft, c.paper, 0.1), 8);
+        g.icon(ic, x + nw / 2 - 8, iy, 16, i === 0 ? (dark ? '#ffffff' : c.accent) : dark ? mixHex('#ffffff', navBg, 0.4) : c.ink3, 2);
       });
     }
     x += nw + 12; cw -= nw + 12;

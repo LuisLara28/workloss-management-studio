@@ -172,12 +172,12 @@ describe('report presentation engine', () => {
   it('prints the same figures with any theme or chart option', () => {
     const numbers = (t: string) => (t.match(/\(?\$[\d,]+(?:\.\d+)?\)?|\d+\.\d+%/g) ?? []).sort();
     const a = numbers(printReport(daily, { style: 'glass' }).pageTexts[0]!);
-    const b = numbers(printReport(daily, { style: 'frosted', prefs: { pdfCharts: 'custom', pdfBarStyle: 'lollipop', pdfLabels: 'smart' } }).pageTexts[0]!);
+    const b = numbers(printReport(daily, { style: 'blueprint', prefs: { pdfCharts: 'custom', pdfBarStyle: 'lollipop', pdfLabels: 'smart' } }).pageTexts[0]!);
     expect(b).toEqual(a);
   });
 
   it('shows in the preview exactly the pages and text written to the PDF', () => {
-    const out = printReport(daily, { style: 'frosted' });
+    const out = printReport(daily, { style: 'verdant' });
     const svgs = out.scene.pages.map((p, i) => pageToSvg(p, `t${i}`));
     expect(svgs).toHaveLength(out.pdfPages);
     out.scene.pages.forEach((p, i) => walk(p.nodes, (n) => {
@@ -206,7 +206,7 @@ describe('report presentation engine', () => {
   it('reuses the engine for every other report', async () => {
     for (const kind of ['weekly', 'monthly', 'rolling_28', 'executive', 'oee', 'downtime', 'productivity'] as const) {
       const r = await buildReport(ctx, { kind, date: ANCHOR, header });
-      const out = printReport(r, { style: 'immersive-industrial' });
+      const out = printReport(r, { style: 'ember-slate' });
       expect(out.pages, kind).toBeGreaterThan(0);
       expect(out.pdfPages, kind).toBe(out.pages);
     }
@@ -246,7 +246,7 @@ describe('long program names', () => {
     const m = nodeReportFonts().measurer;
     const name = (i: number) => `HM23-PACKAGE-TRAY-REAR-LEFT-ACOUSTIC-PANEL-ASSEMBLY-REV${i + 1}-PANORAMIC-SUNROOF_EXTENDED/2027`;
     for (const n of [1, 2, 3, 5]) {
-      const out = printReport(withPrograms(daily, n, name), { style: 'studio' });
+      const out = printReport(withPrograms(daily, n, name), { style: 'dune' });
       const programPages = out.scene.pages.filter((p) => p.label.startsWith('Priority programs'));
       const cardInner = n === 3 || n === 5 ? (790 - 2 * 12) / 3 - 28 : 790;
       for (const p of programPages) walk(p.nodes, (node) => {

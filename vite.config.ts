@@ -45,7 +45,7 @@ export default defineConfig({
     environment: 'node',
     include: ['tests/**/*.test.ts'],
     // Report themes read the palette tokens with ?raw; let those two style sheets through to the tests.
-    css: { include: [/palettes\.css/, /index\.css/] },
+    css: { include: [/palettes\.css/, /index\.css/, /signature-themes\.css/] },
     testTimeout: 30000,
   },
 });

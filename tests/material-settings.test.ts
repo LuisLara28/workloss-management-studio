@@ -70,15 +70,15 @@ describe('Material Studio presets, profiles and components (1.13.0)', () => {
     expect(a.materialProfiles).toEqual({});
     a = nextAppearance(a, { materialPerTheme: true });
     expect(a.materialProfiles.glass?.material).toBe('smoked-glass');
-    a = switchStyle(a, 'studio');
-    expect(a.style).toBe('studio');
+    a = switchStyle(a, 'swiss');
+    expect(a.style).toBe('swiss');
     expect(a.material).toBe('theme');
     a = nextAppearance(a, { material: 'flat', materialHeader: 'neumorphism' });
-    expect(a.materialProfiles.studio?.materialHeader).toBe('neumorphism');
+    expect(a.materialProfiles.swiss?.materialHeader).toBe('neumorphism');
     a = switchStyle(a, 'glass');
     expect(a.material).toBe('smoked-glass');
     expect(a.materialHeader).toBe('theme');
-    a = switchStyle(a, 'studio');
+    a = switchStyle(a, 'swiss');
     expect(a.material).toBe('flat');
     // Off: switching theme leaves the materials alone.
     const off = switchStyle(nextAppearance(a, { materialPerTheme: false }), 'glass');
@@ -90,11 +90,11 @@ describe('Material Studio presets, profiles and components (1.13.0)', () => {
   it('exports and imports appearance profiles, reading damaged entries one by one', async () => {
     const f = await import('@/features/appearance/profile-file');
     const m = await import('@/features/appearance/material-settings');
-    const mine = AppearanceSchema.parse({ ...DEFAULT_APPEARANCE, style: 'frosted', material: 'brushed-metal', materialPresets: [{ id: 'a', name: 'Mine', settings: DEFAULT_MATERIAL }] });
+    const mine = AppearanceSchema.parse({ ...DEFAULT_APPEARANCE, style: 'dune', material: 'brushed-metal', materialPresets: [{ id: 'a', name: 'Mine', settings: DEFAULT_MATERIAL }] });
     const text = f.exportProfile(mine, '1.13.0', new Date('2026-12-12T10:00:00Z'));
     const back = f.parseProfile(text);
     if (!back.ok) throw new Error(back.error);
-    expect(back.profile.appearance.style).toBe('frosted');
+    expect(back.profile.appearance.style).toBe('dune');
     expect(back.profile.appearance.material).toBe('brushed-metal');
     expect(back.profile.app).toBe('1.13.0');
     expect(back.profile.ignored).toEqual([]);
@@ -103,11 +103,12 @@ describe('Material Studio presets, profiles and components (1.13.0)', () => {
     raw.appearance.materialBlur = 99;
     raw.appearance.unknownThing = true;
     raw.appearance.materialPresets.push({ id: 'b', name: '', settings: {} }, { id: 'c', name: 'Theirs', settings: { material: 'glass' } });
+    // A theme of an earlier version is read as it is (every theme is available again).
     raw.appearance.style = 'carbon';
     const damaged = f.parseProfile(JSON.stringify(raw));
     if (!damaged.ok) throw new Error(damaged.error);
     expect(damaged.profile.appearance.materialBlur).toBe(DEFAULT_MATERIAL.materialBlur);
-    expect(damaged.profile.appearance.style).toBe('immersive-industrial');
+    expect(damaged.profile.appearance.style).toBe('carbon');
     expect(damaged.profile.presets.map((p) => p.name)).toEqual(['Mine', 'Theirs']);
     expect(damaged.profile.ignored).toEqual(expect.arrayContaining(['materialBlur', 'unknownThing', '1 damaged preset(s)']));
 
@@ -122,7 +123,7 @@ describe('Material Studio presets, profiles and components (1.13.0)', () => {
     expect(merged.skipped).toBe(1);
     expect(merged.list.map((p) => p.name)).toEqual(['Mine', 'Theirs', 'Theirs 2']);
     const applied = f.applyProfile({ ...DEFAULT_APPEARANCE, materialPresets: current }, damaged.profile);
-    expect(applied.style).toBe('immersive-industrial');
+    expect(applied.style).toBe('carbon');
     expect(applied.materialPresets).toHaveLength(3);
   });
 

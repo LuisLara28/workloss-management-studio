@@ -21,13 +21,13 @@
   } catch (e) {
     /* defaults */
   }
-  // Retired styles move to the closest remaining one (RETIRED_STYLES in src/features/appearance/appearance.tsx).
-  var retired = {'data-flow':'glass',carbon:'immersive-industrial','midnight-neon':'glass',field:'studio',swiss:'studio',dune:'studio',bento:'glass',aurora:'glass',command:'immersive-industrial','ember-slate':'immersive-industrial',verdant:'frosted',blueprint:'frosted'};
+  // Styles that no longer exist move to the closest one (RETIRED_STYLES in src/features/appearance/appearance.tsx).
+  var retired = {};
   if (Object.prototype.hasOwnProperty.call(retired, a.style)) a.style = retired[a.style];
-  el.dataset.style = ['immersive-industrial', 'frosted', 'glass', 'studio'].indexOf(a.style) >= 0 ? a.style : 'glass';
+  el.dataset.style = ['immersive-industrial', 'obsidian', 'nordic', 'ultraviolet', 'porcelain', 'deep-ocean', 'eucalyptus', 'cobalt', 'ember', 'glass', 'studio', 'field', 'data-flow', 'swiss', 'bento', 'command', 'frosted', 'verdant', 'carbon', 'aurora', 'blueprint', 'ember-slate', 'dune', 'midnight-neon'].indexOf(a.style) >= 0 ? a.style : 'glass';
   el.dataset.accent = ['theme', 'blue', 'ink', 'lime', 'violet', 'cyan'].indexOf(a.accent) >= 0 ? a.accent : 'theme';
   el.dataset.density = ['compact', 'comfortable', 'spacious'].indexOf(a.density) >= 0 ? a.density : 'comfortable';
-  var presets = {glass:['glass','smooth'],studio:['solid','straight'],frosted:['gradient','smooth'],'immersive-industrial':['glass','straight']};
+  var presets = {glass:['glass','smooth'],studio:['solid','straight'],field:['striped','straight'],swiss:['solid','straight'],bento:['gradient','smooth'],command:['segmented','straight'],verdant:['lollipop','smooth'],aurora:['gradient','smooth'],blueprint:['striped','straight'],'ember-slate':['gradient','smooth'],dune:['lollipop','smooth'],'immersive-industrial':['glass','straight'],'data-flow':['dots','straight'],frosted:['gradient','straight'],carbon:['segmented','straight'],'midnight-neon':['dots','smooth'],obsidian:['solid','smooth'],nordic:['solid','smooth'],ultraviolet:['gradient','smooth'],porcelain:['solid','straight'],'deep-ocean':['segmented','straight'],eucalyptus:['lollipop','smooth'],cobalt:['solid','smooth'],ember:['gradient','smooth']};
   if (a.chartMode !== 'custom') { a.barStyle = presets[el.dataset.style][0]; a.lineStyle = presets[el.dataset.style][1]; }
   el.dataset.barStyle = ['solid','gradient','glass','striped','segmented','dots','lollipop'].indexOf(a.barStyle) >= 0 ? a.barStyle : 'gradient';
   el.dataset.lineStyle = a.lineStyle === 'straight' ? 'straight' : 'smooth';

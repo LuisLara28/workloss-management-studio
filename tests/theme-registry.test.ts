@@ -9,8 +9,10 @@ import { SUGGESTED } from '@/features/motion/prefs';
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
 describe('theme registry', () => {
-  it('has four themes (1.16.0), each with an identity and a suggested background', () => {
-    expect(STYLES).toHaveLength(4);
+  it('keeps all sixteen earlier themes and adds the eight signature themes, each with an identity and a suggested background', () => {
+    const earlier = ['glass', 'studio', 'field', 'data-flow', 'swiss', 'bento', 'command', 'frosted', 'verdant', 'carbon', 'aurora', 'blueprint', 'ember-slate', 'dune', 'midnight-neon', 'immersive-industrial'];
+    const signature = ['obsidian', 'nordic', 'ultraviolet', 'porcelain', 'deep-ocean', 'eucalyptus', 'cobalt', 'ember'];
+    expect([...STYLES].sort()).toEqual([...earlier, ...signature].sort());
     for (const s of STYLES) {
       expect(THEME_IDENTITIES[s], s).toBeDefined();
       expect(SUGGESTED[s], s).toBeDefined();
@@ -28,7 +30,7 @@ describe('theme registry', () => {
   });
 
   it('every theme has light and dark palettes', () => {
-    const css = read('src/styles/palettes.css');
+    const css = read('src/styles/palettes.css') + read('src/styles/signature-themes.css');
     for (const s of STYLES) {
       expect(css, `palette ${s}`).toContain(`[data-style='${s}']`);
       expect(css, `dark palette ${s}`).toMatch(new RegExp(`\\[data-style='${s}'\\]\\[data-theme='dark'\\]|\\[data-theme='dark'\\]\\[data-style='${s}'\\]`));
@@ -47,9 +49,16 @@ describe('theme registry', () => {
     for (const [old, next] of Object.entries(RETIRED_STYLES)) expect(retired, old).toMatch(new RegExp(`'?${old}'?:'${next}'`));
   });
 
-  it('drops per-theme motion settings of retired themes without losing the others', () => {
-    const parsed = MotionStoreSchema.safeParse({ themes: { carbon: {}, glass: {} } });
+  it('keeps per-theme motion settings of every theme, and drops unknown ones without losing the others', () => {
+    const parsed = MotionStoreSchema.safeParse({ themes: { carbon: {}, glass: {}, 'no-such-theme': {} } });
     expect(parsed.success).toBe(true);
-    if (parsed.success) expect(Object.keys(parsed.data.themes)).toEqual(['glass']);
+    if (parsed.success) expect(Object.keys(parsed.data.themes).sort()).toEqual(['carbon', 'glass']);
+  });
+
+  it('reads preferences saved by 1.16 and 1.17 (four themes) and by 1.11 to 1.15 (twelve themes) unchanged', () => {
+    for (const style of ['frosted', 'immersive-industrial', 'bento', 'midnight-neon', 'obsidian']) {
+      const a = AppearanceSchema.parse({ ...DEFAULT_APPEARANCE, style, pdfStyle: style });
+      expect([a.style, a.pdfStyle]).toEqual([style, style]);
+    }
   });
 });

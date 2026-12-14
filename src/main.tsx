@@ -7,6 +7,7 @@ import './styles/theme-identities.css';
 import './styles/immersive-workspace.css';
 import './styles/immersive-industrial.css';
 import './styles/frosted.css';
+import './styles/signature-themes.css';
 import '@fontsource/doto/latin-900.css';
 import './styles/motion.css';
 import './styles/materials.css';
