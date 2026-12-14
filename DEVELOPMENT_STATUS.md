@@ -359,6 +359,37 @@ Report Center and the Coach, and the Flame Coach agreed with the Flame page. Thr
 - Test: activation, longer replaces shorter, shorter later download is superseded, full month replaces, a late month to
   date never replaces the full month, one active snapshot. 486 tests passed.
 
+### 1.16.0 — MORI Phase A, classic A3, four themes, suggestions batch (done)
+
+- Report Center: report kinds reduced to daily, weekly, monthly, rolling 28, executive, oee, downtime, productivity
+  and a3; builders and pickers of the removed eight deleted; actions() and projects() kept for the Executive Summary.
+- Themes: STYLES = immersive-industrial, frosted, glass, studio; retired styles map to the nearest (appearance.tsx,
+  theme-init.js); CSS of retired themes pruned. Frosted: own tokens (styles/frosted.css) and the `frost` canvas
+  renderer (seeded fir sprays in three blurred depth layers, cached offscreen). Immersive Industrial: dusk shader with
+  per-floor window grids, halos and emissive light through fog; Doto (OFL, bundled) for the hero figure.
+- A3 (services/a3/compose.ts): seven sections with fixed labels 1, 2, 3, 4, 4-x, 5, 6; legacy storyboard keys mapped;
+  evidence slots (current = trend + breakdown, results); wrapped tables (gridBlock), why-why chain, checklist, callouts;
+  last section of each column stretched to the sheet foot. TbpHeader.updatedAt (latest of investigation and narrative,
+  local date); clarify.manager / supervisor and standardize.nextChallenge added to the narrative schema (optional).
+- Data freshness (features/filters/DataFreshness.tsx) in the top bar; productivityFreshness() in productivity.repo;
+  AutoImportOnStart with setting productivity.autoImport (default true).
+- Six Big Losses `other` split (unclassified / no category / speed-or-quality measured stops); classification filter.
+- Coach: Insight.starts (CoachStart) for opportunities, recurring defects, concentration and kpi-change; InsightCard
+  button opens the existing Start investigation form. completeness() limited to steps up to the team's next step plus
+  problems with existing work.
+- Evaluate: services/tbp/evaluate.ts savingsEstimate (per week, × 52, warnings under 4 weeks, < 10 orders, overlap).
+  model.missingFoundations() drives the step 5+ warning and the move confirmation.
+- MORI Phase A (src/features/assistant): character (modular SVG, skins, 17-state expression library), animation
+  controller (blinks, gaze, pause; CSS variables, no per-frame React work), AssistantProvider (prefs in setting
+  assistant.preferences + local copy, signals, sleep), companion and panel in the shell, Settings › Assistant Studio
+  with playground. Phase B integration points: context.ts (AssistantContext), useAssistantSignal, insights.ts
+  (AssistantInsight, shouldNotify).
+- Not done in Phase A: a three-quarter design study, speech bubbles, notification history, behaviour modes, the local
+  insight engine, scoped memory and AI conversation (Phases B to D). Memory use over repeated navigation was not
+  measured. Checked visually in Chrome (headless) only, not yet on the plant computer.
+- Tests: 500 passed, 7 skipped (new: tests/mori.test.ts, tests/tbp-foundations.test.ts, Other stops split, freshness,
+  Coach starts, A3 legacy storyboard).
+
 ## Known issues
 
 - A Tauri development build cannot be run in this cloud workspace; installed-build checks (CSP media, WebGL) need the plant computer.

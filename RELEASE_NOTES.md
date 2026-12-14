@@ -1,5 +1,44 @@
 # Release notes
 
+## 1.16.0 — 2026-12-14 (branch `manufacturing-expansion`, MORI, classic A3, fewer themes)
+
+- **MORI**, the app's companion: an original robotic owl (Manufacturing Observation & Root-cause Intelligence). It
+  sits in a corner on every page (compact face by default; full body or hidden in Settings › Assistant Studio) and
+  steps aside while a dialog or side panel is open. Click it or press Ctrl Shift M for its panel: what it is looking at
+  (module, period, filters, how current the data is) and the Coach findings for that scope, or, inside an
+  investigation, links to its Coach and A3. Its expression follows what is really happening (analyzing while an import
+  or the checks run, warning when there is something to act on, verified when nothing stands out) and every state is
+  also written in words. Everything runs on this computer; nothing is sent anywhere.
+- **Settings › Assistant Studio**: name, skin (Industrial, Data Intelligence, Kaizen, Titanium, Obsidian, Adaptive),
+  accent light, presentation, size, corner, animation switches (intensity, eyes that follow the pointer, head and wing
+  movement, celebration, static mode, pause when unfocused) and a playground with every state, skin and size.
+- **A3 in the classic one-sheet structure**: 1 Background, 2 Current state, 3 Target, 4 Analysis on the left;
+  4-x Hypotheses and go-see, 5 Countermeasures and plan, 6 Result and next challenge on the right. Header with owner,
+  manager, supervisor, update date and status (manager and supervisor are new fields in the A3 storyboard). The plan is
+  one table with who, a timeline bar and status; hypotheses show Confirmed, Supported, Open or Ruled out. New field
+  "Next challenge" in Standardize. Storyboards arranged with the earlier eleven sections still open.
+- **Report Center**: the eight reports not in use are gone (28-Day Program Trend, Program Report, Program Comparison,
+  Investigation Report, Investigations, Actions, Improvement Project Report, Projects). The Executive Summary keeps its
+  actions and projects appendix.
+- **Four themes**: Immersive Industrial, Frosted, Glass and Studio. Frosted is back with an original frosted-forest
+  background (drawn, not a photo). Immersive Industrial's scene is now a dusk view with lit windows, and its headline
+  figure uses a dot-matrix face. A saved retired theme opens as the closest of the four. Advanced material and print
+  options are folded away until needed.
+- **Data through … on every page**: a dot in the top bar says how current the Workloss and productivity data are
+  (green, amber, red), with the dates and an import button behind it.
+- **Productivity import when the app opens** (desktop, once per session, can be turned off in Settings › Productivity
+  sources). Files already imported change nothing.
+- **Other stops** in Six Big Losses now says how much is unclassified descriptions and how much is reasons without a
+  Six Big Loss category, with links to classify them; Downtime classification has a "No Six Big Loss" filter.
+- **Start an investigation from the Coach**: findings about programs above target, recurring defects, concentrated
+  losses and the program that moved Workloss most offer to open the Start investigation form filled in.
+- **Investigations**: Evaluate estimates savings from before and after Net Workloss per week and warns about short
+  periods, few orders or overlapping periods. From step 5 on, the workspace warns when there is no problem statement or
+  no verified root cause, and moving the team forward asks first. The investigation Coach lists what is missing up to
+  the next step and only counts the rest.
+- No database change (schema 19); new values are stored in the existing settings and investigation narrative. Workloss
+  formulas and totals are unchanged.
+
 ## 1.15.0 — 2026-12-14 (branch `manufacturing-expansion`, current month of productivity)
 
 - **The current month counts before it closes.** A productivity file from day 1 up to a day of the same month
