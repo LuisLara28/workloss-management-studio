@@ -48,7 +48,7 @@ describe('report presentation engine', () => {
     expect(splitProgramLabel('TE-E80-SEAT-DEV','P')).toEqual({name:'TE-E80-SEAT-DEV',classLabel:'Class P'});
   });
   it('keeps financial totals and detail quantities scoped to program/class across workloss report kinds', async () => {
-    for (const kind of ['daily','weekly','monthly','program_trend'] as const) {
+    for (const kind of ['daily','weekly','monthly','rolling_28'] as const) {
       const report=await buildReport(ctx,{kind,date:ANCHOR,header,priority:{minNet:0,minPositiveShare:0,minDefect:0}});
       const scope={...ctx.filter,...report.header.period!};
       const groups=await sumsByProgramClass(ctx.db,scope,cfg);
@@ -79,7 +79,7 @@ describe('report presentation engine', () => {
     expect(report.header.period).toEqual({from:ANCHOR,to:ANCHOR});
     expect(report.header.rollingPeriod).toEqual({from:'2026-11-04',to:end});
     expect(report.sections.find(s=>s.id==='kpis')).toEqual(daily.sections.find(s=>s.id==='kpis'));
-    const reference = await buildReport(ctx,{kind:'program_trend',date:end,header});
+    const reference = await buildReport(ctx,{kind:'rolling_28',date:end,header});
     const rolling = report.sections.find(s=>s.id==='rolling-28-kpis');
     const expected = reference.sections.find(s=>s.id==='kpis');
     if (rolling?.kind !== 'kpis' || expected?.kind !== 'kpis') throw new Error('Missing rolling KPIs');
@@ -204,7 +204,7 @@ describe('report presentation engine', () => {
   });
 
   it('reuses the engine for every other report', async () => {
-    for (const kind of ['weekly', 'monthly', 'program_trend', 'executive', 'investigations', 'actions', 'projects'] as const) {
+    for (const kind of ['weekly', 'monthly', 'rolling_28', 'executive', 'oee', 'downtime', 'productivity'] as const) {
       const r = await buildReport(ctx, { kind, date: ANCHOR, header });
       const out = printReport(r, { style: 'ember-slate' });
       expect(out.pages, kind).toBeGreaterThan(0);

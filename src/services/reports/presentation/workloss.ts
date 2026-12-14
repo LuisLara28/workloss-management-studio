@@ -12,7 +12,7 @@ import { spacing, type PrintOptions } from './options';
 import { mixHex, type ScenePage } from './scene';
 
 /**
- * Workloss reports (Daily, Weekly, Monthly, 28-Day Program Trend): designed pages for the executive story, then
+ * Workloss reports (Daily, Weekly, Monthly, Rolling 28 Days): designed pages for the executive story, then
  * loss drivers and the priority program deep dive. Values come only from the report model; nothing is computed
  * here except shares of already-reported totals for bar lengths.
  */
@@ -248,7 +248,7 @@ function trendPanel(g: Draw, ctx: Ctx, b: Box): boolean {
   g.card(b.x, b.y, b.w, b.h, { accent: c.workloss });
   cardTexture(g, id.motif, b.x, b.y, b.w, b.h, c.accent);
   const range = `${format(parseISO(from), 'MMM d')} – ${format(parseISO(to), 'MMM d, yyyy')}`;
-  const title = daily ? 'Rolling 28 days' : ctx.kind === 'program_trend' ? 'Daily trend, 28 days' : `Daily trend, ${ctx.kind === 'weekly' ? 'week' : 'period'}`;
+  const title = daily ? 'Rolling 28 days' : `Daily trend, ${ctx.kind === 'weekly' ? 'week' : 'period'}`;
   g.title(b.x + pad, b.y + pad, b.w * 0.4, title, 'calendar-range', c.workloss);
   const tw = g.width(title, id.fonts.display, id.fonts.display === 'serif' ? 12.5 : id.fonts.display === 'monoBold' ? 10.5 : 11.5);
   g.text(b.x + pad + 24 + tw + 10, b.y + pad + 12, `${range} · ${days.length} days with cost data`, 'body', 7.8, c.ink3, { maxWidth: b.w * 0.32 });

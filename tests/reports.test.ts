@@ -37,8 +37,8 @@ describe('report periods', () => {
     expect(reportPeriod('daily', ANCHOR)).toEqual({ from: ANCHOR, to: ANCHOR });
     expect(reportPeriod('weekly', ANCHOR)).toEqual({ from: '2026-11-24', to: ANCHOR });
     expect(reportPeriod('monthly', ANCHOR)).toEqual({ from: '2026-11-01', to: ANCHOR });
-    expect(reportPeriod('program_trend', ANCHOR)).toEqual({ from: '2026-11-03', to: ANCHOR });
-    expect(reportPeriod('actions', ANCHOR)).toBeNull();
+    expect(reportPeriod('rolling_28', ANCHOR)).toEqual({ from: '2026-11-03', to: ANCHOR });
+    expect(reportPeriod('a3', ANCHOR)).toBeNull();
   });
 });
 
@@ -123,7 +123,7 @@ describe('report builders', () => {
   });
 
   it('uses the revised report sections for all three period reports', async () => {
-    for(const kind of ['weekly','monthly','program_trend'] as const){
+    for(const kind of ['weekly','monthly'] as const){
       const r=await buildReport(ctx,{kind,date:ANCHOR,header});
       const k=r.sections.find(s=>s.id==='kpis');
       if(k?.kind!=='kpis')throw new Error('Missing period KPIs');
@@ -140,7 +140,7 @@ describe('report builders', () => {
   });
 
   it('uses the same official totals for the comparison and does not drop small programs financially', async () => {
-    for(const kind of ['daily','weekly','monthly','program_trend'] as const){
+    for(const kind of ['daily','weekly','monthly'] as const){
       const r=await buildReport(ctx,{kind,date:ANCHOR,header});
       const f={...ctx.filter,...reportPeriod(kind,ANCHOR)!};
       const sums=await periodSums(db,f,cfg);
@@ -162,12 +162,6 @@ describe('report builders', () => {
     }
   });
 
-  it('splits the 28-day program trend into four weeks that add up to the total', async () => {
-    const r = await buildReport(ctx, { kind: 'program_trend', date: ANCHOR, header });
-    const t = r.sections.find((s) => s.id === 'programs')!;
-    if (t.kind !== 'table') throw new Error('expected a table');
-    for (const row of t.rows) expect(Number(row.w1) + Number(row.w2) + Number(row.w3) + Number(row.w4)).toBeCloseTo(Number(row.net), 6);
-  });
 });
 
 describe('report files', () => {
@@ -197,7 +191,7 @@ describe('report files', () => {
   });
 
   it('prints typographic characters with the embedded fonts instead of replacing them', () => {
-    const r: PrintableReport = { kind: 'investigations', header: { title: 'Notes ≤ ≥ − … ÷', plant: '', author: '', notes: '', period: null, filters: '', generatedAt: '2026-12-07T00:00:00Z' }, sections: [] };
+    const r: PrintableReport = { kind: 'a3', header: { title: 'Notes ≤ ≥ − … ÷', plant: '', author: '', notes: '', period: null, filters: '', generatedAt: '2026-12-07T00:00:00Z' }, sections: [] };
     expect(printReport(r).text).toContain('Notes ≤ ≥ − … ÷');
   });
 });

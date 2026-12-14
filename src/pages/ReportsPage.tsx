@@ -20,7 +20,6 @@ import { PrintPreview } from '@/features/reports/PrintPreview';
 import { useReportScene } from '@/features/reports/use-report-scene';
 import { useA3Scene } from '@/features/reports/use-a3-scene';
 import { listInvestigations } from '@/repositories/investigations.repo';
-import { listProjects } from '@/repositories/projects.repo';
 import type { ReportSubject } from '@/services/reports/builders-extra';
 import { Segmented } from '@/components/ui/segmented';
 import { reportScenePdf } from '@/services/reports/presentation/compose';
@@ -37,7 +36,7 @@ import { errorMessage } from '@/utils/errors';
 import { date } from '@/utils/format';
 
 /** Headings that start each group of the report list. */
-const REPORT_GROUP_START: Partial<Record<ReportKind, string>> = { daily: 'Workloss', program: 'Programs', oee: 'Productivity', investigation: 'Improvement' };
+const REPORT_GROUP_START: Partial<Record<ReportKind, string>> = { daily: 'Workloss', oee: 'Productivity', a3: 'Improvement' };
 
 export function ReportsPage() {
   const {appearance} = useAppearance();
@@ -63,11 +62,10 @@ export function ReportsPage() {
   const [busy, setBusy] = useState<string | null>(null);
   /** Executive Summary: machine and classes under review (largest machine, all classes by default). */
   const [exec, setExec] = usePageSession<ExecutiveOptions>('reports.exec', { machineId: null, classIds: [] });
-  /** Program, programs, investigation or project of the single-subject reports (kept per session). */
-  const [subject, setSubject] = usePageSession<Required<ReportSubject>>('reports.subject', { programId: null, programIds: [], investigationId: null, projectId: null });
+  /** Investigation of the A3 report (kept per session). */
+  const [subject, setSubject] = usePageSession<Required<ReportSubject>>('reports.subject', { investigationId: null });
   const subjectKind = REPORT_SUBJECT[kind];
   const investigationsList = useQuery({ queryKey: ['investigations', 'report-subject'], enabled: subjectKind === 'investigation', queryFn: async () => listInvestigations(await getDb(), {}) });
-  const projectsList = useQuery({ queryKey: ['projects', 'report-subject'], enabled: subjectKind === 'project', queryFn: async () => listProjects(await getDb(), {}) });
   const panel = useImprovementPanel();
   const startInvestigation = useStartInvestigation();
 
@@ -211,39 +209,11 @@ export function ReportsPage() {
         </section>
         {subjectKind ? (
           <section className="space-y-3 rounded-xl border border-line bg-surface p-4 shadow-card">
-            <h2 className="label-meta">{subjectKind === 'programs' ? 'Programs' : subjectKind === 'program' ? 'Program' : subjectKind === 'investigation' ? 'Investigation' : 'Project'}</h2>
-            {subjectKind === 'program' ? (
-              <Select value={subject.programId ?? ''} onChange={(e) => setSubject({ ...subject, programId: e.target.value ? Number(e.target.value) : null })} aria-label="Program">
-                <option value="">Choose a program…</option>
-                {(master.data?.programs ?? []).map((p) => <option key={p.id} value={p.id}>{p.code}</option>)}
-              </Select>
-            ) : null}
-            {subjectKind === 'programs' ? (
-              <div className="space-y-2">
-                <Select value="" onChange={(e) => { const id = Number(e.target.value); if (id && !subject.programIds.includes(id) && subject.programIds.length < 6) setSubject({ ...subject, programIds: [...subject.programIds, id] }); }} aria-label="Add a program" disabled={subject.programIds.length >= 6}>
-                  <option value="">{subject.programIds.length >= 6 ? 'Six programs chosen' : 'Add a program…'}</option>
-                  {(master.data?.programs ?? []).filter((p) => !subject.programIds.includes(p.id)).map((p) => <option key={p.id} value={p.id}>{p.code}</option>)}
-                </Select>
-                <div className="flex flex-wrap gap-1.5">
-                  {subject.programIds.map((id) => (
-                    <button key={id} type="button" onClick={() => setSubject({ ...subject, programIds: subject.programIds.filter((x) => x !== id) })} className="rounded-full border border-line bg-surface-2 px-2 py-0.5 text-xs hover:border-line-strong" aria-label={`Remove ${master.data?.programs.find((p) => p.id === id)?.code}`}>
-                      {master.data?.programs.find((p) => p.id === id)?.code ?? id} ×
-                    </button>
-                  ))}
-                </div>
-                <p className="text-2xs text-ink-3">Two to six programs, same period and filters.</p>
-              </div>
-            ) : null}
+            <h2 className="label-meta">Investigation</h2>
             {subjectKind === 'investigation' ? (
               <Select value={subject.investigationId ?? ''} onChange={(e) => setSubject({ ...subject, investigationId: e.target.value ? Number(e.target.value) : null })} aria-label="Investigation">
                 <option value="">Choose an investigation…</option>
                 {(investigationsList.data ?? []).map((i) => <option key={i.id} value={i.id}>{i.code} {i.title}</option>)}
-              </Select>
-            ) : null}
-            {subjectKind === 'project' ? (
-              <Select value={subject.projectId ?? ''} onChange={(e) => setSubject({ ...subject, projectId: e.target.value ? Number(e.target.value) : null })} aria-label="Project">
-                <option value="">Choose a project…</option>
-                {(projectsList.data ?? []).map((p) => <option key={p.id} value={p.id}>{p.code} {p.name}</option>)}
               </Select>
             ) : null}
             {kind === 'a3' ? <p className="text-2xs text-ink-3">The print preview and PDF are the investigation's A3 storyboard (arranged in its A3 page); Excel and CSV list the investigation data.</p> : null}

@@ -7,24 +7,23 @@ import type { DbAdapter } from '@/database/adapter';
 import { orderWhere, orderJoins } from '@/repositories/workloss-sql';
 import { defectCostBy, type DefectGroupRow } from '@/repositories/defects.repo';
 import { listActions } from '@/repositories/actions.repo';
-import { programDailyNet, programMachineMap } from '@/repositories/analytics.repo';
-import { listInvestigations } from '@/repositories/investigations.repo';
+import { programMachineMap } from '@/repositories/analytics.repo';
 import { listProjects, listSavingsEntries } from '@/repositories/projects.repo';
-import { orderLossesByProgram, periodSums, sumsByClass, sumsByMachine, sumsByProgramClass, programClassKey, programClassLabel, topDefects, type DefectCost } from '@/repositories/workloss.repo';
+import { periodSums, sumsByClass, sumsByMachine, sumsByProgramClass, programClassKey, programClassLabel, topDefects, type DefectCost } from '@/repositories/workloss.repo';
 
 import { loadExecutive, type ExecutiveData, type ExecutiveOptions, type PeriodPoint } from '@/services/executive.service';
 import { format, parseISO } from 'date-fns';
 import { formatCell } from './format';
-import { actionCompletion, analyzeRecurrence, measures, safeRate, savingsTotals, type WorklossSums } from '@/services/calc/engine';
+import { actionCompletion, measures, safeRate, savingsTotals, type WorklossSums } from '@/services/calc/engine';
 import { loadDayDetail, loadPerformance, type DayBreakdownItem, type PerformanceData } from '@/services/performance.service';
 import { evaluateRate, evaluationLabel, resolveTarget, type ScopeRef, type TargetRecord } from '@/services/targets.service';
 import type { WorklossFilter } from '@/types/filters';
 import { fiscalYearStart, monthOf, monthStartISO, previousRange, shiftISO } from '@/utils/dates';
 import type { CalcConfig } from '@/validators/calc-config.schema';
 import { planPriority, groupSmallDefects, type ReportPriority } from './priority';
-import { REPORT_INFO, REPORT_SUBJECT, type Cell, type KpiItem, type Report, type ReportColumn, type ReportHeader, type ReportKind, type ReportSection, type ReportSource } from './model';
+import { REPORT_INFO, REPORT_SUBJECT, type KpiItem, type Report, type ReportColumn, type ReportHeader, type ReportKind, type ReportSection, type ReportSource } from './model';
 import { periodCoverage } from '@/repositories/cognos-summary.repo';
-import { downtimeReport, investigationReport, oeeReport, productivityReport, programComparisonReport, programReport, projectReport, type ReportSubject } from './builders-extra';
+import { downtimeReport, investigationReport, oeeReport, productivityReport, type ReportSubject } from './builders-extra';
 
 export interface ReportContext {
   db: DbAdapter;
@@ -69,13 +68,9 @@ export function reportPeriod(kind: ReportKind, date: string): { from: string; to
       return { from: shiftISO(date, -6), to: date };
     case 'monthly':
       return { from: monthStartISO(date), to: date };
-    case 'program_trend':
     case 'executive':
     case 'rolling_28':
-    case 'program_comparison':
       return { from: shiftISO(date, -27), to: date };
-    case 'program':
-      return { from: shiftISO(date, -90), to: date };
     case 'oee':
     case 'downtime':
     case 'productivity':
@@ -283,7 +278,6 @@ function dailyTable(p: PerformanceData): ReportSection {
   };
 }
 
-const CLASS_COLUMN: ReportColumn = { key: 'cls', label: 'Class', format: 'text' };
 const classText = (classes: readonly string[] | undefined) => (classes?.length ? classes.join(', ') : '');
 
 const defectText = (d: { code: string; cost: number } | undefined) => (d ? `${d.code} (${money(Math.round(d.cost))})` : '');
@@ -387,101 +381,7 @@ async function periodReport(ctx: ReportContext, f: WorklossFilter, priority?:Par
   ];
 }
 
-async function programTrend(ctx: ReportContext, f: WorklossFilter, priority?:Partial<ReportPriority>): Promise<ReportSection[]> {
-  const focus=await prepareFocus(ctx,f,priority);
-  const programs=focus.programs;
-  const [perf,visuals]=await Promise.all([
-    loadPerformance(ctx.db,f,ctx.cfg,ctx.targets,ctx.latestProductionDate),periodVisuals(ctx,f,focus),
-  ]);
-  const selectedKeys=new Set(focus.selected.map(p=>p.key));
-  const top=programs.map(p=>({p,m:measures(p.sums,ctx.cfg)}))
-    .filter(({p})=>selectedKeys.has(programClassKey(p.programId,p.classId)))
-    .sort((a,b)=>b.m.netWorkloss-a.m.netWorkloss||a.p.programId-b.p.programId||(a.p.classId??0)-(b.p.classId??0));
-  const weeks = [0, 1, 2, 3].map((i) => ({ from: shiftISO(f.from, i * 7), to: shiftISO(f.from, i * 7 + 6) }));
-  const rows=await Promise.all(top.map(async ({p,m})=>{
-    const scoped={...f,programIds:[p.programId],classIdExact:p.classId};
-    const [daily,losses]=await Promise.all([programDailyNet(ctx.db,scoped,ctx.cfg,[p.programId]),orderLossesByProgram(ctx.db,scoped,ctx.cfg)]);
-    const series=daily.get(p.programId)??new Map<string,number>();
-    const week=(w:{from:string;to:string})=>[...series.entries()].filter(([date])=>date>=w.from&&date<=w.to).reduce((sum,[,v])=>sum+v,0);
-    const target=resolveTarget(ctx.targets,f.to,{type:'program',id:p.programId})?.target.targetRate??null;
-    const rec=analyzeRecurrence(losses.get(p.programId)??[],ctx.cfg);
-    const td=[...(focus.defectsByKey.get(programClassKey(p.programId,p.classId))??[])].sort((a,b)=>b.cost-a.cost)[0];
-    return {program:p.code,cls:p.classCode,w1:week(weeks[0]!),w2:week(weeks[1]!),w3:week(weeks[2]!),w4:week(weeks[3]!),
-      net:m.netWorkloss,rate:m.rate,target,status:evaluationLabel(evaluateRate(m.rate,target)),unexpl:m.unexplainedCost,unexplPct:m.unexplainedRate,
-      defect:td&&td.cost>=focus.plan.rules.minIndividualDefect?defectText({code:td.defect,cost:td.cost}):'Below detail threshold',pattern:rec.pattern.replace(/_/g,' '),recurrence:rec.recurrenceRate,orders:p.orders} as Record<string,Cell>;
-  }));
-  const positive = programs.reduce((s, p) => s + Math.max(0, p.sums.netWorkloss), 0);
-  const label = (w: { from: string; to: string }) => `${w.from.slice(5)} to ${w.to.slice(5)}`;
-  return [
-    {id:'kpis',title:'28-Day Workloss Performance',kind:'kpis',items:performanceKpis(perf)}, periodTrend(perf), dailyTable(perf),
-    {
-      id: 'program-kpis', title: 'Program/class groups over 28 days', kind: 'kpis',
-      items: [
-        { label: 'Programs with loss', value: programs.filter((p) => p.sums.netWorkloss > 0).length, format: 'int' },
-        { label: 'Top priority share of positive loss', value: top[0] && positive > 0 ? Math.max(0, top[0].m.netWorkloss) / positive : null, format: 'pct', sub: top[0] ? programClassLabel(top[0].p.code,top[0].p.classCode) : undefined },
-        { label: 'Recurrent programs', value: rows.filter((r) => r.pattern === 'recurrent').length, format: 'int', sub: 'among priority programs' },
-        { label: 'Above their target', value: rows.filter((r) => r.status === 'Above Target').length, format: 'int', sub: 'among priority programs' },
-      ],
-    },
-    {
-      id: 'programs', title: 'Priority programs, Net Workloss by week', kind: 'table',
-      columns: [
-        { key: 'program', label: 'Program', format: 'text' },
-        CLASS_COLUMN,
-        { key: 'w1', label: label(weeks[0]!), format: 'acct' },
-        { key: 'w2', label: label(weeks[1]!), format: 'acct' },
-        { key: 'w3', label: label(weeks[2]!), format: 'acct' },
-        { key: 'w4', label: label(weeks[3]!), format: 'acct' },
-        { key: 'net', label: '28 days $', format: 'acct' },
-        { key: 'rate', label: 'Workloss %', format: 'pct' },
-        { key: 'target', label: 'Target', format: 'pct' },
-        { key: 'status', label: 'Status', format: 'text' },
-        { key: 'unexpl', label: 'Unexplained $', format: 'acct' },
-        { key: 'unexplPct', label: 'Unexplained %', format: 'pct1' },
-        { key: 'defect', label: 'Largest defect', format: 'text' },
-        { key: 'pattern', label: 'Pattern', format: 'text' },
-        { key: 'orders', label: 'Orders', format: 'int' },
-      ],
-      rows,
-      tone: (row) => (row.status === 'Above Target' ? 'bad' : row.status === 'On Target' ? 'good' : null),
-      note: 'Pattern follows the recurrence rules in the calculation settings.',
-    },
-    ...visuals,
-  ];
-}
 
-async function investigations(ctx: ReportContext): Promise<ReportSection[]> {
-  const all = await listInvestigations(ctx.db, {}, ctx.today);
-  const open = all.filter((i) => i.status !== 'closed');
-  const cols: ReportColumn[] = [
-    { key: 'code', label: 'ID', format: 'text' },
-    { key: 'title', label: 'Title', format: 'text' },
-    { key: 'status', label: 'Status', format: 'text' },
-    { key: 'priority', label: 'Priority', format: 'text' },
-    { key: 'owner', label: 'Owner', format: 'text' },
-    { key: 'due', label: 'Due', format: 'date' },
-    { key: 'impact', label: 'Impact $', format: 'money' },
-    { key: 'actions', label: 'Actions open / total', format: 'text' },
-  ];
-  const row = (i: (typeof all)[number]) => ({
-    code: i.code, title: i.title, status: i.status.replace(/_/g, ' '), priority: i.priority, owner: i.owner ?? 'Unassigned', due: i.dueDate, impact: i.financialImpact,
-    actions: `${i.actionsOpen} / ${i.actionsTotal}`,
-  });
-  return [
-    {
-      id: 'kpis', title: 'Investigations', kind: 'kpis',
-      items: [
-        { label: 'Open', value: open.length, format: 'int' },
-        { label: 'In validation', value: open.filter((i) => i.status === 'in_validation').length, format: 'int' },
-        { label: 'Without actions', value: open.filter((i) => i.actionsTotal === 0).length, format: 'int', tone: open.some((i) => i.actionsTotal === 0) ? 'bad' : null },
-        { label: 'Open impact', value: open.reduce((s, i) => s + i.financialImpact, 0), format: 'money' },
-        { label: 'Closed', value: all.length - open.length, format: 'int' },
-      ],
-    },
-    { id: 'open', title: 'Open investigations', kind: 'table', columns: cols, rows: open.map(row) },
-    { id: 'closed', title: 'Closed investigations', kind: 'table', columns: cols, rows: all.filter((i) => i.status === 'closed').map(row) },
-  ];
-}
 
 async function actions(ctx: ReportContext): Promise<ReportSection[]> {
   const all = await listActions(ctx.db, {}, ctx.today);
@@ -756,12 +656,6 @@ export async function buildReport(ctx: ReportContext, opts: ReportOptions): Prom
     case 'rolling_28':
       sections = await periodReport(ctx, f,opts.priority);
       break;
-    case 'program':
-      sections = await programReport(ctx, f, opts.subject?.programId);
-      break;
-    case 'program_comparison':
-      sections = await programComparisonReport(ctx, f, opts.subject?.programIds ?? []);
-      break;
     case 'oee':
       sections = await oeeReport(ctx, f);
       break;
@@ -771,30 +665,14 @@ export async function buildReport(ctx: ReportContext, opts: ReportOptions): Prom
     case 'productivity':
       sections = await productivityReport(ctx, f);
       break;
-    case 'investigation':
     case 'a3':
       sections = await investigationReport(ctx, opts.subject?.investigationId);
-      break;
-    case 'project':
-      sections = await projectReport(ctx, opts.subject?.projectId);
-      break;
-    case 'program_trend':
-      sections = await programTrend(ctx, f,opts.priority);
-      break;
-    case 'investigations':
-      sections = await investigations(ctx);
-      break;
-    case 'actions':
-      sections = await actions(ctx);
-      break;
-    case 'projects':
-      sections = await projects(ctx);
       break;
     case 'executive':
       sections = await executive(ctx, f, opts.executive ?? {});
       break;
   }
-  if(['daily','weekly','monthly','rolling_28','program_trend'].includes(opts.kind)) {
+  if(['daily','weekly','monthly','rolling_28'].includes(opts.kind)) {
     const history=await historySections(ctx,f);
     const main=sections.filter(s=>s.id==='rolling-28-kpis'||s.id==='kpis'||s.id==='period-trend');
     const priorities=sections.filter(s=>['priority-summary','daily-program-chart','period-program-chart','priority-program-data','defect-exceptions'].includes(s.id));

@@ -23,7 +23,7 @@ export interface ComposeInput {
   measurer: Measurer;
 }
 
-const WORKLOSS = new Set(['daily', 'weekly', 'monthly', 'program_trend']);
+const WORKLOSS = new Set(['daily', 'weekly', 'monthly']);
 
 export function composeReport({ report, lookup, options, measurer }: ComposeInput): SceneDocument {
   const id = printIdentity(options.style, options.mode ?? 'light');
@@ -41,15 +41,10 @@ export function composeReport({ report, lookup, options, measurer }: ComposeInpu
   if (WORKLOSS.has(report.kind)) {
     pages = worklossPages(frame, { report, lookup: lookup ?? report.sections, options });
     const rest = report.sections.filter((s) => !isDesigned(s));
-    if (report.kind === 'program_trend') {
-      const core = rest.filter((s) => s.id === 'program-kpis' || s.id === 'programs');
-      const trend = flowPages(frame, options, core, { cover: false, title: 'Program trend', note: 'Priority programs by week' });
-      pages.splice(1, 0, ...trend);
-    }
     const cover = !pages.length;
     if (options.profile === 'detailed') {
       const figures = report.sections.filter((s) => s.kind === 'kpis' && (s.id === 'kpis' || s.id === 'rolling-28-kpis')).map((s) => ({ ...s, title: `All figures: ${s.title}` }));
-      const appendix = [...figures, ...rest.filter((s) => report.kind !== 'program_trend' || (s.id !== 'program-kpis' && s.id !== 'programs')), ...notes];
+      const appendix = [...figures, ...rest, ...notes];
       pages.push(...flowPages(frame, options, appendix, { cover, title: 'Detail and definitions' }));
     } else if (notes.length) {
       pages.push(...flowPages(frame, options, notes, { cover, title: 'Report notes' }));
