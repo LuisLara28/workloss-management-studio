@@ -3,18 +3,10 @@ export const BAR_STYLES = ['solid', 'gradient', 'glass', 'striped', 'segmented',
 
 /** Presentation presets. Custom values remain stored independently of the active theme. */
 export const THEME_IDENTITIES = {
+  'immersive-industrial': {title:'Industrial landscape',barStyle:'glass',lineStyle:'straight',heroStyle:'line'},
+  frosted: { title:'Frosted forest', barStyle:'gradient', lineStyle:'smooth', heroStyle:'area' },
   glass: { title:'Liquid glass', barStyle:'glass', lineStyle:'smooth', heroStyle:'area' },
   studio: { title:'Editorial graphite', barStyle:'solid', lineStyle:'straight', heroStyle:'line' },
-  field: { title:'Field instrumentation', barStyle:'striped', lineStyle:'straight', heroStyle:'bar' },
-  swiss: { title:'Swiss precision', barStyle:'solid', lineStyle:'straight', heroStyle:'bar' },
-  bento: { title:'Modular workspace', barStyle:'gradient', lineStyle:'smooth', heroStyle:'dots' },
-  command: { title:'Operations console', barStyle:'segmented', lineStyle:'straight', heroStyle:'bar' },
-  verdant: { title:'Forest canopy', barStyle:'lollipop', lineStyle:'smooth', heroStyle:'bar' },
-  aurora: { title:'Northern lights', barStyle:'gradient', lineStyle:'smooth', heroStyle:'area' },
-  'blueprint': {title:'Engineering blueprint',barStyle:'striped',lineStyle:'straight',heroStyle:'line'},
-  'ember-slate': {title:'Volcanic slate',barStyle:'gradient',lineStyle:'smooth',heroStyle:'line'},
-  'dune': {title:'Desert contours',barStyle:'lollipop',lineStyle:'smooth',heroStyle:'dots'},
-  'immersive-industrial': {title:'Industrial landscape',barStyle:'glass',lineStyle:'straight',heroStyle:'line'},
 } as const;
 
 type IdentityStyle = keyof typeof THEME_IDENTITIES;
@@ -27,5 +19,5 @@ export function effectiveCharts<T extends ChartOptions & { style:IdentityStyle; 
 
 /** Workspace geometry is independent of chart and print preferences. */
 export function immersiveWorkspace(style: IdentityStyle, layout: 'theme' | 'classic' | 'immersive'): boolean {
-  return layout === 'immersive' || (layout === 'theme' && (style === 'glass' || style === 'immersive-industrial'));
+  return layout === 'immersive' || (layout === 'theme' && (style === 'glass' || style === 'immersive-industrial' || style === 'frosted'));
 }

@@ -9,8 +9,8 @@ import { SUGGESTED } from '@/features/motion/prefs';
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
 describe('theme registry', () => {
-  it('has twelve themes, each with an identity and a suggested background', () => {
-    expect(STYLES).toHaveLength(12);
+  it('has four themes (1.16.0), each with an identity and a suggested background', () => {
+    expect(STYLES).toHaveLength(4);
     for (const s of STYLES) {
       expect(THEME_IDENTITIES[s], s).toBeDefined();
       expect(SUGGESTED[s], s).toBeDefined();

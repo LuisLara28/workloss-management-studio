@@ -10,32 +10,31 @@ import { getRawSetting, setSetting } from '@/repositories/settings.repo';
  * set can apply to every theme. The defaults keep every theme exactly as it was (Static background, no glass).
  */
 
-export const BACKGROUNDS = ['aurora', 'topography', 'material', 'network', 'liquid-glass', 'obsidian-flow', 'ambient-particles', 'industrial-landscape', 'static', 'custom'] as const;
+export const BACKGROUNDS = ['industrial-landscape', 'frost', 'liquid-glass', 'topography', 'static', 'custom'] as const;
 export type BackgroundStyle = (typeof BACKGROUNDS)[number];
+/** Backgrounds retired in 1.16.0 with the reduced theme gallery; a saved choice falls back to Static. */
+const RETIRED_BACKGROUNDS = new Set(['aurora', 'material', 'network', 'obsidian-flow', 'ambient-particles']);
+const currentBackground = (v: unknown): unknown => (typeof v === 'string' && RETIRED_BACKGROUNDS.has(v) ? 'static' : v);
 
 export const BACKGROUND_INFO: Record<BackgroundStyle, { label: string; text: string }> = {
-  aurora: { label: 'Aurora Flow', text: 'Slow mesh gradients in the theme colors' },
+  'industrial-landscape': {label:'Industrial Landscape',text:'Conceptual isometric factory at dusk with lit windows and moving logistics'},
+  frost: { label: 'Frost', text: 'Frosted conifers seen from above, drawn on this computer (no photo)' },
   topography: { label: 'Industrial Topography', text: 'Contour lines drifting like a survey map' },
-  material: { label: 'Material Flow', text: 'Soft textile-like waves' },
-  network: { label: 'Data Network', text: 'Sparse points and their connections' },
   'liquid-glass': { label: 'Liquid Glass', text: 'Translucent light and soft reflections' },
-  'obsidian-flow': {label:'Obsidian Flow',text:'Sculptural obsidian with GPU surface lighting; Canvas fallback in low-power mode or when WebGL is unavailable'},
-  'ambient-particles': {label:'Ambient Particles',text:'Soft luminous particles drifting through the theme colors'},
-  'industrial-landscape': {label:'Industrial Landscape',text:'Conceptual isometric factory with moving logistics and illuminated architecture'},
   static: { label: 'Static', text: 'The theme background, no animation' },
   custom: { label: 'Custom media', text: 'Your own MP4, WebM or image, stored on this computer' },
 };
 
 /** A background that suits each theme; offered in Appearance Studio, never applied without a choice. */
 export const SUGGESTED: Record<Appearance['style'], BackgroundStyle> = {
-  glass: 'liquid-glass', studio: 'topography', field: 'topography', swiss: 'static', bento: 'aurora', command: 'network', verdant: 'material', aurora: 'aurora', blueprint: 'topography', 'ember-slate': 'material', dune: 'material', 'immersive-industrial':'industrial-landscape',
+  'immersive-industrial': 'industrial-landscape', frosted: 'frost', glass: 'liquid-glass', studio: 'topography',
 };
 
 export const MediaRefSchema = z.object({ id: z.string(), name: z.string(), kind: z.enum(['video', 'image']), mime: z.string(), size: z.number(), width:z.number().positive().optional(), height:z.number().positive().optional(), duration:z.number().positive().optional() });
 export type MediaRef = z.infer<typeof MediaRefSchema>;
 
 export const MotionPrefsSchema = z.object({
-  background: z.enum(BACKGROUNDS).default('static'),
+  background: z.preprocess(currentBackground, z.enum(BACKGROUNDS)).default('static'),
   /** Background animation; off keeps a still frame of the same background. */
   animate: z.boolean().default(true),
   speed: z.number().min(0.25).max(2).default(1),
@@ -93,13 +92,9 @@ export const SCENE_PARAM_INFO: Record<SceneParam, { label: string; min: number; 
 };
 /** Scene parameters each background actually uses (only these are shown for it). */
 export const SCENE_PARAMS: Record<BackgroundStyle, SceneParam[]> = {
-  aurora: ['atmosphere', 'accentInfluence', 'vignette'],
+  frost: ['sceneScale', 'atmosphere', 'particleDensity', 'vignette'],
   topography: ['sceneScale', 'accentInfluence', 'vignette'],
-  material: ['lightAngle', 'reflection', 'sceneScale', 'accentInfluence', 'vignette'],
-  network: ['particleDensity', 'accentInfluence', 'vignette'],
   'liquid-glass': ['lightAngle', 'reflection', 'accentInfluence', 'vignette'],
-  'obsidian-flow': ['cameraSpeed', 'cameraHeight', 'sceneScale', 'lightAngle', 'ambient', 'reflection', 'atmosphere', 'accentInfluence', 'vignette'],
-  'ambient-particles': ['particleDensity', 'depthOfField', 'atmosphere', 'accentInfluence', 'vignette'],
   'industrial-landscape': ['cameraSpeed', 'cameraHeight', 'sceneScale', 'lightAngle', 'ambient', 'reflection', 'atmosphere', 'accentInfluence', 'vignette'],
   static: [],
   custom: ['vignette'],
@@ -113,10 +108,8 @@ export type BackgroundPreset = z.infer<typeof BackgroundPresetSchema>;
 const BUILTIN_PATCHES = ([
   ['Night shift campus', { background: 'industrial-landscape', ambient: 0.3, atmosphere: 0.55, lightAngle: 220, cameraSpeed: 0.6, vignette: 0.35 }],
   ['Daylight campus', { background: 'industrial-landscape', ambient: 0.75, atmosphere: 0.25, lightAngle: 120, cameraHeight: 0.3 }],
-  ['Obsidian studio', { background: 'obsidian-flow', reflection: 0.8, ambient: 0.35, vignette: 0.3, accentInfluence: 0.3 }],
-  ['Quiet particles', { background: 'ambient-particles', particleDensity: 0.6, depthOfField: 0.6, speed: 0.6 }],
-  ['Satin', { background: 'material', reflection: 0.75, lightAngle: 60, intensity: 0.5 }],
-  ['Polar aurora', { background: 'aurora', atmosphere: 0.7, accentInfluence: 0.75, intensity: 0.7 }],
+  ['Frosted forest', { background: 'frost', atmosphere: 0.45, sceneScale: 1, particleDensity: 0.6, vignette: 0.35 }],
+  ['Deep frost', { background: 'frost', atmosphere: 0.7, sceneScale: 1.25, particleDensity: 0.3, vignette: 0.5 }],
 ] as const).map(([name, patch]) => ({ id: `builtin:${name.toLowerCase().replace(/\W+/g, '-')}`, name, patch: patch as Partial<MotionPrefs> }));
 /**
  * Built-in starting points; read-only, can be applied or duplicated. Applying one changes only the background, motion
@@ -166,7 +159,13 @@ export function showsBackground(store: MotionStore, pathname: string): boolean {
 }
 
 export function effectivePrefs(store: MotionStore, style: Appearance['style']): MotionPrefs {
-  return store.shared ? store.all : (store.themes[style] ?? (style==='immersive-industrial'?{...DEFAULT_MOTION,background:'industrial-landscape',opacity:.9,intensity:.65,speed:.85}:DEFAULT_MOTION));
+  if (store.shared) return store.all;
+  const own = store.themes[style];
+  if (own) return own;
+  // The two scene themes start with their own background; the others with Static.
+  if (style === 'immersive-industrial') return { ...DEFAULT_MOTION, background: 'industrial-landscape', opacity: 0.9, intensity: 0.65, speed: 0.85 };
+  if (style === 'frosted') return { ...DEFAULT_MOTION, background: 'frost', opacity: 1, intensity: 0.6, speed: 0.8, glass: true, cardOpacity: 0.7 };
+  return DEFAULT_MOTION;
 }
 
 function readLocal(): MotionStore {

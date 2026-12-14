@@ -10,8 +10,8 @@ describe('theme identities',()=>{
     expect(new Set(combinations).size).toBe(STYLES.length);
   });
   it('follows theme without losing saved custom values',()=>{
-    const saved=AppearanceSchema.parse({...DEFAULT_APPEARANCE,style:'verdant',barStyle:'striped',lineStyle:'straight',heroStyle:'line'});
-    expect(effectiveCharts(saved)).toEqual({barStyle:'lollipop',lineStyle:'smooth',heroStyle:'bar'});
+    const saved=AppearanceSchema.parse({...DEFAULT_APPEARANCE,style:'frosted',barStyle:'striped',lineStyle:'straight',heroStyle:'line'});
+    expect(effectiveCharts(saved)).toEqual({barStyle:'gradient',lineStyle:'smooth',heroStyle:'area'});
     expect(effectiveCharts({...saved,chartMode:'custom'})).toEqual({barStyle:'striped',lineStyle:'straight',heroStyle:'line'});
     expect(saved.barStyle).toBe('striped');
   });
@@ -30,14 +30,14 @@ describe('workspace preferences',()=>{
     const parsed=AppearanceSchema.parse({...legacy,style:'glass',chartMode:'custom',barStyle:'dots',pdfStyle:'dune'});
     expect(parsed.workspaceLayout).toBe('theme');
     expect(parsed.barStyle).toBe('dots');
-    expect(parsed.pdfStyle).toBe('dune');
+    expect(parsed.pdfStyle).toBe('studio'); // Dune retired in 1.16.0.
   });
 });
 
 describe('workspace identity',()=>{
   it('keeps classic for non-Glass themes and respects explicit override for all styles',()=>{
     for(const style of STYLES){
-      expect(immersiveWorkspace(style,'theme')).toBe(style==='glass'||style==='immersive-industrial');
+      expect(immersiveWorkspace(style,'theme')).toBe(style==='glass'||style==='immersive-industrial'||style==='frosted');
       expect(immersiveWorkspace(style,'classic')).toBe(false);
       expect(immersiveWorkspace(style,'immersive')).toBe(true);
     }

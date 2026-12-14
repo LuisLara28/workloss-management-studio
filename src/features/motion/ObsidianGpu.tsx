@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { subscribe, onPauseChange } from './clock';
 import { onThemeChange, readPalette, tunePalette } from './palette';
-import { OBSIDIAN_VERTEX, OBSIDIAN_FRAGMENT } from './obsidian-shader';
 import { INDUSTRIAL_FRAGMENT } from './industrial-scene';
+
+/** Full-screen quad; the fragment shader draws the scene. */
+const QUAD_VERTEX = 'attribute vec2 aPosition; void main(){gl_Position=vec4(aPosition,0.,1.);}';
 
 /** Scene parameters the GPU scenes read (Background Studio). */
 export interface GpuScene {
@@ -18,7 +20,7 @@ export interface GpuScene {
 export const DEFAULT_GPU_SCENE: GpuScene = { cameraSpeed: 1, cameraHeight: 0, sceneScale: 1, lightAngle: 135, ambient: 0.5, reflection: 0.5, atmosphere: 0.35, accentInfluence: 0.5 };
 
 interface Props {
-  scene: 'obsidian-flow' | 'industrial-landscape';
+  scene: 'industrial-landscape';
   running: boolean;
   speed: number;
   intensity: number;
@@ -95,8 +97,8 @@ export function ObsidianGpu({ scene, running, speed, intensity, params, preview,
       }
     };
     try {
-      vert = compile(gl, gl.VERTEX_SHADER, OBSIDIAN_VERTEX);
-      frag = compile(gl, gl.FRAGMENT_SHADER, scene === 'industrial-landscape' ? INDUSTRIAL_FRAGMENT : OBSIDIAN_FRAGMENT);
+      vert = compile(gl, gl.VERTEX_SHADER, QUAD_VERTEX);
+      frag = compile(gl, gl.FRAGMENT_SHADER, INDUSTRIAL_FRAGMENT);
       program = gl.createProgram();
       buffer = gl.createBuffer();
       if (!program || !buffer) throw new Error('Unable to allocate renderer');

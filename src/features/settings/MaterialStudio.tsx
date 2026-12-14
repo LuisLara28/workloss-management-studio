@@ -40,6 +40,7 @@ export function MaterialStudio() {
   const themeName = (s: (typeof STYLES)[number]) => printIdentity(s, 'light').name;
   const theme = themeName(a.style);
   const profiled = STYLES.filter((s) => s !== a.style && s in a.materialProfiles);
+  const overrides = OVERRIDE_GROUPS.flatMap((g) => g.items).filter(([key]) => a[key] !== 'inherit' && a[key] !== 'theme').length;
 
   return (
     <div className="w-full min-w-0 space-y-4">
@@ -51,6 +52,19 @@ export function MaterialStudio() {
               {MATERIALS.map((m) => <option key={m} value={m}>{MATERIAL_LABELS[m]}</option>)}
             </select>
           </label>
+          <Presets settings={pickMaterial(a)} presets={a.materialPresets} onApply={(s) => update(s)} onChange={(materialPresets) => update({ materialPresets })} />
+        </div>
+        <Preview onRotate={() => update({ materialAngle: (a.materialAngle + 45) % 360 })} />
+      </div>
+
+      {/* Simple by default: one material, presets and the preview. Fine tuning stays available but folded, and it
+          says when something inside is in use, so nothing applies out of sight. */}
+      <details className="group rounded-xl border border-line p-3" open={overrides > 0 || a.materialPerTheme}>
+        <summary className="cursor-pointer text-xs font-medium">
+          Advanced: per component, per theme and fine tuning
+          <span className="ml-2 font-normal text-ink-3">{overrides > 0 ? `${overrides} component${overrides === 1 ? '' : 's'} with their own material` : 'everything follows the global material'}{a.materialPerTheme ? ' · separate per theme' : ''}</span>
+        </summary>
+        <div className="mt-3 space-y-3">
           <label className="flex items-start gap-2 text-xs">
             <input type="checkbox" className="mt-0.5" checked={a.materialPerTheme} onChange={(e) => update({ materialPerTheme: e.target.checked })} />
             <span>
@@ -62,11 +76,6 @@ export function MaterialStudio() {
               </span>
             </span>
           </label>
-          <Presets settings={pickMaterial(a)} presets={a.materialPresets} onApply={(s) => update(s)} onChange={(materialPresets) => update({ materialPresets })} />
-        </div>
-        <Preview onRotate={() => update({ materialAngle: (a.materialAngle + 45) % 360 })} />
-      </div>
-
       <div className="grid gap-3 sm:grid-cols-3">
         {OVERRIDE_GROUPS.map((g) => (
           <fieldset key={g.title} className="min-w-0 space-y-2 rounded-xl border border-line p-3">
@@ -105,6 +114,8 @@ export function MaterialStudio() {
           )}
         </div>
       )}
+        </div>
+      </details>
       <p className="text-2xs text-ink-3">
         Liquid glass uses static CSS highlights, not optical refraction. Dialogs, tooltips and input fields keep a minimum opacity so text stays readable; low-power mode turns blur off. PDF materials are set in PDF appearance below.
       </p>

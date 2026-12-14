@@ -47,7 +47,7 @@ export const AnimatedBackground = memo(function AnimatedBackground({ prefs, moti
     <div className={cn('wms-motion-layer', className)} aria-hidden data-motion-bg={style} data-accent-mix={prefs.accentInfluence < 0.45 ? 'low' : prefs.accentInfluence > 0.55 ? 'high' : undefined}
       style={{ ...(style === 'custom' ? { ['--custom-veil' as string]: prefs.mediaVeil } : {}), ['--motion-vignette' as string]: String(prefs.vignette) }}>
       <div className="wms-motion-paint" style={layerStyle}>
-        {style==='obsidian-flow'||style==='industrial-landscape' ? (
+        {style==='industrial-landscape' ? (
           <ObsidianLayer key={style+(lowPower?'low':'gpu')} scene={style} running={running} speed={prefs.speed} intensity={prefs.intensity} params={gpu} options={scene} low={lowPower} preview={Boolean(preview)} onStatus={onRendererStatus}/>
         ) : isCanvasBackground(style) ? (
           <CanvasLayer key={style} name={style} running={running} speed={prefs.speed} intensity={prefs.intensity} scene={scene} accent={prefs.accentInfluence} low={lowPower} preview={Boolean(preview)} />
@@ -62,7 +62,7 @@ export const AnimatedBackground = memo(function AnimatedBackground({ prefs, moti
   );
 });
 
-function ObsidianLayer({scene,running,speed,intensity,params,options,low,preview,onStatus}:{scene:'obsidian-flow'|'industrial-landscape';running:boolean;speed:number;intensity:number;params:GpuScene;options:SceneOptions;low:boolean;preview:boolean;onStatus?:(message:string)=>void}){
+function ObsidianLayer({scene,running,speed,intensity,params,options,low,preview,onStatus}:{scene:'industrial-landscape';running:boolean;speed:number;intensity:number;params:GpuScene;options:SceneOptions;low:boolean;preview:boolean;onStatus?:(message:string)=>void}){
   const [failure,setFailure]=useState<string|null>(null);
   const [ready,setReady]=useState(false);
   const [paused,setPaused]=useState(false);

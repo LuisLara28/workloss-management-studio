@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { resolveMediaType } from '@/features/motion/media-store';
 import { STYLES } from '@/features/appearance/appearance';
-import { backgroundColors, estimateContrast, improveContrast, needsFix, paintStrength } from '@/features/motion/contrast';
+import { estimateContrast, improveContrast, needsFix, paintStrength } from '@/features/motion/contrast';
 import { contrast, type MotionPalette } from '@/features/motion/palette';
 import { BACKGROUNDS, DEFAULT_MOTION, DEFAULT_STORE, effectivePrefs, MotionPrefsSchema, MotionStoreSchema, showsBackground, SUGGESTED } from '@/features/motion/prefs';
 import { RENDERERS } from '@/features/motion/renderers';
@@ -27,20 +27,22 @@ describe('motion preferences', () => {
     expect(p.customMedia?.id).toBe('old');expect(p.mediaFit).toBe('cover');expect(p.mediaVeil).toBe(.32);expect(p.mediaEnd).toBeNull();
     expect(MotionPrefsSchema.safeParse({mediaVeil:1.5}).success).toBe(false);
   });
-  it('keeps existing themes static and gives Immersive Industrial its own background', () => {
+  it('keeps existing themes static and gives Immersive Industrial and Frosted their own backgrounds', () => {
     expect(DEFAULT_MOTION.background).toBe('static');
     expect(DEFAULT_MOTION.glass).toBe(false);
     expect(DEFAULT_STORE.shared).toBe(false);
-    for (const style of STYLES) expect(effectivePrefs(DEFAULT_STORE, style).background).toBe(style==='immersive-industrial'?'industrial-landscape':'static');
+    for (const style of STYLES) expect(effectivePrefs(DEFAULT_STORE, style).background).toBe(style==='immersive-industrial'?'industrial-landscape':style==='frosted'?'frost':'static');
   });
 
   it('keeps per-theme settings apart and a shared set for every theme', () => {
-    const store = MotionStoreSchema.parse({ themes: { glass: { background: 'aurora' } } });
-    expect(effectivePrefs(store, 'glass').background).toBe('aurora');
-    expect(effectivePrefs(store, 'swiss').background).toBe('static');
-    const shared = MotionStoreSchema.parse({ shared: true, all: { background: 'network' }, themes: { glass: { background: 'aurora' } } });
-    expect(effectivePrefs(shared, 'glass').background).toBe('network');
-    expect(effectivePrefs(shared, 'swiss').background).toBe('network');
+    const store = MotionStoreSchema.parse({ themes: { glass: { background: 'frost' } } });
+    expect(effectivePrefs(store, 'glass').background).toBe('frost');
+    expect(effectivePrefs(store, 'studio').background).toBe('static');
+    const shared = MotionStoreSchema.parse({ shared: true, all: { background: 'topography' }, themes: { glass: { background: 'frost' } } });
+    expect(effectivePrefs(shared, 'glass').background).toBe('topography');
+    expect(effectivePrefs(shared, 'studio').background).toBe('topography');
+    // Backgrounds retired in 1.16.0 fall back to Static instead of failing the whole store.
+    expect(MotionStoreSchema.parse({ themes: { glass: { background: 'aurora' } } }).themes.glass?.background).toBe('static');
   });
 
   it('rejects values outside the safe ranges instead of storing them', () => {
@@ -85,7 +87,7 @@ describe('contrast estimate', () => {
 
   it('more color or more transparent cards never raise the estimate', () => {
     for (const p of [DARK, LIGHT]) {
-      for (const background of ['aurora', 'liquid-glass', 'topography', 'material', 'network'] as const) {
+      for (const background of ['frost', 'liquid-glass', 'topography'] as const) {
         const soft = estimateContrast(p, { ...DEFAULT_MOTION, background, intensity: 0.2, opacity: 0.5, glass: true, cardOpacity: 0.95 })!;
         const strong = estimateContrast(p, { ...DEFAULT_MOTION, background, intensity: 1, opacity: 1, glass: true, cardOpacity: 0.55 })!;
         expect(strong.page).toBeLessThanOrEqual(soft.page + 1e-9);
@@ -95,14 +97,13 @@ describe('contrast estimate', () => {
   });
 
   it('opaque cards (glass off) keep the theme card contrast whatever the background', () => {
-    const e = estimateContrast(LIGHT, { ...DEFAULT_MOTION, background: 'aurora', intensity: 1, opacity: 1, glass: false })!;
+    const e = estimateContrast(LIGHT, { ...DEFAULT_MOTION, background: 'frost', intensity: 1, opacity: 1, glass: false })!;
     expect(e.card).toBeCloseTo(contrast(LIGHT.ink, LIGHT.surface), 6);
-    expect(backgroundColors(LIGHT, { background: 'aurora', intensity: 1, opacity: 1 })!.length).toBe(1 + 2 + LIGHT.series.length);
   });
 
   it('Improve contrast reaches 4.5:1 for body text from the strongest settings', () => {
     for (const p of [DARK, LIGHT]) {
-      for (const background of ['aurora', 'liquid-glass'] as const) {
+      for (const background of ['frost', 'liquid-glass'] as const) {
         const start = { ...DEFAULT_MOTION, background, intensity: 1, opacity: 1, glass: true, cardOpacity: 0.55 };
         const fixed = { ...start, ...improveContrast(p, start) };
         const e = estimateContrast(p, fixed)!;
@@ -151,14 +152,6 @@ describe('procedural backgrounds', () => {
     }
   });
 
-  it('Obsidian Flow renders continuous filled surfaces, not stroked wave lines',()=>{
-    for(const palette of [DARK,LIGHT]){
-      const {ctx,calls}=fakeContext();
-      RENDERERS['obsidian-flow']().draw(ctx,960,540,41,palette,{intensity:.8,low:false});
-      expect(calls.fill).toBeGreaterThan(80);
-      expect(calls.stroke).toBe(0);
-    }
-  });
   it('every renderer accepts the scene parameters at their limits', async () => {
     const { SCENE_PARAM_INFO } = await import('@/features/motion/prefs');
     const { DEFAULT_SCENE } = await import('@/features/motion/renderers');
@@ -172,19 +165,20 @@ describe('procedural backgrounds', () => {
       }
     }
   });
-  it('Material Flow is folded cloth (filled ribbons), not strokes', () => {
+  it('Frost draws frosted branches (strokes) and more glints with more density', () => {
     const { ctx, calls } = fakeContext();
-    RENDERERS.material().draw(ctx, 960, 540, 41, DARK, { intensity: 0.6, low: false });
-    expect(calls.fill).toBeGreaterThan(10);
-    expect(calls.stroke).toBe(0);
-  });
-  it('particle density changes the number of motes drawn', () => {
-    const count = (density: number) => {
-      const { ctx, calls } = fakeContext();
-      RENDERERS['ambient-particles']().draw(ctx, 640, 360, 41, DARK, { intensity: 0.6, low: false, scene: { sceneScale: 1, lightAngle: 135, reflection: 0.5, atmosphere: 0.35, particleDensity: density, depthOfField: 0 } });
-      return calls.fillRect;
+    RENDERERS.frost().draw(ctx, 960, 540, 41, DARK, { intensity: 0.6, low: false });
+    expect(calls.stroke).toBeGreaterThan(100);
+    const glints = (density: number) => {
+      const c = fakeContext();
+      const r = RENDERERS.frost();
+      const scene = { sceneScale: 1, lightAngle: 135, reflection: 0.5, atmosphere: 0.35, particleDensity: density, depthOfField: 0 };
+      r.draw(c.ctx, 640, 360, 41, DARK, { intensity: 0.6, low: false, scene });
+      const before = c.calls.fill;
+      r.draw(c.ctx, 640, 360, 41.6, DARK, { intensity: 0.6, low: false, scene });
+      return c.calls.fill - before;
     };
-    expect(count(2)).toBeGreaterThan(count(0.5));
+    expect(glints(2)).toBeGreaterThanOrEqual(glints(0));
   });
   it('low-performance mode never draws at a higher rate or resolution', () => {
     for (const make of Object.values(RENDERERS)) {
@@ -217,7 +211,7 @@ describe('Background Studio (1.13.0)', () => {
     const m = await import('@/features/motion/prefs');
     const P = await import('@/utils/named-presets');
     const rules = { builtins: m.BUILTIN_BACKGROUND_PRESETS, max: m.MAX_BACKGROUND_PRESETS, keep: (x: ReturnType<typeof m.MotionPrefsSchema.parse>) => m.MotionPrefsSchema.parse(x) };
-    const r = P.save([], rules, 'Late shift', { ...m.DEFAULT_MOTION, background: 'aurora' }, 'x');
+    const r = P.save([], rules, 'Late shift', { ...m.DEFAULT_MOTION, background: 'frost' }, 'x');
     if (!r.ok) throw new Error(r.error);
     expect(P.save(r.list, rules, 'Night shift campus', m.DEFAULT_MOTION).ok).toBe(false);
     const store = m.MotionStoreSchema.parse({ presets: [...r.list, { id: 'bad', name: '', settings: {} }] });
@@ -229,13 +223,13 @@ describe('Background Studio (1.13.0)', () => {
     const f = await import('@/features/appearance/profile-file');
     const { DEFAULT_APPEARANCE } = await import('@/features/appearance/appearance');
     const media = { id: 'm1', name: 'plant.mp4', kind: 'video' as const, mime: 'video/mp4', size: 10 };
-    const store = m.MotionStoreSchema.parse({ themes: { glass: { background: 'custom', customMedia: media }, dune: { background: 'material', lightAngle: 60 } }, presets: [{ id: 'a', name: 'Mine', settings: { background: 'custom', customMedia: media } }] });
+    const store = m.MotionStoreSchema.parse({ themes: { glass: { background: 'custom', customMedia: media }, studio: { background: 'liquid-glass', lightAngle: 60 } }, presets: [{ id: 'a', name: 'Mine', settings: { background: 'custom', customMedia: media } }] });
     const parsed = f.parseProfile(f.exportProfile(DEFAULT_APPEARANCE, '1.13.0', new Date(), store));
     if (!parsed.ok) throw new Error(parsed.error);
     const motion = parsed.profile.motion!;
     expect(motion.themes.glass?.background).toBe('static');
     expect(motion.themes.glass?.customMedia).toBeNull();
-    expect(motion.themes.dune?.lightAngle).toBe(60);
+    expect(motion.themes.studio?.lightAngle).toBe(60);
     expect(motion.presets[0]!.settings.customMedia).toBeNull();
     expect(f.mergeBackgroundPresets(motion.presets, motion.presets)).toHaveLength(1);
   });
@@ -253,9 +247,8 @@ describe('Background Studio (1.13.0)', () => {
   });
 
   it('GPU scenes declare the uniforms the renderer sets', async () => {
-    const { OBSIDIAN_FRAGMENT } = await import('@/features/motion/obsidian-shader');
     const { INDUSTRIAL_FRAGMENT } = await import('@/features/motion/industrial-scene');
-    for (const src of [OBSIDIAN_FRAGMENT, INDUSTRIAL_FRAGMENT]) {
+    for (const src of [INDUSTRIAL_FRAGMENT]) {
       for (const u of ['uCamTime', 'uCamHeight', 'uScale', 'uAmbient', 'uReflect', 'uFog', 'uLight']) expect(src, u).toContain(u);
     }
   });

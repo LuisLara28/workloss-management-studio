@@ -31,13 +31,13 @@ describe('Overview layout', () => {
     const up = upgradeAppearance(old);
     expect(up).toMatchObject({ style: 'glass', accent: 'theme', revision: APPEARANCE_REVISION, animations: false, dashboardLayout: 'analysis' });
     // A style chosen after the upgrade stays.
-    const chosen = { ...up, style: 'field' as const };
+    const chosen = { ...up, style: 'frosted' as const };
     expect(upgradeAppearance(chosen)).toBe(chosen);
   });
   it('keeps the style of revision 2 preferences and switches their accent to the style palette', () => {
     const saved = AppearanceSchema.parse({ style: 'verdant', accent: 'lime', density: 'spacious', sidebarWidth: 260, animations: true, barStyle: 'striped', revision: 2 });
     const up = upgradeAppearance(saved);
-    expect(up).toMatchObject({ style: 'verdant', accent: 'theme', density: 'spacious', sidebarWidth: 260, barStyle: 'striped', revision: APPEARANCE_REVISION });
+    expect(up).toMatchObject({ style: 'frosted', accent: 'theme', density: 'spacious', sidebarWidth: 260, barStyle: 'striped', revision: APPEARANCE_REVISION });
     // A fixed accent chosen afterwards is respected.
     const picked = { ...up, accent: 'cyan' as const };
     expect(upgradeAppearance(picked)).toBe(picked);

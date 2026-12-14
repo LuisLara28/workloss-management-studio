@@ -134,30 +134,13 @@ const dark = (hex: string, t: number) => mixHex(hex, '#000000', t);
 const light = (hex: string, t: number) => mixHex(hex, '#ffffff', t);
 
 const SPECS: Record<PrintStyle, Spec> = {
+  'immersive-industrial': { name: 'Immersive Industrial', description: 'Graphite architecture, amber edge light and blue steel.', texture: 'Lit planes', display: 'grotesk', numeric:'mono', header:'band', motif:'beams', alt: () => '#f2b868', card:'frame', kpi:'technical', chip:'squircle', radius:6, stops:()=>['#14212c','#34404a','#795127'] },
+  frosted: { name: 'Frosted', description: 'Slate blue frost, icy highlights and glass panels.', texture: 'Frost ribbons', display: 'rounded', header: 'band', motif: 'ribbons', card: 'glass', chip: 'circle', radius: 14,
+    stops: () => ['#17232f', '#2a3f52', '#5d8aa8'] },
   glass: { name: 'Glass', description: 'Pearl glass, emerald depth and luminous charts.', texture: 'Pearl curves', display: 'rounded', header: 'band', motif: 'pearl', card: 'glass', chip: 'circle', radius: 12,
     stops: (c) => [dark(c.accent, 0.28), c.accent, mixHex(c.rate, c.accent, 0.35)] },
   studio: { name: 'Studio', description: 'Editorial graphite with serif headlines and quiet rules.', texture: 'Editorial rules', display: 'serif', header: 'editorial', motif: 'editorial', card: 'rule', kpi: 'focal', chip: 'none', radius: 4,
     stops: (c) => [c.ink, mixHex(c.ink, c.rate, 0.25)] },
-  field: { name: 'Field', description: 'Instrument panels, lime signals and compact figures.', texture: 'Gauge ticks', display: 'bold', numeric: 'mono', header: 'band', motif: 'gauge', card: 'slab', chip: 'square', radius: 4, tracking: 0.2,
-    // Instrument black in both modes (in dark reports the ink is light, so it cannot be the base).
-    stops: (c) => ['#151913', mixHex('#151913', c.accent, 0.32)] },
-  swiss: { name: 'Swiss Minimal', description: 'Strict grid, solid blocks and strong type.', texture: 'Typographic grid', display: 'bold', header: 'split', motif: 'swiss', card: 'rule', kpi: 'ruled', chip: 'square', radius: 0, tracking: -0.1,
-    stops: (c) => [c.accent, c.accent] },
-  bento: { name: 'Bento Analytics', description: 'Rounded modules in lavender and sage.', texture: 'Rounded modules', display: 'rounded', header: 'tiles', motif: 'modules', card: 'tile', chip: 'squircle', radius: 14,
-    stops: (c) => [dark(c.accent, 0.2), c.accent, mixHex(c.accent, c.cat[1]!, 0.45)] },
-  command: { name: 'Command Center', description: 'Petrol console, signal traces and mono readouts.', texture: 'Signal trace', display: 'monoBold', numeric: 'monoBold', header: 'band', motif: 'trace', card: 'console', chip: 'square', radius: 2,
-    stops: (c) => [dark(c.accent, 0.62), dark(c.accent, 0.38)] },
-  verdant: { name: 'Verdant Canopy', description: 'Forest greens, leaf forms and organic contours.', texture: 'Leaf canopy', display: 'rounded', header: 'band', motif: 'canopy', card: 'leaf', chip: 'leaf', radius: 14, cardRadii: [14, 5, 14, 5],
-    stops: (c) => [dark(c.accent, 0.42), c.accent, mixHex(c.rate, c.accent, 0.55)] },
-  aurora: { name: 'Aurora Analytics', description: 'Atmospheric gradients and luminous ribbons.', texture: 'Aurora ribbons', display: 'rounded', header: 'band', motif: 'ribbons', card: 'glass', chip: 'circle', radius: 16,
-    stops: (c) => [dark(c.accent, 0.45), c.accent, mixHex(c.cat[2]!, c.accent, 0.35), mixHex(c.rate, c.cat[2]!, 0.4)] },
-  blueprint: { name: 'Blueprint', description: 'Engineering drawings, centre lines and precise marks.', texture: 'Drafting lines', display: 'monoBold', numeric: 'mono', header: 'band', motif: 'drafting', card: 'notch', chip: 'square', radius: 2,
-    stops: (c) => [dark(c.accent, 0.3), c.accent] },
-  'ember-slate': { name: 'Ember Slate', description: 'Volcanic slate with a warm ember glow.', texture: 'Slate shards', display: 'grotesk', header: 'band', motif: 'shards', alt: () => '#f39a63', card: 'ember', kpi: 'lead', chip: 'squircle', radius: 8,
-    stops: () => ['#29232a', '#47313a', '#74452e'] },
-  dune: { name: 'Dune', description: 'Sandstone tones and topographic contour lines.', texture: 'Topographic contours', display: 'serif', header: 'band', motif: 'contours', card: 'soft', chip: 'circle', radius: 12,
-    stops: (c) => [dark(c.accent, 0.35), dark(c.accent, 0.08), light(c.accent, 0.12)] },
-  'immersive-industrial': { name: 'Immersive Industrial', description: 'Graphite architecture, amber edge light and blue steel.', texture: 'Lit planes', display: 'grotesk', numeric:'mono', header:'band', motif:'beams', alt: () => '#f2b868', card:'frame', kpi:'technical', chip:'squircle', radius:6, stops:()=>['#14212c','#34404a','#795127'] },
 };
 
 const HERO_TO_TREND: Record<string, TrendStyle> = { area: 'area', bar: 'bars', dots: 'points', line: 'area', matrix: 'bars' };

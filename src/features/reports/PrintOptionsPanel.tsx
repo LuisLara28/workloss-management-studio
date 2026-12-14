@@ -14,6 +14,8 @@ const select = 'mt-1 block w-full rounded-lg border border-line bg-surface p-1.5
 export function PrintOptionsPanel({ compact = false }: { compact?: boolean }) {
   const { appearance: a, update } = useAppearance();
   const set = <K extends keyof Appearance>(k: K, v: Appearance[K]) => update({ [k]: v } as Partial<Appearance>);
+  // The folded options say when one of them is in use, so nothing changes the PDF out of sight.
+  const moreInUse = a.pdfMaterial !== 'theme' || a.pdfCharts !== 'current' || a.pdfLabels !== 'smart' || a.pdfDensity !== 'comfortable';
   return (
     <div className={compact ? 'space-y-3' : 'grid w-full max-w-3xl gap-3 sm:grid-cols-2'}>
       <div className={compact ? '' : 'sm:col-span-2'}>
@@ -32,6 +34,9 @@ export function PrintOptionsPanel({ compact = false }: { compact?: boolean }) {
           <option value="light">Light · print friendly</option><option value="dark">Dark · presentation</option><option value="active">Follow workspace</option>
         </select>
       </label>
+      <details className={compact ? 'rounded-lg border border-line p-2' : 'rounded-lg border border-line p-2 sm:col-span-2'} open={moreInUse}>
+        <summary className="cursor-pointer text-2xs font-medium text-ink-2">More print options <span className="font-normal text-ink-3">{moreInUse ? '· some are changed' : '· material, charts, labels and density at their defaults'}</span></summary>
+        <div className={compact ? 'mt-2 space-y-3' : 'mt-2 grid gap-3 sm:grid-cols-2'}>
       <label className="block text-2xs text-ink-3">Report material
         <select className={select} value={a.pdfMaterial} onChange={(e) => set('pdfMaterial', e.target.value as Appearance['pdfMaterial'])}>
           <option value="theme">Theme default</option><option value="flat">Flat editorial</option><option value="glass">Glassmorphism · vector</option><option value="neumorphism">Neumorphism · vector</option><option value="soft-matte">Soft matte · vector</option><option value="brushed-metal">Brushed metal · vector</option>
@@ -73,6 +78,8 @@ export function PrintOptionsPanel({ compact = false }: { compact?: boolean }) {
         <p className="mb-1 text-2xs text-ink-3">Density</p>
         <Segmented label="Print density" value={a.pdfDensity} onChange={(v: Appearance['pdfDensity']) => set('pdfDensity', v)} options={[{ value: 'compact', label: 'Compact' }, { value: 'comfortable', label: 'Comfortable' }, { value: 'spacious', label: 'Spacious' }]} />
       </div>
+        </div>
+      </details>
     </div>
   );
 }
