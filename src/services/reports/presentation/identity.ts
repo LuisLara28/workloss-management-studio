@@ -18,7 +18,7 @@ export type CardKind = 'glass' | 'outline' | 'soft' | 'tile' | 'notch' | 'leaf' 
 /** Composition of the headline KPIs: equal cards, ruled columns (Swiss), one focal metric (Studio) or technical frames. */
 export type KpiLayout = 'cards' | 'ruled' | 'focal' | 'technical' | 'lead';
 export type BarStyle = (typeof BAR_STYLES)[number];
-export type LineStyle = 'straight' | 'smooth';
+export type LineStyle = 'straight' | 'smooth' | 'step';
 export type TrendStyle = 'bars' | 'area' | 'points' | 'lollipop';
 
 export interface PrintColors {

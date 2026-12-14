@@ -4,7 +4,7 @@ import type { Measurer } from './fonts';
 import { printIdentity, type Mode, type PrintIdentity, type PrintStyle } from './identity';
 import { Draw } from './kit';
 import { drawMotif } from './motifs';
-import { ellipsePath, mixHex, polyline, rectPath, smoothPath, type ScenePage } from './scene';
+import { ellipsePath, linePath, mixHex, rectPath, smoothPath, type ScenePage } from './scene';
 
 /**
  * Theme gallery artwork, drawn with the report engine: a cover for each theme card (its gradient, motif and a
@@ -59,7 +59,7 @@ function miniChart(g: Draw, x: number, y: number, w: number, h: number, id: Prin
     else barMark(g, id.chart.bar, x + slot * (i + 0.5) - bw / 2, base - bh, bw, bh, color, 'up');
   }
   if (pts.length) {
-    const line = id.chart.line === 'smooth' ? smoothPath(pts) : polyline(pts);
+    const line = linePath(id.chart.line, pts);
     g.path([...line, ['L', pts[pts.length - 1]![0], base], ['L', pts[0]![0], base], ['Z']], mixHex(c.workloss, c.paper, 0.72));
     g.path(line, undefined, { color: c.workloss, width: 1.4, join: 'round' });
     pts.forEach((p, i) => g.circle(p[0], p[1], 1.8, SAMPLE_RATE[i % SAMPLE_RATE.length]! > SAMPLE_TARGET ? c.over : c.workloss));
@@ -67,7 +67,7 @@ function miniChart(g: Draw, x: number, y: number, w: number, h: number, id: Prin
   const ry = (r: number) => y + h * 0.3 - ((r - 2.2) / 1.4) * h * 0.26;
   const rp = Array.from({ length: n }, (_, i) => [x + slot * (i + 0.5), ry(SAMPLE_RATE[i % SAMPLE_RATE.length]!)] as [number, number]);
   g.line(x, ry(SAMPLE_TARGET), x + w, ry(SAMPLE_TARGET), c.target, 0.7, [2.5, 2], 0.8);
-  g.path(id.chart.line === 'smooth' ? smoothPath(rp) : polyline(rp), undefined, { color: c.rate, width: 1.3, join: 'round', cap: 'round' });
+  g.path(linePath(id.chart.line, rp), undefined, { color: c.rate, width: 1.3, join: 'round', cap: 'round' });
   g.line(x, base, x + w, base, c.lineStrong, 0.6);
 }
 

@@ -1,5 +1,5 @@
 /** Every bar treatment the charts and reports can draw (presets use a subset). */
-export const BAR_STYLES = ['solid', 'gradient', 'glass', 'striped', 'segmented', 'dots', 'lollipop'] as const;
+export const BAR_STYLES = ['solid', 'gradient', 'glass', 'striped', 'segmented', 'dots', 'lollipop', 'track'] as const;
 
 /** Presentation presets. Custom values remain stored independently of the active theme. */
 export const THEME_IDENTITIES = {
@@ -30,7 +30,7 @@ export const THEME_IDENTITIES = {
 } as const;
 
 type IdentityStyle = keyof typeof THEME_IDENTITIES;
-type ChartOptions = { barStyle: (typeof BAR_STYLES)[number]; lineStyle:'straight'|'smooth'; heroStyle:'area'|'bar'|'dots'|'line'|'matrix' };
+type ChartOptions = { barStyle: (typeof BAR_STYLES)[number]; lineStyle:'straight'|'smooth'|'step'; heroStyle:'area'|'bar'|'dots'|'line'|'matrix' };
 export function effectiveCharts<T extends ChartOptions & { style:IdentityStyle; chartMode:'theme'|'custom' }>(a:T): ChartOptions {
   if (a.chartMode==='custom') return {barStyle:a.barStyle,lineStyle:a.lineStyle,heroStyle:a.heroStyle};
   const {barStyle,lineStyle,heroStyle}=THEME_IDENTITIES[a.style];

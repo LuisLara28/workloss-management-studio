@@ -23,7 +23,7 @@ export function HeroTrend({ days }: { days: DailyPoint[] }) {
   const chartMotion = useChartMotion();
   const id = useId().replace(/[^a-zA-Z0-9_-]/g,'');
   const scale = axisScale(days.map(d=>d.net));
-  const lineType = appearance.lineStyle === 'smooth' ? 'monotone' : 'linear';
+  const lineType = appearance.lineStyle === 'smooth' ? 'monotone' : appearance.lineStyle === 'step' ? 'stepAfter' : 'linear';
   if (appearance.heroStyle === 'matrix') return <DotMatrix days={days} money={(n)=>money(n)} pct={(n)=>pct(n)}/>;
   // Production value of the same days in its own strip, aligned day by day under the loss (no second axis).
   const fgc = days.map((d) => ({ date: d.date, fgc: d.net === null ? null : d.fgc }));

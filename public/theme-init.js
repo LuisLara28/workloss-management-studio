@@ -25,12 +25,34 @@
   var retired = {};
   if (Object.prototype.hasOwnProperty.call(retired, a.style)) a.style = retired[a.style];
   el.dataset.style = ['immersive-industrial', 'obsidian', 'nordic', 'ultraviolet', 'porcelain', 'deep-ocean', 'eucalyptus', 'cobalt', 'ember', 'glass', 'studio', 'field', 'data-flow', 'swiss', 'bento', 'command', 'frosted', 'verdant', 'carbon', 'aurora', 'blueprint', 'ember-slate', 'dune', 'midnight-neon'].indexOf(a.style) >= 0 ? a.style : 'glass';
-  el.dataset.accent = ['theme', 'blue', 'ink', 'lime', 'violet', 'cyan'].indexOf(a.accent) >= 0 ? a.accent : 'theme';
+  el.dataset.accent = ['theme', 'blue', 'ink', 'lime', 'violet', 'cyan', 'custom'].indexOf(a.accent) >= 0 ? a.accent : 'theme';
   el.dataset.density = ['compact', 'comfortable', 'spacious'].indexOf(a.density) >= 0 ? a.density : 'comfortable';
   var presets = {glass:['glass','smooth'],studio:['solid','straight'],field:['striped','straight'],swiss:['solid','straight'],bento:['gradient','smooth'],command:['segmented','straight'],verdant:['lollipop','smooth'],aurora:['gradient','smooth'],blueprint:['striped','straight'],'ember-slate':['gradient','smooth'],dune:['lollipop','smooth'],'immersive-industrial':['glass','straight'],'data-flow':['dots','straight'],frosted:['gradient','straight'],carbon:['segmented','straight'],'midnight-neon':['dots','smooth'],obsidian:['solid','smooth'],nordic:['solid','smooth'],ultraviolet:['gradient','smooth'],porcelain:['solid','straight'],'deep-ocean':['segmented','straight'],eucalyptus:['lollipop','smooth'],cobalt:['solid','smooth'],ember:['gradient','smooth']};
   if (a.chartMode !== 'custom') { a.barStyle = presets[el.dataset.style][0]; a.lineStyle = presets[el.dataset.style][1]; }
-  el.dataset.barStyle = ['solid','gradient','glass','striped','segmented','dots','lollipop'].indexOf(a.barStyle) >= 0 ? a.barStyle : 'gradient';
-  el.dataset.lineStyle = a.lineStyle === 'straight' ? 'straight' : 'smooth';
+  el.dataset.barStyle = ['solid','gradient','glass','striped','segmented','dots','lollipop','track'].indexOf(a.barStyle) >= 0 ? a.barStyle : 'gradient';
+  el.dataset.lineStyle = a.lineStyle === 'straight' || a.lineStyle === 'step' ? a.lineStyle : 'smooth';
+  // Chart tuning (Custom chart mode only) and custom colours, as applyAppearance writes them.
+  var tune = a.chartMode === 'custom' && a.chartTuning && typeof a.chartTuning === 'object' ? a.chartTuning : null;
+  el.dataset.chartTuned = tune ? 'on' : 'off';
+  if (tune) {
+    el.dataset.chartGrid = ['dashed','solid','dotted','none'].indexOf(tune.grid) >= 0 ? tune.grid : 'dashed';
+    el.dataset.chartMarkers = tune.markers === false ? 'off' : 'on';
+    el.dataset.chartTarget = tune.target === 'solid' ? 'solid' : 'dashed';
+    el.dataset.chartTooltips = tune.tooltips === false ? 'off' : 'on';
+    el.style.setProperty('--chart-line-w', String(clampN(tune.lineWidth, 1, 4, 2.25)));
+    el.style.setProperty('--chart-fill', tune.areaFill === 'none' ? '0' : tune.areaFill === 'soft' ? '0.5' : '1');
+  }
+  var colors = a.colors && typeof a.colors === 'object' ? a.colors : {};
+  var customSeries = a.seriesMode === 'custom' && colors.series && colors.series.length > 0;
+  el.dataset.series = customSeries ? 'custom' : 'theme';
+  if (a.accent === 'custom' && !colors.accent) el.dataset.accent = 'theme';
+  if ((a.accent === 'custom' && colors.accent) || customSeries) {
+    try {
+      var css = localStorage.getItem('wms.customColorsCss');
+      if (css) { var tag = document.createElement('style'); tag.id = 'wms-custom-colors'; tag.textContent = css; document.head.appendChild(tag); }
+    } catch (e) { /* React applies them on mount */ }
+  }
+  function clampN(v, min, max, fallback) { return typeof v === 'number' && isFinite(v) ? Math.max(min, Math.min(max, v)) : fallback; }
   el.dataset.motion = a.animations === false ? 'off' : 'on';
   var materials=['theme','flat','glass','frosted-glass','smoked-glass','liquid-glass','neumorphism','hybrid','soft-matte','brushed-metal'];
   el.dataset.material=materials.indexOf(a.material)>=0?a.material:'theme';

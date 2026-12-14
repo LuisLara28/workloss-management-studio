@@ -1,0 +1,13 @@
+/*
+ * Chart Studio tuning, Custom chart mode only (html[data-chart-tuned='on']). Presentation only: strokes, grid,
+ * markers and fills change; values, scales and order never do. CSS outranks SVG presentation attributes, so the
+ * charts need no prop of their own. A chart's own gridline switch (its chart menu) still hides its grid.
+ */
+html[data-chart-tuned='on'] .recharts-line-curve { stroke-width: var(--chart-line-w, 2.25); }
+html[data-chart-tuned='on'] .recharts-area-area { opacity: var(--chart-fill, 1); }
+html[data-chart-tuned='on'][data-chart-grid='none'] .recharts-cartesian-grid { display: none; }
+html[data-chart-tuned='on'][data-chart-grid='solid'] .recharts-cartesian-grid line { stroke-dasharray: none; }
+html[data-chart-tuned='on'][data-chart-grid='dotted'] .recharts-cartesian-grid line { stroke-dasharray: 1 4; stroke-linecap: round; }
+html[data-chart-tuned='on'][data-chart-markers='off'] .recharts-line-dots { display: none; }
+html[data-chart-tuned='on'][data-chart-target='solid'] .recharts-reference-line line { stroke-dasharray: none; }
+html[data-chart-tuned='on'][data-chart-tooltips='off'] .recharts-tooltip-wrapper { display: none; }

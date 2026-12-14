@@ -3,12 +3,13 @@ import { planComboLabels } from '@/components/charts/combo-labels';
 import { GlobalBar } from '@/components/charts/global-bar';
 import { ValueLabel } from '@/components/charts/value-label';
 import { labelIndex } from '@/components/charts/value-label-geometry';
-import { BAR_STYLES, HERO_STYLES, LINE_STYLES, useAppearance } from '@/features/appearance/appearance';
+import { BAR_STYLES, DEFAULT_TUNING, HERO_STYLES, LINE_STYLES, useAppearance, type ChartTuning } from '@/features/appearance/appearance';
+import { Segmented } from '@/components/ui/segmented';
 import { useElementWidth } from '@/hooks/use-element-width';
 
-const labels = { solid: 'Solid rounded', gradient: 'Gradient', glass: 'Frosted glass', striped: 'Striped', segmented: 'Segmented', dots: 'Dot matrix', lollipop: 'Lollipop' } as const;
+const labels = { solid: 'Solid rounded', gradient: 'Gradient', glass: 'Frosted glass', striped: 'Striped', segmented: 'Segmented', dots: 'Dot matrix', lollipop: 'Lollipop', track: 'Track bars' } as const;
 const heroLabels = { area: 'Area', bar: 'Bars', dots: 'Dots', line: 'Line', matrix: 'Dot matrix' } as const;
-const lineLabels = { straight: 'Straight', smooth: 'Smooth' } as const;
+const lineLabels = { straight: 'Straight', smooth: 'Smooth', step: 'Step' } as const;
 
 /**
  * Illustrative values only (no plant data, no real target): an amount per column and a rate with a reference line.
@@ -42,7 +43,7 @@ function Preview() {
             {rows.map((r) => <Cell key={r.i} fill={r.above ? 'var(--chart-over)' : 'var(--series-1)'} />)}
             <LabelList dataKey="bar" content={(p) => { const at = plan.bar[labelIndex(p)]; return at ? <ValueLabel data={p} cy={at.cy} text={`$${String(p.value)}k`} /> : null; }} />
           </Bar>
-          <Line yAxisId="r" dataKey="rate" type={a.lineStyle === 'straight' ? 'linear' : 'monotone'} className="glow-line" stroke="var(--chart-line)" strokeWidth={2.25} dot={{ r: 3, fill: 'var(--chart-line)', stroke: 'var(--surface)', strokeWidth: 1.5 }} isAnimationActive={false}>
+          <Line yAxisId="r" dataKey="rate" type={a.lineStyle === 'straight' ? 'linear' : a.lineStyle === 'step' ? 'stepAfter' : 'monotone'} className="glow-line" stroke="var(--chart-line)" strokeWidth={2.25} dot={{ r: 3, fill: 'var(--chart-line)', stroke: 'var(--surface)', strokeWidth: 1.5 }} isAnimationActive={false}>
             <LabelList dataKey="rate" content={(p) => { const at = plan.rate[labelIndex(p)]; return at ? <ValueLabel data={p} rate cy={at.cy} text={`${(Number(p.value) / 20).toFixed(1)}%`} /> : null; }} />
           </Line>
         </ComposedChart>
@@ -51,8 +52,22 @@ function Preview() {
   );
 }
 
+function Slider({ label, value, min, max, step, unit, onChange }: { label: string; value: number; min: number; max: number; step: number; unit: string; onChange: (v: number) => void }) {
+  return (
+    <label className="block text-xs text-ink-3">
+      <span className="flex justify-between"><span>{label}</span><span className="tabular text-ink-2">{value}{unit}</span></span>
+      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} className="mt-1 w-full accent-[var(--accent)]" />
+    </label>
+  );
+}
+function Pick<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
+  return <div className="flex items-center justify-between gap-2 text-xs text-ink-3"><span>{label}</span><Segmented label={label} value={value} options={options} onChange={onChange} /></div>;
+}
+
 export function ChartStudio() {
   const { appearance: a, update } = useAppearance();
+  const t = a.chartTuning;
+  const tune = (patch: Partial<ChartTuning>) => update({ chartTuning: { ...a.chartTuning, ...patch } });
   return (
     <div className="w-full max-w-3xl space-y-3 rounded-[20px] border border-line bg-surface-2 p-4">
       <div className="flex flex-wrap gap-2" role="group" aria-label="Chart identity">
@@ -62,6 +77,19 @@ export function ChartStudio() {
         <label className="text-xs text-ink-3">Bar treatment<select className="mt-1 block w-full rounded-lg border border-line bg-surface p-2 text-ink" value={a.barStyle} onChange={(e) => update({ barStyle: e.target.value as typeof a.barStyle })}>{BAR_STYLES.map((x) => <option key={x} value={x}>{labels[x]}</option>)}</select></label>
         <label className="text-xs text-ink-3">Overview trend<select className="mt-1 block w-full rounded-lg border border-line bg-surface p-2 text-ink" value={a.heroStyle} onChange={(e) => update({ heroStyle: e.target.value as typeof a.heroStyle })}>{HERO_STYLES.map((x) => <option key={x} value={x}>{heroLabels[x]}</option>)}</select></label>
         <label className="text-xs text-ink-3">Line geometry<select className="mt-1 block w-full rounded-lg border border-line bg-surface p-2 text-ink" value={a.lineStyle} onChange={(e) => update({ lineStyle: e.target.value as typeof a.lineStyle })}>{LINE_STYLES.map((x) => <option key={x} value={x}>{lineLabels[x]}</option>)}</select></label>
+      </fieldset>
+      <fieldset disabled={a.chartMode==='theme'} className="grid gap-x-4 gap-y-3 rounded-[16px] border border-line bg-surface p-3 sm:grid-cols-2 disabled:opacity-70" aria-label="Chart tuning">
+        <legend className="sr-only">Chart tuning</legend>
+        <Slider label="Line width" value={t.lineWidth} min={1} max={4} step={0.25} unit="px" onChange={(v) => tune({ lineWidth: v })} />
+        <Slider label="Bar radius" value={t.barRadius} min={0} max={12} step={1} unit="px" onChange={(v) => tune({ barRadius: v })} />
+        <Slider label="Bar opacity" value={Math.round(t.barOpacity * 100)} min={40} max={100} step={5} unit="%" onChange={(v) => tune({ barOpacity: v / 100 })} />
+        <Pick label="Bar width" value={t.barWidth} onChange={(v) => tune({ barWidth: v })} options={[{ value: 'full', label: 'Full' }, { value: 'medium', label: 'Medium' }, { value: 'slim', label: 'Slim' }]} />
+        <Pick label="Gridlines" value={t.grid} onChange={(v) => tune({ grid: v })} options={[{ value: 'dashed', label: 'Dashed' }, { value: 'dotted', label: 'Dotted' }, { value: 'solid', label: 'Solid' }, { value: 'none', label: 'None' }]} />
+        <Pick label="Area fill" value={t.areaFill} onChange={(v) => tune({ areaFill: v })} options={[{ value: 'full', label: 'Gradient' }, { value: 'soft', label: 'Soft' }, { value: 'none', label: 'Line only' }]} />
+        <Pick label="Target line" value={t.target} onChange={(v) => tune({ target: v })} options={[{ value: 'dashed', label: 'Dashed' }, { value: 'solid', label: 'Solid' }]} />
+        <Pick label="Markers" value={t.markers ? 'on' : 'off'} onChange={(v) => tune({ markers: v === 'on' })} options={[{ value: 'on', label: 'Show' }, { value: 'off', label: 'Hide' }]} />
+        <Pick label="Tooltips" value={t.tooltips ? 'on' : 'off'} onChange={(v) => tune({ tooltips: v === 'on' })} options={[{ value: 'on', label: 'On hover' }, { value: 'off', label: 'Off' }]} />
+        <div className="flex items-end justify-end"><button type="button" className="text-2xs text-ink-3 underline-offset-2 hover:text-ink hover:underline" onClick={() => update({ chartTuning: DEFAULT_TUNING })}>Reset tuning</button></div>
       </fieldset>
       <div className="rounded-[16px] border border-line bg-surface p-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -76,7 +104,7 @@ export function ChartStudio() {
         <Preview />
         <p className="mt-1 text-2xs text-ink-3">Sample values, appearance only.</p>
       </div>
-      <p className="text-2xs text-ink-3">Theme mode applies its own bar, line and Overview presets. Custom mode restores your saved preferences. Individual chart controls remain available; data and axes never change.</p>
+      <p className="text-2xs text-ink-3">Follow theme applies the theme's bar, line and Overview presets; your custom settings are kept and come back with Custom. Track bars show each value inside the full scale; Step holds each value until the next date. Each chart's own menu can still switch gridlines and values. Data, scales and order never change.</p>
     </div>
   );
 }

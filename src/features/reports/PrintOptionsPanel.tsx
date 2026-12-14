@@ -2,7 +2,7 @@ import { BAR_STYLES, LINE_STYLES, STYLES, useAppearance, type Appearance } from 
 import { Segmented } from '@/components/ui/segmented';
 import { printIdentity } from '@/services/reports/presentation/identity';
 
-const BAR_LABELS: Record<(typeof BAR_STYLES)[number], string> = { solid: 'Solid', gradient: 'Gradient', glass: 'Frosted glass', striped: 'Striped', segmented: 'Segmented', dots: 'Dot matrix', lollipop: 'Lollipop' };
+const BAR_LABELS: Record<(typeof BAR_STYLES)[number], string> = { solid: 'Solid', gradient: 'Gradient', glass: 'Frosted glass', striped: 'Striped', segmented: 'Segmented', dots: 'Dot matrix', lollipop: 'Lollipop', track: 'Track' };
 const TREND_LABELS = { theme: 'Theme default', bars: 'Bars', area: 'Area', points: 'Points', lollipop: 'Lollipop' } as const;
 
 const select = 'mt-1 block w-full rounded-lg border border-line bg-surface p-1.5 text-xs text-ink';
@@ -60,7 +60,7 @@ export function PrintOptionsPanel({ compact = false }: { compact?: boolean }) {
           <label className="block text-2xs text-ink-3">Lines
             <select className={select} value={a.pdfLineStyle} onChange={(e) => set('pdfLineStyle', e.target.value as Appearance['pdfLineStyle'])}>
               <option value="theme">Theme default</option>
-              {LINE_STYLES.map((l) => <option key={l} value={l}>{l === 'smooth' ? 'Smooth' : 'Straight'}</option>)}
+              {LINE_STYLES.map((l) => <option key={l} value={l}>{l === 'smooth' ? 'Smooth' : l === 'step' ? 'Step' : 'Straight'}</option>)}
             </select>
           </label>
           <label className="block text-2xs text-ink-3">Daily trend

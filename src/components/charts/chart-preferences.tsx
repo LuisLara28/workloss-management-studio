@@ -3,8 +3,10 @@ import { GlobalBar } from '@/components/charts/global-bar';
 import { useState, type ReactNode } from 'react';
 import { Area, Bar, LabelList, Line } from 'recharts';
 
-export function chartCurve(): 'linear' | 'monotone' {
-  return typeof document !== 'undefined' && document.documentElement.dataset.lineStyle === 'straight' ? 'linear' : 'monotone';
+/** Recharts curve for the line geometry on <html>: straight, smooth, or step (each value holds until the next date). */
+export function chartCurve(): 'linear' | 'monotone' | 'stepAfter' {
+  const v = typeof document !== 'undefined' ? document.documentElement.dataset.lineStyle : undefined;
+  return v === 'straight' ? 'linear' : v === 'step' ? 'stepAfter' : 'monotone';
 }
 
 export type ChartKind = 'auto' | 'bar' | 'line' | 'area' | 'dots';

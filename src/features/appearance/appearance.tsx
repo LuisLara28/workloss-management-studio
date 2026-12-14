@@ -2,6 +2,7 @@ import { MotionConfig } from 'motion/react';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { z } from 'zod';
 import { BAR_STYLES, effectiveCharts } from './theme-identities';
+import { customColorCss, HEX_RE, MAX_SERIES } from './custom-colors';
 import { COMPONENT_SCOPES, DEFAULT_MATERIAL, MATERIAL_KEYS, MaterialPresetSchema, MaterialSchema, MAX_PRESETS, effectiveMaterials, materialVariables, pickMaterial } from './material-settings';
 export { MATERIALS } from './material-settings';
 import { getDb } from '@/database/client';
@@ -21,11 +22,32 @@ export const STYLES = ['immersive-industrial', 'obsidian', 'nordic', 'ultraviole
 export const RETIRED_STYLES: Readonly<Record<string, (typeof STYLES)[number]>> = {};
 export const currentStyle = (v: unknown): unknown => (typeof v === 'string' && Object.hasOwn(RETIRED_STYLES, v) ? RETIRED_STYLES[v] : v);
 /** 'theme' takes the accent of the style's own palette (styles/palettes.css); the others are fixed colours. */
-export const ACCENTS = ['theme', 'blue', 'ink', 'lime', 'violet', 'cyan'] as const;
+export const ACCENTS = ['theme', 'blue', 'ink', 'lime', 'violet', 'cyan', 'custom'] as const;
 export const DENSITIES = ['comfortable', 'compact', 'spacious'] as const;
 
 export { BAR_STYLES };
-export const LINE_STYLES = ['straight', 'smooth'] as const;
+export const LINE_STYLES = ['straight', 'smooth', 'step'] as const;
+
+/**
+ * Global chart tuning for Custom chart mode. Presentation only: none of it reaches a query, a scale or a value.
+ * Kept while Follow theme is active, so switching back to Custom restores it.
+ */
+export const ChartTuningSchema = z.object({
+  lineWidth: z.number().min(1).max(4).default(2.25),
+  barRadius: z.number().int().min(0).max(12).default(6),
+  /** Share of its slot a bar uses: full, medium or slim. */
+  barWidth: z.enum(['full', 'medium', 'slim']).default('full'),
+  barOpacity: z.number().min(0.4).max(1).default(1),
+  areaFill: z.enum(['full', 'soft', 'none']).default('full'),
+  grid: z.enum(['dashed', 'solid', 'dotted', 'none']).default('dashed'),
+  markers: z.boolean().default(true),
+  target: z.enum(['dashed', 'solid']).default('dashed'),
+  tooltips: z.boolean().default(true),
+});
+export type ChartTuning = z.infer<typeof ChartTuningSchema>;
+export const DEFAULT_TUNING: ChartTuning = ChartTuningSchema.parse({});
+const HexSchema = z.string().regex(HEX_RE);
+export const ColorPresetSchema = z.object({ name: z.string().trim().min(1).max(40), accent: HexSchema.optional(), series: z.array(HexSchema).max(MAX_SERIES).default([]) });
 export const HERO_STYLES = ['area', 'bar', 'dots', 'line', 'matrix'] as const;
 
 export const PRINT_MATERIALS = ['theme', 'flat', 'glass', 'neumorphism', 'soft-matte', 'brushed-metal'] as const;
@@ -50,6 +72,11 @@ export const AppearanceSchema = z.object({
   pdfDensity: z.enum(DENSITIES).default('comfortable'),
   pdfProfile: z.enum(['executive', 'detailed']).default('executive'),
   chartMode: z.enum(['theme','custom']).default('theme'),
+  chartTuning: ChartTuningSchema.default(DEFAULT_TUNING),
+  /** Data series colours: the theme's, or the custom ones in colors.series. */
+  seriesMode: z.enum(['theme', 'custom']).default('theme'),
+  /** Custom accent (used when accent is 'custom'), custom series and saved colour presets. */
+  colors: z.object({ accent: HexSchema.optional(), series: z.array(HexSchema).max(MAX_SERIES).default([]), presets: z.array(ColorPresetSchema).max(16).default([]) }).default({ series: [], presets: [] }),
   barStyle: z.enum(BAR_STYLES).default('gradient'),
   lineStyle: z.enum(LINE_STYLES).default('smooth'),
   heroStyle: z.enum(HERO_STYLES).default('area'),
@@ -97,7 +124,7 @@ export const STYLE_DEFAULTS: Record<Appearance['style'], Pick<Appearance, 'accen
  * and the Theme accent, which follows it.
  */
 export const APPEARANCE_REVISION = 3;
-export const DEFAULT_APPEARANCE: Appearance = { style: 'glass', ...STYLE_DEFAULTS.glass, workspaceLayout: 'theme', ...DEFAULT_MATERIAL, materialPresets: [], materialPerTheme: false, materialProfiles: {}, pdfMode: 'light', pdfMaterial: 'theme', pdfStyle: 'active', pdfCharts: 'current', pdfBarStyle: 'theme', pdfLineStyle: 'theme', pdfTrend: 'theme', pdfLabels: 'smart', pdfDensity: 'comfortable', pdfProfile: 'executive', chartMode: 'theme', barStyle: 'gradient', lineStyle: 'smooth', heroStyle: 'area', animations: true, dashboardLayout: 'standard', revision: APPEARANCE_REVISION };
+export const DEFAULT_APPEARANCE: Appearance = { style: 'glass', ...STYLE_DEFAULTS.glass, workspaceLayout: 'theme', ...DEFAULT_MATERIAL, materialPresets: [], materialPerTheme: false, materialProfiles: {}, pdfMode: 'light', pdfMaterial: 'theme', pdfStyle: 'active', pdfCharts: 'current', pdfBarStyle: 'theme', pdfLineStyle: 'theme', pdfTrend: 'theme', pdfLabels: 'smart', pdfDensity: 'comfortable', pdfProfile: 'executive', chartMode: 'theme', chartTuning: DEFAULT_TUNING, seriesMode: 'theme', colors: { series: [], presets: [] }, barStyle: 'gradient', lineStyle: 'smooth', heroStyle: 'area', animations: true, dashboardLayout: 'standard', revision: APPEARANCE_REVISION };
 
 /**
  * Preferences saved under an older design revision are moved once (same rule as public/theme-init.js):
@@ -132,6 +159,26 @@ export function switchStyle(a: Appearance, style: Appearance['style']): Appearan
   return { ...next, ...(profiles[style] ?? DEFAULT_MATERIAL), materialProfiles: profiles };
 }
 
+/** Sections of Settings > Appearance that can be reset on their own (Backgrounds keeps its own resets). */
+export const APPEARANCE_SECTIONS = ['themes', 'colors', 'materials', 'charts', 'layout', 'reports'] as const;
+export type AppearanceSection = (typeof APPEARANCE_SECTIONS)[number];
+
+/**
+ * What resetting one section changes. Saved presets (materials, colours) and the custom values kept for Custom mode
+ * survive: a reset returns the section to the theme's behaviour, it does not throw away what the person built.
+ */
+export function resetSection(a: Appearance, section: AppearanceSection): Partial<Appearance> {
+  const d = DEFAULT_APPEARANCE;
+  switch (section) {
+    case 'themes': return { ...STYLE_DEFAULTS[a.style] };
+    case 'colors': return { accent: STYLE_DEFAULTS[a.style].accent, seriesMode: 'theme' };
+    case 'materials': return { ...DEFAULT_MATERIAL };
+    case 'charts': return { chartMode: 'theme', chartTuning: DEFAULT_TUNING, barStyle: d.barStyle, lineStyle: d.lineStyle, heroStyle: d.heroStyle };
+    case 'layout': return { workspaceLayout: d.workspaceLayout, density: STYLE_DEFAULTS[a.style].density, sidebarWidth: STYLE_DEFAULTS[a.style].sidebarWidth, dashboardLayout: d.dashboardLayout, animations: true };
+    case 'reports': return { pdfMode: d.pdfMode, pdfMaterial: d.pdfMaterial, pdfStyle: d.pdfStyle, pdfCharts: d.pdfCharts, pdfBarStyle: d.pdfBarStyle, pdfLineStyle: d.pdfLineStyle, pdfTrend: d.pdfTrend, pdfLabels: d.pdfLabels, pdfDensity: d.pdfDensity, pdfProfile: d.pdfProfile };
+  }
+}
+
 export const SETTING_KEY = 'ui.appearance';
 const LOCAL_KEY = 'wms.appearance';
 
@@ -163,7 +210,45 @@ export function applyAppearance(a: Appearance): void {
   el.dataset.barStyle = chart.barStyle;
   el.dataset.lineStyle = chart.lineStyle;
   el.dataset.motion = a.animations ? 'on' : 'off';
+  applyChartTuning(el, a);
+  applyCustomColors(el, a);
   el.style.setProperty('--sidebar-w', `${a.sidebarWidth}px`);
+}
+
+/** Chart tuning on <html>: data switches and variables read by chart-tuning.css; off in Follow theme mode. */
+function applyChartTuning(el: HTMLElement, a: Appearance): void {
+  const on = a.chartMode === 'custom';
+  const t = on ? a.chartTuning : DEFAULT_TUNING;
+  el.dataset.chartTuned = on ? 'on' : 'off';
+  el.dataset.chartGrid = t.grid;
+  el.dataset.chartMarkers = t.markers ? 'on' : 'off';
+  el.dataset.chartTarget = t.target;
+  el.dataset.chartTooltips = t.tooltips ? 'on' : 'off';
+  el.style.setProperty('--chart-line-w', String(t.lineWidth));
+  el.style.setProperty('--chart-fill', t.areaFill === 'none' ? '0' : t.areaFill === 'soft' ? '0.5' : '1');
+}
+
+export const CUSTOM_COLORS_KEY = 'wms.customColorsCss';
+/** Custom accent and series as one style sheet in <head>; also kept locally so theme-init.js paints them first. */
+function applyCustomColors(el: HTMLElement, a: Appearance): void {
+  const accent = a.accent === 'custom' ? a.colors.accent : undefined;
+  const series = a.seriesMode === 'custom' ? a.colors.series : [];
+  const css = customColorCss(accent, series);
+  el.dataset.series = series.length ? 'custom' : 'theme';
+  if (a.accent === 'custom' && !accent) el.dataset.accent = 'theme';
+  if (typeof document.getElementById === 'function' && document.head) {
+    let tag = document.getElementById('wms-custom-colors');
+    if (!tag) { tag = document.createElement('style'); tag.id = 'wms-custom-colors'; document.head.appendChild(tag); }
+    if (tag.textContent !== css) tag.textContent = css;
+  }
+  try { if (css) localStorage.setItem(CUSTOM_COLORS_KEY, css); else localStorage.removeItem(CUSTOM_COLORS_KEY); } catch { /* applies for this session */ }
+}
+
+/** Effective chart tuning: the saved one in Custom chart mode, the defaults while following the theme. */
+export function useChartTuning(): ChartTuning {
+  const ctx = useContext(Ctx);
+  if (ctx) return ctx.appearance.chartMode === 'custom' ? ctx.appearance.chartTuning : DEFAULT_TUNING;
+  return DEFAULT_TUNING;
 }
 
 interface AppearanceCtx {

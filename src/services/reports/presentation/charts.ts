@@ -2,7 +2,7 @@ import { format, parseISO } from 'date-fns';
 import { money, pct } from '@/utils/format';
 import type { Draw } from './kit';
 import type { BarStyle, LineStyle, TrendStyle } from './identity';
-import { ellipsePath, mixHex, polyline, rectPath, smoothPath, type Cmd, type Radii } from './scene';
+import { ellipsePath, linePath, mixHex, polyline, rectPath, type Cmd, type Radii } from './scene';
 
 /**
  * Report charts drawn as scene geometry. Rules shared with the app: one value axis per plot (rates live in their own
@@ -34,7 +34,14 @@ type Dir = 'up' | 'down' | 'right' | 'left';
 /**
  * One bar in the selected treatment. (x, y, w, h) is the exact extent of the value; only the data end is rounded.
  */
-export function barMark(g: Draw, style: BarStyle, x: number, y: number, w: number, h: number, color: string, dir: Dir = 'up', opacity?: number): void {
+export function barMark(g: Draw, style: BarStyle, x: number, y: number, w: number, h: number, color: string, dir: Dir = 'up', opacity?: number, rail?: number): void {
+  if (style === 'track' && rail && rail > 0) {
+    // The full track from the baseline to the end of the scale, then the value inside it with both ends rounded.
+    const vert = dir === 'up' || dir === 'down', thick = vert ? w : h;
+    const r = Math.min(thick / 2, 6);
+    const tx = dir === 'left' ? x + w - rail : x, ty = dir === 'up' ? y + h - rail : y;
+    g.rect(tx, ty, vert ? w : rail, vert ? rail : h, mixHex(color, g.c.paper, 0.84), r, undefined, opacity);
+  }
   if (w <= 0.05 || h <= 0.05) return;
   const vertical = dir === 'up' || dir === 'down';
   const thick = vertical ? w : h, len = vertical ? h : w;
@@ -58,6 +65,9 @@ export function barMark(g: Draw, style: BarStyle, x: number, y: number, w: numbe
   switch (style) {
     case 'solid':
       g.path(shape, color, undefined, opacity);
+      break;
+    case 'track':
+      g.rect(x, y, w, h, color, Math.min(thick / 2, 6), undefined, opacity);
       break;
     case 'gradient':
       g.path(shape, along(mixHex(color, paper, 0.42), color), undefined, opacity);
@@ -169,7 +179,7 @@ export function dailyTrend(g: Draw, b: Box, days: readonly DayPoint[], range: { 
   const rateSlots = slots.map((s) => (s && s.rate !== null && Number.isFinite(s.rate) ? s : null));
   for (const run of runs(rateSlots.map((s, i) => (s ? { i, s } : null)))) {
     const pts = run.items.map((p) => [xc(p.i), ry(p.s.rate!)] as [number, number]);
-    if (pts.length > 1) g.path(st.line === 'smooth' ? smoothPath(pts) : polyline(pts), undefined, { color: col.line, width: 1.6, join: 'round', cap: 'round' });
+    if (pts.length > 1) g.path(linePath(st.line, pts), undefined, { color: col.line, width: 1.6, join: 'round', cap: 'round' });
   }
   const over = (s: DayPoint) => s.rate !== null && s.target !== null && s.rate > s.target;
   rateSlots.forEach((s, i) => {
@@ -198,7 +208,7 @@ export function dailyTrend(g: Draw, b: Box, days: readonly DayPoint[], range: { 
     for (const run of runs(slots.map((s, i) => (s ? { i, s } : null)))) {
       const pts = run.items.map((p) => [xc(p.i), yv(p.s.net)] as [number, number]);
       if (pts.length > 1) {
-        const line = st.line === 'smooth' ? smoothPath(pts) : polyline(pts);
+        const line = linePath(st.line, pts);
         const area: Cmd[] = [...line, ['L', pts[pts.length - 1]![0], yv(0)], ['L', pts[0]![0], yv(0)], ['Z']];
         g.path(area, { kind: 'linear', x1: 0, y1: top, x2: 0, y2: yv(0), stops: [{ offset: 0, color: mixHex(col.bar, c.paper, 0.55) }, { offset: 1, color: mixHex(col.bar, c.paper, 0.9) }] });
         g.path(line, undefined, { color: col.bar, width: 1.5, join: 'round' });
@@ -215,8 +225,8 @@ export function dailyTrend(g: Draw, b: Box, days: readonly DayPoint[], range: { 
         g.circle(xc(i), y1, Math.min(3.2, bw / 2), color(s), { color: c.paper, width: 0.8 }, op);
       } else {
         const style: BarStyle = st.trend === 'lollipop' ? 'lollipop' : st.bar;
-        if (v >= 0) barMark(g, style, xc(i) - bw / 2, y1, bw, y0 - y1, color(s), 'up', op);
-        else barMark(g, style, xc(i) - bw / 2, y0, bw, y1 - y0, color(s), 'down', op);
+        if (v >= 0) barMark(g, style, xc(i) - bw / 2, y1, bw, y0 - y1, color(s), 'up', op, y0 - yv(hi));
+        else barMark(g, style, xc(i) - bw / 2, y0, bw, y1 - y0, color(s), 'down', op, yv(lo) - y0);
       }
     });
   }
@@ -263,7 +273,7 @@ export function weeklyCombo(g: Draw, b: Box, slots: readonly WeekSlot[], st: Cha
   for (const t of tgt) if (t) g.line(xc(t.i) - slot / 2 + 2, ry(t.t), xc(t.i) + slot / 2 - 2, ry(t.t), col.target ?? c.target, 0.9, [3, 2.2], 0.85);
   for (const run of runs(slots.map((s, i) => (s.line !== null ? { i, v: s.line } : null)))) {
     const pts = run.items.map((p) => [xc(p.i), ry(p.v)] as [number, number]);
-    if (pts.length > 1) g.path(st.line === 'smooth' ? smoothPath(pts) : polyline(pts), undefined, { color: col.line, width: 1.6, join: 'round', cap: 'round' });
+    if (pts.length > 1) g.path(linePath(st.line, pts), undefined, { color: col.line, width: 1.6, join: 'round', cap: 'round' });
   }
   const over = (s: WeekSlot) => s.line !== null && s.target !== undefined && s.target !== null && s.line > s.target;
   slots.forEach((s, i) => {

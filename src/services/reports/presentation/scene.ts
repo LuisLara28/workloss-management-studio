@@ -76,6 +76,19 @@ export function polyline(points: readonly (readonly [number, number])[], close =
   return d;
 }
 
+/** Steps: each value holds until the next observation (a change that happens at a date, not gradually). */
+export function stepPath(points: readonly (readonly [number, number])[]): Cmd[] {
+  if (!points.length) return [];
+  const d: Cmd[] = [['M', points[0]![0], points[0]![1]]];
+  for (let i = 1; i < points.length; i++) d.push(['L', points[i]![0], points[i - 1]![1]], ['L', points[i]![0], points[i]![1]]);
+  return d;
+}
+
+/** The path of a line in the chosen geometry. */
+export function linePath(style: 'straight' | 'smooth' | 'step', points: readonly (readonly [number, number])[]): Cmd[] {
+  return style === 'smooth' ? smoothPath(points) : style === 'step' ? stepPath(points) : polyline(points);
+}
+
 /** Smooth curve through the points (monotone in x, so it never overshoots between two observations). */
 export function smoothPath(points: readonly (readonly [number, number])[]): Cmd[] {
   const n = points.length;
