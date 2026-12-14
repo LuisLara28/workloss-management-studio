@@ -5,13 +5,14 @@ import {
 } from '@/repositories/productivity.repo';
 import { CONTRACTS, SOURCE_IDS, type SourceId } from './contracts';
 import { discover, isSafeRelative, sha256Hex, type Candidate, type Ignored, type ProductivityFiles } from './files';
-import { evaluate, type Evaluation } from './validate';
+import { evaluate, outranks, type Evaluation } from './validate';
 
 /**
  * Imports every manifest found under the Productivity Reports folder. Per source (one lock each) and in download
- * order: a new valid full-month snapshot becomes active, replacing the previous one of that month (kept as
+ * order: a new valid snapshot of a month becomes active, replacing the previous one of that month (kept as
  * superseded); a file seen before (same folder, or same hash and period) is a no-op; an invalid file is recorded
- * as rejected with its reasons and never counts; an older valid file never displaces a newer active one.
+ * as rejected with its reasons and never counts. Which file of a month counts: the full month over a month to date,
+ * a longer month to date over a shorter one, and otherwise the later download (see outranks).
  */
 
 export type ImportOutcome = 'activated' | 'replaced' | 'unchanged' | 'superseded' | 'rejected' | 'review' | 'failed' | 'skipped';
@@ -146,11 +147,16 @@ async function planImport(db: DbAdapter, ev: Evaluation, runId: string): Promise
   if (!current) {
     return { ev, runId, status: 'active', reason: null, replaces: null, storeRows: true, outcome: 'activated', message: `${label} activated: ${ev.detailRows} detail rows.` };
   }
-  if ((current.downloaded_at ?? '') > (ev.downloadedAt ?? '')) {
+  const mine = { start: ev.periodStart, end: ev.periodEnd, downloadedAt: ev.downloadedAt };
+  const theirs = { start: current.period_start, end: current.period_end, downloadedAt: current.downloaded_at };
+  if (!outranks(mine, theirs)) {
+    const why = ev.partialMonth && current.period_end !== ev.periodEnd
+      ? `snapshot ${current.id} (${current.period_start} to ${current.period_end}) covers more of the month and stays active`
+      : `snapshot ${current.id} downloaded ${current.downloaded_at} is newer and stays active`;
     return {
       ev, runId, status: 'superseded', storeRows: true, replaces: null, outcome: 'superseded',
-      reason: `Valid, but snapshot ${current.id} downloaded ${current.downloaded_at} is newer and stays active.`,
-      message: `${label}: older than the active snapshot ${current.id}; kept for audit, not active.`,
+      reason: `Valid, but ${why}.`,
+      message: `${label}: ${why}; kept for audit, not active.`,
     };
   }
   return {
@@ -176,10 +182,12 @@ async function changeLog(db: DbAdapter, old: SnapshotRow, ev: Evaluation): Promi
 export async function confirmScope(db: DbAdapter, snapshotId: number): Promise<void> {
   const snap = (await db.select<SnapshotRow>('SELECT * FROM prod_snapshots WHERE id = ?', [snapshotId]))[0];
   if (!snap || snap.status !== 'review') throw new Error('Only a snapshot held for review can be confirmed.');
-  if (!snap.period_key) throw new Error('This snapshot does not cover one full calendar month; it cannot become active in v1.');
+  if (!snap.period_key) throw new Error('This snapshot is neither one calendar month nor a month to date; it cannot become active.');
   const current = await activeSnapshot(db, snap.source, snap.period_key);
-  if (current && (current.downloaded_at ?? '') > (snap.downloaded_at ?? '')) {
-    throw new Error(`Snapshot ${current.id}, downloaded ${current.downloaded_at}, is newer and stays active; an older file never replaces it.`);
+  if (current && !outranks({ start: snap.period_start, end: snap.period_end, downloadedAt: snap.downloaded_at }, { start: current.period_start, end: current.period_end, downloadedAt: current.downloaded_at })) {
+    throw new Error(current.period_end === snap.period_end
+      ? `Snapshot ${current.id}, downloaded ${current.downloaded_at}, is newer and stays active; an older file never replaces it.`
+      : `Snapshot ${current.id} (${current.period_start} to ${current.period_end}) covers more of the month and stays active; this file never replaces it.`);
   }
   await db.transaction(confirmScopeStatements(snap, current, runIdNow()));
 }

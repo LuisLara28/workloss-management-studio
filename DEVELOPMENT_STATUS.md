@@ -349,6 +349,16 @@ Report Center and the Coach, and the Flame Coach agreed with the Flame page. Thr
 - Checked in Chrome with blur on: the old code leaves the panel under the card (elementFromPoint), the new one puts it
   on top; choose/keep open, outside click, Escape, glass material and upward flip checked. 485 tests passed.
 
+### 1.15.0 — Month-to-date productivity snapshots (done)
+
+- `validate.ts`: `monthToDate(start, end)` gives YYYY-MM for day 1 up to an earlier day of the same month; the
+  evaluation's `periodKey` is the full month or the month to date, and `partialMonth` marks the latter.
+- `outranks(a, b)` decides which file of a source and month is active: full month over month to date, longer month to
+  date over shorter, then the later download (the previous rule). Used by the importer and by scope confirmation.
+- Snapshots table labels a month to date "Month YYYY · to D".
+- Test: activation, longer replaces shorter, shorter later download is superseded, full month replaces, a late month to
+  date never replaces the full month, one active snapshot. 486 tests passed.
+
 ## Known issues
 
 - A Tauri development build cannot be run in this cloud workspace; installed-build checks (CSP media, WebGL) need the plant computer.

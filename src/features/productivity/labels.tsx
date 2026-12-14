@@ -39,7 +39,7 @@ export const TRUST_LABEL: Record<Trust, string> = {
 export const TRUST_HELP: Record<Trust, string> = {
   verified: 'Active. Every row passed the checks of the specification (hash, header, dates, plant, record count).',
   confirmed: 'Active. Every row passed the checks; the Cognos filter scope was confirmed by a person, not by the export itself.',
-  review: 'Held. Valid rows, but not a full calendar month or its scope is not confirmed. Not counted.',
+  review: 'Held. Valid rows, but the period is not a calendar month or a month to date, or its scope is not confirmed. Not counted.',
   rejected: 'Failed a check. Kept with its reasons only; never counted.',
   superseded: 'Valid, replaced by a newer download of the same month. Kept for audit; not counted.',
 };

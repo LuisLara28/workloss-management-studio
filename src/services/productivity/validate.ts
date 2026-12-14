@@ -66,8 +66,10 @@ export interface Evaluation {
   sizeBytes: number | null;
   periodStart: string | null;
   periodEnd: string | null;
-  /** YYYY-MM when the requested period is one full calendar month; only those can be active in v1. */
+  /** YYYY-MM when the period is one full calendar month or a month to date (day 1 up to a day of that month). */
   periodKey: string | null;
+  /** True for a month to date: it counts for its month until a longer month to date or the full month replaces it. */
+  partialMonth: boolean;
   downloadedAt: string | null;
   scope: 'row_verified' | 'manually_confirmed' | null;
   outcome: 'valid' | 'rejected' | 'review';
@@ -98,6 +100,24 @@ export function fullMonth(start: string, end: string): string | null {
   const expected = `${start.slice(0, 7)}-${String(lastDayOfMonth(y, m)).padStart(2, '0')}`;
   return end === expected ? start.slice(0, 7) : null;
 }
+/** YYYY-MM when start..end runs from day 1 to an earlier day of the same month (a month to date), else null. */
+export function monthToDate(start: string, end: string): string | null {
+  if (!validDate(start) || !validDate(end) || start.slice(8) !== '01' || end.slice(0, 7) !== start.slice(0, 7) || end < start) return null;
+  return fullMonth(start, end) ? null : start.slice(0, 7);
+}
+
+/**
+ * Which of two valid files of the same source and month counts: a full month beats a month to date, a longer month
+ * to date beats a shorter one, and between equal periods the later download wins (an older file never displaces a newer).
+ */
+export function outranks(a: { start: string | null; end: string | null; downloadedAt: string | null }, b: { start: string | null; end: string | null; downloadedAt: string | null }): boolean {
+  const aFull = Boolean(a.start && a.end && fullMonth(a.start, a.end));
+  const bFull = Boolean(b.start && b.end && fullMonth(b.start, b.end));
+  if (aFull !== bFull) return aFull;
+  if (!aFull && (a.end ?? '') !== (b.end ?? '')) return (a.end ?? '') > (b.end ?? '');
+  return (a.downloadedAt ?? '') >= (b.downloadedAt ?? '');
+}
+
 /** Calendar days of start..end, as ISO dates (no time zone involved). */
 export function daysBetween(start: string, end: string): string[] {
   const out: string[] = [];
@@ -178,7 +198,7 @@ export function evaluate(input: EvaluateInput): Evaluation {
   const ev: Evaluation = {
     source: input.source, folder: input.folder, manifest: null, manifestText: input.manifestText, fileName: null,
     sha256: input.sha256, sizeBytes: input.data?.length ?? null, periodStart: null, periodEnd: null, periodKey: null, downloadedAt: null,
-    scope: null, outcome: 'rejected', reason: null, issues: [], header: [], rows: [], physicalRows: 0, detailRows: 0, excludedRows: 0,
+    partialMonth: false, scope: null, outcome: 'rejected', reason: null, issues: [], header: [], rows: [], physicalRows: 0, detailRows: 0, excludedRows: 0,
     observedMin: null, observedMax: null, anomalies: [],
   };
   const reject = (reason: string, issues: ValidationIssue[] = []) => {
@@ -213,7 +233,8 @@ export function evaluate(input: EvaluateInput): Evaluation {
   if (/^\d{4}-\d{2}-\d{2}_\d{4}-\d{2}-\d{2}$/.test(periodDir) && periodDir !== `${m.requested_start}_${m.requested_end}`) {
     return reject(`The folder ${periodDir} does not match the requested period ${m.requested_start} to ${m.requested_end}.`);
   }
-  ev.periodKey = fullMonth(m.requested_start, m.requested_end);
+  ev.periodKey = fullMonth(m.requested_start, m.requested_end) ?? monthToDate(m.requested_start, m.requested_end);
+  ev.partialMonth = ev.periodKey !== null && !fullMonth(m.requested_start, m.requested_end);
 
   // File integrity -----------------------------------------------------------------------------------------
   if (!input.data) return reject(`The data file ${m.file} named by the manifest is missing.`);
@@ -301,13 +322,13 @@ export function evaluate(input: EvaluateInput): Evaluation {
     }
   }
 
-  // Scope and period: only full calendar months with a verified or confirmed scope become active in v1.
+  // Scope and period: a calendar month, or a month to date, with a verified or confirmed scope can become active.
   if (contract.dateKeys.length) ev.scope = 'row_verified';
   else if (m.manual_filter_confirmation === true) ev.scope = 'manually_confirmed';
   ev.outcome = 'valid';
   if (!ev.periodKey) {
     ev.outcome = 'review';
-    ev.reason = `The period ${m.requested_start} to ${m.requested_end} is not one full calendar month; it is staged for review so it cannot be counted twice.`;
+    ev.reason = `The period ${m.requested_start} to ${m.requested_end} is neither one calendar month nor a month to date from day 1; it is staged for review so it cannot be counted twice.`;
   } else if (!ev.scope) {
     ev.outcome = 'review';
     ev.reason = 'This source has no row-level date, plant or machine and the manifest does not confirm the filters. Confirm the scope before it counts.';

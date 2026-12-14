@@ -11,7 +11,7 @@ import { discover } from '@/services/productivity/files';
 import { confirmScope, importProductivity } from '@/services/productivity/importer';
 import { flameOee, flameOeeFrom } from '@/services/productivity/kpi';
 import { decodeUtf16Le, parseTsv } from '@/services/productivity/tsv';
-import { checkHeader, fullMonth } from '@/services/productivity/validate';
+import { checkHeader, fullMonth, monthToDate, outranks } from '@/services/productivity/validate';
 import { acquireLock, activeCounts, listSnapshots, sourceRows } from '@/repositories/productivity.repo';
 
 /** Synthetic Cognos-like exports (UTF-16 LE + BOM, tab separated) for every failure path of spec section 7.2. */
@@ -75,6 +75,16 @@ describe('UTF-16 tab-separated parser', () => {
     expect(fullMonth('2026-11-01', '2026-11-30')).toBe('2026-11');
     expect(fullMonth('2026-02-01', '2026-02-28')).toBe('2026-02');
     expect(fullMonth('2026-10-15', '2026-11-14')).toBeNull();
+    expect(monthToDate('2026-12-01', '2026-12-13')).toBe('2026-12');
+    expect(monthToDate('2026-12-01', '2026-12-01')).toBe('2026-12');
+    expect(monthToDate('2026-11-01', '2026-11-30')).toBeNull();
+    expect(monthToDate('2026-12-02', '2026-12-13')).toBeNull();
+    expect(monthToDate('2026-11-01', '2026-12-13')).toBeNull();
+    const p = (start: string, end: string, downloadedAt: string) => ({ start, end, downloadedAt });
+    expect(outranks(p('2026-12-01', '2026-12-31', '2027-01-02'), p('2026-12-01', '2026-12-30', '2026-12-31'))).toBe(true);
+    expect(outranks(p('2026-12-01', '2026-12-30', '2027-01-05'), p('2026-12-01', '2026-12-31', '2027-01-02'))).toBe(false);
+    expect(outranks(p('2026-12-01', '2026-12-14', '2026-12-15'), p('2026-12-01', '2026-12-13', '2026-12-14'))).toBe(true);
+    expect(outranks(p('2026-12-01', '2026-12-12', '2026-12-20'), p('2026-12-01', '2026-12-13', '2026-12-14'))).toBe(false);
   });
   it('discovers manifests only in the five source folders', () => {
     const { candidates, ignored } = discover([
@@ -151,6 +161,40 @@ describe('snapshot lifecycle', () => {
     expect(r.results.map((x) => x.outcome).sort()).toEqual(['activated', 'review']);
     const [k] = await flameOee(db, {});
     expect(k!.rows).toBe(1);
+  });
+
+  it('counts a month to date until a longer one or the full month replaces it, and never lets it replace the full month', async () => {
+    const OEE = (start: string, end: string, downloaded: string, records: number) => ({ report: 'OEE Report', ...month(start, end, downloaded, records) });
+    write('oee/2026-09-01_2026-09-13/20260914_080000_p13', oeeCsv([oeeRow()]), OEE('2026-09-01', '2026-09-13', '2026-09-14T08:00:00', 1));
+    let r = await importAll();
+    expect(r.results[0]!.outcome).toBe('activated');
+    expect((await flameOee(db, {}))[0]!.rows).toBe(1);
+
+    write('oee/2026-09-01_2026-09-14/20260915_080000_p14', oeeCsv([oeeRow(), oeeRow({ RunDate: '2026-09-14', OrdNum: '1200000002' })]), OEE('2026-09-01', '2026-09-14', '2026-09-15T08:00:00', 2));
+    r = await importAll();
+    expect(r.results.find((x) => x.folder.endsWith('_p14'))!.outcome).toBe('replaced');
+    expect(await statusOf('_p13')).toBe('superseded');
+    expect((await flameOee(db, {}))[0]!.rows).toBe(2);
+
+    // A shorter month to date downloaded later does not take over.
+    write('oee/2026-09-01_2026-09-12/20260916_080000_p12', oeeCsv([oeeRow()]), OEE('2026-09-01', '2026-09-12', '2026-09-16T08:00:00', 1));
+    r = await importAll();
+    expect(r.results.find((x) => x.folder.endsWith('_p12'))!.outcome).toBe('superseded');
+    expect(await statusOf('_p14')).toBe('active');
+
+    write('oee/2026-09-01_2026-09-30/20261002_080000_full', oeeCsv([oeeRow(), oeeRow({ OrdNum: '1200000002' }), oeeRow({ RunDate: '2026-09-29', OrdNum: '1200000003' })]), OEE('2026-09-01', '2026-09-30', '2026-10-02T08:00:00', 3));
+    r = await importAll();
+    expect(r.results.find((x) => x.folder.endsWith('_full'))!.outcome).toBe('replaced');
+    expect((await flameOee(db, {}))[0]!.rows).toBe(3);
+
+    // A month to date downloaded after the full month never replaces it.
+    write('oee/2026-09-01_2026-09-29/20261003_080000_late', oeeCsv([oeeRow()]), OEE('2026-09-01', '2026-09-29', '2026-10-03T08:00:00', 1));
+    r = await importAll();
+    expect(r.results.find((x) => x.folder.endsWith('_late'))!.outcome).toBe('superseded');
+    expect(await statusOf('_full')).toBe('active');
+    expect((await flameOee(db, {}))[0]!.rows).toBe(3);
+    const active = (await listSnapshots(db)).filter((x) => x.status === 'active');
+    expect(active).toHaveLength(1);
   });
 
   it('replaces the active month with a newer valid file, keeps the old one as superseded and logs the change', async () => {

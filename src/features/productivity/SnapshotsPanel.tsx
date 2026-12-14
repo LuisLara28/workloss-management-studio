@@ -6,6 +6,7 @@ import { DataTable } from '@/components/ui/data-table';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Segmented } from '@/components/ui/segmented';
 import type { SnapshotListRow } from '@/repositories/productivity.repo';
+import { fullMonth } from '@/services/productivity/validate';
 import { SnapshotSheet } from './Drilldowns';
 import { SOURCE_LABEL, TrustBadge, count, monthLabel, trustOf } from './labels';
 import { useSnapshots } from './state';
@@ -20,7 +21,13 @@ export function SnapshotsPanel() {
   const rows = (snaps.data ?? []).filter((s) => show === 'all' || s.status === show);
   const columns: ColumnDef<SnapshotListRow, unknown>[] = [
     { header: 'Source', accessorFn: (s) => SOURCE_LABEL[s.source], id: 'source' },
-    { header: 'Month', accessorFn: (s) => s.period_key ?? `${s.period_start ?? '?'} to ${s.period_end ?? '?'}`, id: 'month', cell: (c) => (c.row.original.period_key ? monthLabel(c.row.original.period_key) : <span className="text-ink-3">{c.getValue() as string}</span>) },
+    { header: 'Month', accessorFn: (s) => s.period_key ?? `${s.period_start ?? '?'} to ${s.period_end ?? '?'}`, id: 'month', cell: (c) => {
+      const s = c.row.original;
+      if (!s.period_key) return <span className="text-ink-3">{c.getValue() as string}</span>;
+      // A month to date counts until a longer one or the full month replaces it: say how far it reaches.
+      const partial = s.period_start && s.period_end && !fullMonth(s.period_start, s.period_end);
+      return partial ? <span>{monthLabel(s.period_key)} <span className="text-ink-3">· to {s.period_end!.slice(8).replace(/^0/, '')}</span></span> : monthLabel(s.period_key);
+    } },
     { header: 'Status', accessorFn: (s) => trustOf(s), id: 'status', cell: (c) => <TrustBadge trust={trustOf(c.row.original)} /> },
     { header: 'Detail rows', accessorKey: 'detail_rows', meta: { align: 'right' }, cell: (c) => count(c.row.original.detail_rows) },
     { header: 'Kept out', accessorKey: 'excluded_rows', meta: { align: 'right' }, cell: (c) => count(c.row.original.excluded_rows) },

@@ -1,5 +1,17 @@
 # Release notes
 
+## 1.15.0 — 2026-12-14 (branch `manufacturing-expansion`, current month of productivity)
+
+- **The current month counts before it closes.** A productivity file from day 1 up to a day of the same month
+  (a "month to date", for example Dec 1 to Dec 13) is now imported as that month's data instead of being held for
+  review. A longer month to date replaces a shorter one, and the full month replaces any month to date when it
+  arrives; a month to date never replaces the full month. Only one file per source and month counts, so nothing is
+  counted twice; replaced files stay as superseded for audit.
+- Productivity Data shows a month to date as "December 2026 · to 13".
+- Pairs with Cognos Data Manager V15, which downloads OEE and Machine Run Details from day 1 to yesterday once a day.
+- No database change (schema 19). Calculations and formulas are unchanged; files that are neither a calendar month nor
+  a month to date are still held for review.
+
 ## 1.14.2 — 2026-12-14 (branch `manufacturing-expansion`, dropdowns above cards)
 
 - **Dropdowns no longer hide behind cards.** With glass materials (blur), each surface draws in its own layer, so a
