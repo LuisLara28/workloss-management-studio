@@ -76,6 +76,7 @@ void sceneTrace(vec3 ro,vec3 rd){
  // Lamp posts along the lane.
  for(int i=0;i<5;i++){float x=-2.4+float(i)*1.2;block(ro,rd,vec3(x,.32,2.36),vec3(.016,.32,.016),7.);block(ro,rd,vec3(x,.655,2.36),vec3(.05,.016,.05),10.);}
 }
+float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 void main(){
  vec2 uv=gl_FragCoord.xy/uResolution;
  vec2 sc=(2.*gl_FragCoord.xy-uResolution)/uResolution.y;
@@ -91,7 +92,9 @@ void main(){
  float id=materialId,dist=nearest;
  vec3 n=hitNormal,hc=hitCenter,hs=hitSize,pos=ro+rd*dist;
 
- vec3 night=mix(vec3(.025,.042,.065),uBase,.55);
+ vec3 night=mix(vec3(.045,.075,.125),uBase,.4);
+ // Dusk: warm light low on the horizon, deep blue above (dark mode only).
+ night+=vec3(.30,.15,.05)*pow(1.-uv.y,3.)*.22*(.6+.4*uIntensity);
  vec3 day=mix(vec3(.78,.85,.89),uBase,.65);
  vec3 bg=mix(day,night,uDark);
  float halo=exp(-dot(sc-vec2(aspect*.38,-.14),sc-vec2(aspect*.38,-.14))*.48);
@@ -101,7 +104,8 @@ void main(){
  vec3 amber=mix(vec3(.96,.62,.28),uAccent,.22);
  vec3 col=bg;
  if(id>0.){
-  vec3 steel=mix(vec3(.61,.69,.74),vec3(.17,.24,.31),uDark);
+  vec3 steel=mix(vec3(.61,.69,.74),vec3(.12,.17,.24),uDark);
+  vec3 emissive=vec3(0.);
   vec3 m=steel;
   if(id<1.5)m=mix(vec3(.51,.59,.65),vec3(.075,.12,.18),uDark);
   else if(id<2.5)m=mix(vec3(.69,.74,.76),vec3(.12,.17,.22),uDark);
@@ -132,8 +136,25 @@ void main(){
   if(id>2.5&&id<3.5&&n.y<.5){
    float seam=abs(fract(along*4.)-.5);
    col*=mix(.75,1.,smoothstep(.015,.055,seam));
-   float row=abs(local.y-.32),pane=abs(fract(along*2.1)-.5);
-   if(row<.17&&pane<.36)col=mix(col,amber*(.45+.35*uIntensity),.76);
+  }
+  // Window grid, floor by floor: at dusk most windows glow warm, a few stay dark; by day they read as glass.
+  bool facade=n.y<.5&&((id>2.5&&id<3.5)||(id>6.5&&id<7.5&&hs.x>.3)||(id>5.5&&id<6.5&&local.y>.15));
+  if(facade&&pos.y>.07){
+   float fh=id>6.5?.15:.2;
+   float fy=pos.y/fh, row=fract(fy), fl=floor(fy);
+   float cw=id>6.5?.13:.2;
+   float cx=along/cw, cell=fract(cx), ci=floor(cx);
+   float frame=step(.2,row)*step(row,.8)*step(.16,cell)*step(cell,.84);
+   float on=step(.3,hash(vec2(ci,fl)+hc.xz*7.13));
+   float warm=.75+.5*hash(vec2(fl*1.7,ci)+3.1);
+   vec3 glassCol=mix(vec3(.34,.42,.50),vec3(.05,.08,.13),uDark);
+   vec3 lamp=mix(vec3(1.,.58,.26),amber,.35)*warm*(1.05+.55*uIntensity);
+   vec3 w=mix(glassCol,lamp,on*uDark);
+   col=mix(col,w,frame*.92);
+   // A soft halo on the wall around each lit window, so windows glow rather than read as flat squares.
+   float dWin=max(max(abs(cell-.5)-.34,0.),max(abs(row-.5)-.3,0.));
+   col+=lamp*exp(-dWin*22.)*(1.-frame)*on*uDark*.28;
+   emissive+=lamp*frame*on*uDark;
   }
   if(id>4.5&&id<5.5){
    float divider=abs(fract(pos.x*4.)-.5);
@@ -171,6 +192,8 @@ void main(){
   float depth=clamp((dist-15.)/6.,0.,1.);
   float fog=uFog*(.18+.62*depth)+uFog*.22*(1.-smoothstep(0.,1.1,pos.y));
   col=mix(col,haze,clamp(fog,0.,.8));
+  // Lit windows keep their glow through the haze (a light source, not a lit surface).
+  col+=emissive*clamp(fog,0.,.8)*.7;
  }
  col=mix(bg,col,smoothstep(.06,.39,uv.x));
  float grain=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5;

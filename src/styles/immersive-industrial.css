@@ -91,6 +91,20 @@ html[data-style='immersive-industrial'] .wms-card-header h2 { font-size: 13.5px;
 html[data-style='immersive-industrial'] .wms-kpi.wms-metric-tile { justify-content: space-between; }
 html[data-style='immersive-industrial'] .wms-kpi > div:nth-child(2) > p:first-child { font-size: clamp(22px, 1.9vw, 30px); letter-spacing: -0.03em; }
 
+/* Readout: the headline figure in a dot-matrix face, like an LED display (Doto, OFL). Only the large figure: at tile
+   sizes the dots stop reading as digits. */
+html[data-style='immersive-industrial'] .wms-hero-value {
+  font-family: 'Doto', var(--font-mono, ui-monospace), monospace;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+html[data-style='immersive-industrial'][data-theme='dark'] .wms-hero-value { text-shadow: 0 0 18px color-mix(in srgb, var(--ii-amber) 22%, transparent); }
+
+/* Lines glow softly, like a trace on a control-room display. */
+html[data-style='immersive-industrial'][data-theme='dark'] .recharts-line-curve { filter: drop-shadow(0 0 3px color-mix(in srgb, var(--chart-line) 55%, transparent)); }
+
 /* Charts: steel grid, quiet axes. */
 html[data-style='immersive-industrial'] .recharts-cartesian-grid line { stroke: color-mix(in srgb, var(--ii-hair) 75%, transparent); stroke-dasharray: 2 5; }
 html[data-style='immersive-industrial'] .recharts-cartesian-axis-tick-value { fill: var(--ink-3); }

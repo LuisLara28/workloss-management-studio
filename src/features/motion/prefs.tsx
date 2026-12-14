@@ -163,7 +163,8 @@ export function effectivePrefs(store: MotionStore, style: Appearance['style']): 
   const own = store.themes[style];
   if (own) return own;
   // The two scene themes start with their own background; the others with Static.
-  if (style === 'immersive-industrial') return { ...DEFAULT_MOTION, background: 'industrial-landscape', opacity: 0.9, intensity: 0.65, speed: 0.85 };
+  // Closer camera and some haze: the campus fills the frame at dusk, like an architectural night view.
+  if (style === 'immersive-industrial') return { ...DEFAULT_MOTION, background: 'industrial-landscape', opacity: 0.9, intensity: 0.65, speed: 0.85, sceneScale: 1.3, atmosphere: 0.45 };
   if (style === 'frosted') return { ...DEFAULT_MOTION, background: 'frost', opacity: 1, intensity: 0.6, speed: 0.8, glass: true, cardOpacity: 0.7 };
   return DEFAULT_MOTION;
 }
