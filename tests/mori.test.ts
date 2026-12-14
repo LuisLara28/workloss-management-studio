@@ -6,7 +6,7 @@ import { animationMode, blinkLength, gazeOffset, nextBlinkDelays } from '@/featu
 import { ASSISTANT_STATES, EXPRESSIONS, STATE_LABEL, TRANSIENT } from '@/features/assistant/character/expressions';
 import { detailFor, expressionVars, MoriCharacter } from '@/features/assistant/character/MoriCharacter';
 import { SKIN_PALETTES, SKINS, skinPalette, STATE_COLORS } from '@/features/assistant/character/skins';
-import { shouldNotify, type AssistantInsight } from '@/features/assistant/insights';
+import { shouldNotify, type AssistantInsight } from '@/services/assistant/insights';
 import { DEFAULT_ASSISTANT, parseAssistantPrefs } from '@/features/assistant/preferences';
 
 const ids = (svg: string) => [...svg.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]!);
@@ -121,7 +121,7 @@ describe('insight notifications (Phase B integration point)', () => {
   const insight = (over: Partial<AssistantInsight> = {}): AssistantInsight => ({
     id: 'i1', ruleId: 'overdue-action', type: 'action', severity: 'act', origin: 'rule', module: 'actions',
     entity: { kind: 'action', id: 7, label: 'A-0007' }, range: null, scope: 'open actions', trigger: 'due date passed', evidence: [],
-    explanation: '', nextStep: '', createdAt: '2026-12-14T10:00:00Z', fingerprint: 'f1', read: false, dismissed: false, ...over,
+    explanation: '', nextStep: '', createdAt: '2026-12-14T10:00:00Z', fingerprint: 'f1', read: false, dismissed: false, title: '3 actions overdue', ...over,
   });
   const H = 3600_000;
   it('does not repeat an unchanged issue inside the cooldown or after it was dismissed', () => {

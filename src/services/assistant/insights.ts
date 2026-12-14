@@ -1,9 +1,13 @@
 /**
- * Phase B integration point (brief section 15): the shape of a traceable local insight, and when one may be shown
- * again. Nothing produces these yet; the Coach findings shown in the panel today come from services/coach.
+ * A traceable local insight (MORI brief section 15) and when it may interrupt again. Produced by the rule engine in
+ * ./rules.ts from the app's own repositories and formulas; nothing here calls an external service.
  */
 export type InsightSeverity = 'info' | 'watch' | 'act' | 'critical';
 export type InsightOrigin = 'rule' | 'calculation' | 'user' | 'evidence' | 'ai';
+export const ORIGIN_LABEL: Record<InsightOrigin, string> = {
+  rule: 'Local rule', calculation: 'Calculation engine', user: 'Your observation', evidence: 'Historical evidence', ai: 'AI interpretation',
+};
+export const SEVERITY_RANK: Record<InsightSeverity, number> = { info: 0, watch: 1, act: 2, critical: 3 };
 
 export interface AssistantInsight {
   id: string;
@@ -25,6 +29,11 @@ export interface AssistantInsight {
   read: boolean;
   dismissed: boolean;
   resolved?: boolean;
+  /** Where to look: a page, an investigation step, or an action to open. */
+  link?: { to?: string; action?: number; label: string };
+  /** Short facts behind the finding (label, value). */
+  facts?: { label: string; value: string }[];
+  title: string;
 }
 
 export interface NotificationRecord { ruleId: string; entityKey: string; fingerprint: string; shownAt: number; dismissed: boolean }

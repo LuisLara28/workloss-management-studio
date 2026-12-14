@@ -93,3 +93,18 @@ body:has([role='dialog']) .mori-companion { opacity: 0; pointer-events: none; tr
 .wms-shell[data-workspace='immersive'] .mori-companion { bottom: 8px; }
 .mori-panel-hero { background: radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, #72B6D2 10%, transparent), transparent 60%); }
 @media (prefers-reduced-motion: reduce) { .mori-companion { transition: none; } }
+.mori-companion-button { position: relative; }
+.mori-badge {
+  position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px;
+  display: grid; place-items: center; font-size: 10px; font-weight: 600; line-height: 1;
+  background: var(--bad, #d1557f); color: #fff; box-shadow: 0 0 0 2px var(--canvas, #0b1218);
+}
+.mori-bubble {
+  position: absolute; bottom: calc(100% + 10px); width: 288px; padding: 10px 12px; border-radius: 14px;
+  background: var(--surface); border: 1px solid var(--line-strong); box-shadow: 0 12px 32px rgb(0 0 0 / 0.25);
+  animation: mori-bubble-in 220ms cubic-bezier(.2, .8, .3, 1) both;
+}
+.mori-companion[data-corner='bottom-right'] .mori-bubble { right: 0; }
+.mori-companion[data-corner='bottom-left'] .mori-bubble { left: 0; }
+@keyframes mori-bubble-in { from { opacity: 0; transform: translateY(6px) scale(0.98); } }
+@media (prefers-reduced-motion: reduce) { .mori-bubble { animation: none; } }

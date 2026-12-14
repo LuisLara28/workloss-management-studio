@@ -7,7 +7,9 @@ import { ASSISTANT_STATES, STATE_LABEL, type AssistantState } from '@/features/a
 import { MoriCharacter } from '@/features/assistant/character/MoriCharacter';
 import { SKIN_INFO, SKIN_PALETTES, SKINS, type SkinId } from '@/features/assistant/character/skins';
 import { LiveMori } from '@/features/assistant/components/LiveMori';
-import { PRESENTATION_INFO, PRESENTATIONS, type Presentation } from '@/features/assistant/preferences';
+import { MODE_INFO, MODES, MODULE_MODE_DEFAULTS, PRESENTATION_INFO, PRESENTATIONS, modeFor, type AssistantMode, type Presentation } from '@/features/assistant/preferences';
+import { ROUTES } from '@/app/routes';
+import { RULE_CATEGORIES, RULES, type RuleCategory } from '@/services/assistant/rules';
 import { cn } from '@/utils/cn';
 import { SettingsCard } from './GeneralSettings';
 
@@ -35,8 +37,8 @@ function Stage({ children, className }: { children: ReactNode; className?: strin
 }
 
 /**
- * Settings › Assistant Studio (brief section 27), Phase A: the character and its animation, plus a playground with
- * every state, skin and size. Behaviour, engineering checks, AI and history arrive with the later phases; the AI
+ * Settings › Assistant Studio (brief section 27): the character and its animation, behaviour and checks, plus a playground with
+ * every state, skin and size. Conversation with an AI provider is a later phase; the AI
  * provider itself is already configured in Settings › AI Coach.
  */
 export function AssistantStudio() {
@@ -115,6 +117,66 @@ export function AssistantStudio() {
           </label>
         </div>
         <div className="mt-3 flex gap-2"><Button size="sm" variant="ghost" onClick={a.reset}>Reset Assistant Studio</Button></div>
+      </SettingsCard>
+
+      <SettingsCard title="Behaviour" description="How much MORI speaks up. Findings come from local rules on this computer; a note is short, waits while you type or a dialog is open, and is never repeated for an unchanged issue within the cooldown.">
+        <div className="space-y-4">
+          <Field label="Mode" hint={MODE_INFO[p.mode].text}>
+            <Segmented label="Mode" value={p.mode} onChange={(v: AssistantMode) => a.update({ mode: v })} options={MODES.map((m) => ({ value: m, label: MODE_INFO[m].label }))} />
+          </Field>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <Field label="Notes from" hint="The mode can only raise this.">
+              <Select value={p.minSeverity} onChange={(e) => a.update({ minSeverity: e.target.value as typeof p.minSeverity })}>
+                <option value="watch">Keep an eye on</option><option value="act">Worth acting on</option><option value="critical">Critical only</option>
+              </Select>
+            </Field>
+            <Field label="Repeat an unchanged finding after">
+              <Select value={String(p.cooldownHours)} onChange={(e) => a.update({ cooldownHours: Number(e.target.value) })}>
+                {[4, 8, 24, 72, 168].map((h) => <option key={h} value={h}>{h < 24 ? `${h} hours` : h === 24 ? '1 day' : h === 72 ? '3 days' : '1 week'}</option>)}
+              </Select>
+            </Field>
+            <Field label="Warn about deadlines">
+              <Select value={String(p.deadlineDays)} onChange={(e) => a.update({ deadlineDays: Number(e.target.value) })}>
+                {[1, 2, 3, 5, 7, 14].map((d) => <option key={d} value={d}>{d === 1 ? '1 day before' : `${d} days before`}</option>)}
+              </Select>
+            </Field>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <Switch label="Do not disturb" checked={p.dnd} onChange={(v) => a.update({ dnd: v })} />
+            {p.snoozeUntil && Date.parse(p.snoozeUntil) > Date.now() ? <span className="text-ink-2">Snoozed until {new Date(p.snoozeUntil).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} <Button size="sm" variant="ghost" onClick={() => a.update({ snoozeUntil: null })}>End snooze</Button></span> : null}
+          </div>
+          <details className="rounded-lg border border-line p-3">
+            <summary className="cursor-pointer text-xs font-medium">Per module{Object.values(p.moduleModes).some((v) => v !== 'default') ? ' · some are changed' : ''}</summary>
+            <p className="mt-1 text-2xs text-ink-3">With Coach as the mode, Investigations and Actions get Proactive help, Reports Observer and Settings Silent. Hidden leaves MORI out of that module.</p>
+            <div className="mt-2 grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
+              {ROUTES.map((r) => (
+                <label key={r.id} className="flex items-center justify-between gap-3 text-xs">
+                  <span>{r.label}</span>
+                  <select value={p.moduleModes[r.id] ?? 'default'} onChange={(e) => a.update({ moduleModes: { ...p.moduleModes, [r.id]: e.target.value as AssistantMode | 'hidden' | 'default' } })} aria-label={`MORI on ${r.label}`} className="h-7 rounded border border-line bg-surface px-1.5 text-2xs">
+                    <option value="default">Default ({MODE_INFO[(p.mode === 'coach' ? (MODULE_MODE_DEFAULTS[r.id] as AssistantMode | undefined) : undefined) ?? p.mode].label})</option>
+                    {MODES.map((m) => <option key={m} value={m}>{MODE_INFO[m].label}</option>)}
+                    <option value="hidden">Hidden</option>
+                  </select>
+                </label>
+              ))}
+            </div>
+            <p className="mt-2 text-2xs text-ink-3">In effect on Overview: {(() => { const m = modeFor(p, 'overview'); return m === 'hidden' ? 'Hidden' : MODE_INFO[m].label; })()}.</p>
+          </details>
+        </div>
+      </SettingsCard>
+
+      <SettingsCard title="Checks" description="The local rules MORI runs. Each finding names its rule, scope, period and the records behind it. Turning a rule off hides its findings and notes; it does not change any data.">
+        <div className="grid gap-x-8 gap-y-3 md:grid-cols-2">
+          {(Object.keys(RULE_CATEGORIES) as RuleCategory[]).map((c) => (
+            <div key={c}>
+              <p className="mb-1 text-xs font-medium">{RULE_CATEGORIES[c]}</p>
+              {RULES.filter((r) => r.category === c).map((r) => (
+                <Switch key={r.id} label={r.label} checked={!p.disabledRules.includes(r.id)} onChange={(on) => a.update({ disabledRules: on ? p.disabledRules.filter((x) => x !== r.id) : [...p.disabledRules, r.id] })} />
+              ))}
+            </div>
+          ))}
+        </div>
+        <p className="mt-3 text-2xs text-ink-3">MORI never verifies a root cause, approves a handover, closes an investigation or changes a record by itself. Completed actions are not counted as effective until their effect is checked.</p>
       </SettingsCard>
 
       <SettingsCard title="Playground" description="Every state, skin and size side by side, to check the character. Click a state to preview it large above.">

@@ -2,8 +2,17 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { getDb } from '@/database/client';
 import { useImportRun } from '@/features/productivity/state';
 import { getRawSetting, setSetting } from '@/repositories/settings.repo';
+import type { AssistantInsight } from '@/services/assistant/insights';
+import { syncNotes, type NoteRecord } from '@/services/assistant/notes';
+import type { ActionReview } from '@/services/assistant/rules';
 import { TRANSIENT, type AssistantState } from './character/expressions';
 import { ASSISTANT_LOCAL_KEY, ASSISTANT_SETTING_KEY, parseAssistantPrefs, type AssistantPrefs } from './preferences';
+
+const NOTES_SETTING_KEY = 'assistant.notes';
+const NOTES_LOCAL_KEY = 'wms.assistant.notes';
+
+/** Result of the last run of the local rules. */
+export interface EngineRun { insights: AssistantInsight[]; review: ActionReview | null; ranAt: number }
 
 /**
  * One assistant for the whole app (brief section 11): its preferences, whether the panel is open, and the state the
@@ -27,6 +36,16 @@ interface AssistantCtx {
   raise: (state: AssistantState) => () => void;
   /** Shows a state once (celebrating, blinking), then goes back. */
   pulse: (state: AssistantState) => void;
+  /** Local findings and what the user did with them. */
+  run: EngineRun | null;
+  setRun: (run: EngineRun) => void;
+  notes: NoteRecord[];
+  editNotes: (ids: readonly string[], patch: Partial<Pick<NoteRecord, 'read' | 'reviewed' | 'dismissed'>>) => void;
+  markShown: (insight: AssistantInsight) => void;
+  clearHistory: () => void;
+  /** Ask the engine for a fresh run (panel open, "Run checks now"). */
+  refreshKey: number;
+  refresh: () => void;
 }
 const Ctx = createContext<AssistantCtx | null>(null);
 
@@ -45,8 +64,22 @@ function readLocal(): AssistantPrefs {
   }
 }
 
+function readNotes(): NoteRecord[] {
+  try {
+    const raw = localStorage.getItem(NOTES_LOCAL_KEY);
+    const v: unknown = raw ? JSON.parse(raw) : [];
+    return Array.isArray(v) ? (v as NoteRecord[]) : [];
+  } catch {
+    return [];
+  }
+}
+
 export function AssistantProvider({ children }: { children: ReactNode }) {
   const [prefs, setPrefs] = useState<AssistantPrefs>(readLocal);
+  const [run, setRunState] = useState<EngineRun | null>(null);
+  const [notes, setNotes] = useState<NoteRecord[]>(readNotes);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const notesTimer = useRef<number | null>(null);
   const [panelOpen, setPanelOpen] = useState(false);
   const [signals, setSignals] = useState<Signal[]>([]);
   const [pulse, setPulse] = useState<AssistantState | null>(null);
@@ -58,12 +91,25 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
     let alive = true;
     void (async () => {
       try {
-        const stored = await getRawSetting(await getDb(), ASSISTANT_SETTING_KEY);
+        const db = await getDb();
+        const [stored, storedNotes] = await Promise.all([getRawSetting(db, ASSISTANT_SETTING_KEY), getRawSetting(db, NOTES_SETTING_KEY)]);
         if (alive && stored) setPrefs(parseAssistantPrefs(stored));
+        if (alive && Array.isArray(storedNotes)) setNotes(storedNotes as NoteRecord[]);
       } catch { /* database not ready: keep the local copy */ }
     })();
     return () => { alive = false; };
   }, []);
+
+  // Notes are saved like preferences: a local copy at once, the database a moment later.
+  const saveNotes = useCallback((next: NoteRecord[]) => {
+    try { localStorage.setItem(NOTES_LOCAL_KEY, JSON.stringify(next)); } catch { /* storage unavailable */ }
+    if (notesTimer.current) window.clearTimeout(notesTimer.current);
+    notesTimer.current = window.setTimeout(() => {
+      void (async () => { try { await setSetting(await getDb(), NOTES_SETTING_KEY, next); } catch { /* kept locally */ } })();
+    }, 800);
+  }, []);
+  const changeNotes = useCallback((fn: (n: NoteRecord[]) => NoteRecord[]) => setNotes((prev) => { const next = fn(prev); saveNotes(next); return next; }), [saveNotes]);
+  useEffect(() => () => { if (notesTimer.current) window.clearTimeout(notesTimer.current); }, []);
 
   const persist = useCallback((next: AssistantPrefs) => {
     try { localStorage.setItem(ASSISTANT_LOCAL_KEY, JSON.stringify(next)); } catch { /* storage unavailable */ }
@@ -114,7 +160,15 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
     state,
     raise,
     pulse: (s) => setPulse(s),
-  }), [prefs, persist, panelOpen, state, raise]);
+    run,
+    setRun: (r) => { setRunState(r); changeNotes((n) => syncNotes(n, r.insights, r.ranAt)); },
+    notes,
+    editNotes: (ids, patch) => changeNotes((n) => n.map((x) => (ids.includes(x.id) ? { ...x, ...patch } : x))),
+    markShown: (i) => changeNotes((n) => n.map((x) => (x.id === i.id ? { ...x, shownAt: Date.now(), shownFingerprint: i.fingerprint, shownSeverity: i.severity } : x))),
+    clearHistory: () => changeNotes((n) => n.filter((x) => x.resolvedAt === null).map((x) => ({ ...x, shownAt: null, shownFingerprint: null, shownSeverity: null }))),
+    refreshKey,
+    refresh: () => setRefreshKey((k) => k + 1),
+  }), [prefs, persist, panelOpen, state, raise, run, notes, changeNotes, refreshKey]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
