@@ -30,3 +30,30 @@
 .exec-machine-list{display:grid;gap:6px}.exec-machine-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:12px}.exec-machine-row small{display:block;color:var(--ink-3);font-size:10px}
 @media(max-width:1100px){.exec-performance,.exec-quality{grid-column:span 12}.exec-equipment,.exec-improvement,.exec-mori,.exec-machines{grid-column:span 6}}
 @media(max-width:760px){.exec-grid>*{grid-column:span 12}.exec-oee{grid-template-columns:1fr}.exec-facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Compact executive composition; use existing theme and semantic chart tokens. */
+.exec-filter-tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.exec-performance{padding:14px 16px;gap:8px}
+.exec-card{padding:14px 16px;gap:9px}
+.exec-oee{grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:12px}
+.exec-ring{max-width:205px;max-height:205px}
+.exec-pillars{gap:9px}
+.exec-pillars small{display:block;line-height:1.5}
+.exec-fact{padding:8px 10px}
+.exec-head h2{font-size:17px}
+.exec-note,.exec-link{font-size:12px}
+.exec-quality-facts{grid-template-columns:repeat(2,minmax(0,1fr))}
+.exec-quality .exec-fact strong{font-size:clamp(16px,1.4vw,22px)}
+.exec-quality-trend,.exec-day-summary{display:grid;gap:4px}
+.exec-trend-label{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:11px;color:var(--ink-2)}
+.exec-quality .exec-spark{height:46px;max-height:46px}
+.exec-day-grid{display:flex;flex-wrap:wrap;gap:3px}
+.exec-day-grid>span{height:7px;flex:1 0 calc((100% - 81px)/28);min-width:5px;border-radius:2px}
+.exec-day-good{background:var(--good)}
+.exec-day-bad{background:var(--chart-over)}
+.exec-day-na{background:var(--surface-3);box-shadow:inset 0 0 0 1px var(--line-strong)}
+.exec-day-legend{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:10px;color:var(--ink-2)}
+.exec-day-legend>span{display:inline-flex;align-items:center;gap:4px}
+.exec-day-legend i{display:inline-block;width:7px;height:7px;border-radius:2px}
+.exec-quality-footer{margin-top:auto;display:grid;gap:2px}
+@media(max-width:760px){.exec-oee{grid-template-columns:1fr}.exec-filter-tools{justify-content:flex-start}.exec-day-grid>span{flex-basis:calc((100% - 39px)/14)}}

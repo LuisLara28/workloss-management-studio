@@ -15,7 +15,7 @@ import { KpiStatusBadge, PreliminaryBadge } from '@/features/productivity/labels
 import { premiumOee } from '@/features/flame/premium-oee-model';
 import { pctWith, versusTarget } from '@/services/productivity/oee-settings';
 import { evaluationLabel } from '@/services/targets.service';
-import { todayISO, shiftISO } from '@/utils/dates';
+import { eachDay, todayISO, shiftISO } from '@/utils/dates';
 import { hours, money, num, pct, pp } from '@/utils/format';
 import { usePageSession } from '@/hooks/use-page-session';
 import { useExecutiveEquipment, useExecutiveImprovement, useExecutivePerformance, useExecutiveQuality } from './executive-data';
@@ -65,6 +65,9 @@ export function ExecutiveOverview() {
     {label:'Quality',value:k.quality.value,reason:k.quality.reason,target:settings?.qualityTarget??null,color:'var(--series-5)'},
   ] : [];
   const hasQuality = Boolean(q?.coverage.days);
+  const qualityCutoff = q?.through && q.through < range.to ? q.through : null;
+  const qualityDays = new Map(q?.days.days.map(d => [d.date, d]) ?? []);
+  const calendarDays = eachDay(range.from, range.to);
   const hasEquipment = Boolean(e?.coverage.days && e.hasDuration);
   const downtime = hasEquipment && e && !e.missingStopGroups ? e.totals.unplanned : null;
   const fiscal = i ? `${i.fiscalFrom} – ${i.fiscalTo}` : '';
@@ -82,7 +85,10 @@ export function ExecutiveOverview() {
         <label className="exec-date">End <input type="date" aria-label="Executive end date" value={end} max={todayISO()} onChange={ev=>{if(ev.target.value && ev.target.value<=todayISO())setEnd(ev.target.value);}}/></label>
         <span className="exec-note">{range.from} – {range.to}</span>
       </div>
-      <button type="button" className="exec-link" aria-expanded={showScope} onClick={()=>setShowScope(v=>!v)}>Source scope {showScope?'−':'+'}</button>
+      <div className="exec-filter-tools">
+        {qualityCutoff && <button type="button" className="exec-link" title="Move the entire requested window to the Workloss reporting cutoff; this does not establish complete coverage of other sources." onClick={()=>setEnd(qualityCutoff)}>End at Workloss cutoff · {qualityCutoff}</button>}
+        <button type="button" className="exec-link" aria-expanded={showScope} onClick={()=>setShowScope(v=>!v)}>Source scope {showScope?'−':'+'}</button>
+      </div>
       {showScope && <p className="exec-scope">One calendar window for independent sources. OEE is limited to flame machines; downtime covers all imported event machines; quality uses the Workloss reporting lag. Improvement is current-state, with savings by fiscal month. No Workloss machine, program or personnel filter applies here. Observed dates do not establish complete coverage. Detailed modules retain their own period filters.</p>}
     </div>
     <div className="exec-grid">
@@ -91,7 +97,7 @@ export function ExecutiveOverview() {
         {!k ? <Missing error={perf.isError} loading={perf.isPending || (!!p?.total && !settings)} message="No OEE records in the selected window. Import productivity data to enable this metric."/> : <div className="exec-oee">
           <PillarChart items={pillars} centerValue={format(k.oee.value)} centerLabel="Flame OEE" format={format} className="exec-ring" display={tuning.pillarDisplay??'radial'} tooltips={tuning.tooltips}/>
           <div className="exec-pillars">
-            {pillars.map(item=><div key={item.label}><div className="exec-pillar-label"><i style={{background:item.color}}/><span>{item.label}</span><strong title={item.reason} className="tabular">{format(item.value)}</strong></div><small>{item.target!==null?`Target ${format(item.target)}`:'No target set'}</small></div>)}
+            {pillars.map(item=><div key={item.label}><div className="exec-pillar-label"><i style={{background:item.color}}/><span>{item.label}</span><strong title={item.reason} className="tabular">{format(item.value)}</strong></div><small>{item.target!==null?`Target ${format(item.target)}`:'No target set'}{item.value!==null && item.target!==null && <span className={item.value>=item.target?'text-good-ink':'text-bad-ink'}>{' · '}{pp(item.value-item.target,decimals)}</span>}</small></div>)}
             <p className={evaluation ? evaluation.met?'text-good-ink':'text-bad-ink':'exec-note'}>{target===null?'No OEE target set':`OEE target ${format(target)}`}{evaluation?` · ${pp(evaluation.gap,decimals)}`:''}</p>
             {k.oee.reason&&<p className="exec-note">{k.oee.reason}</p>}
           </div>
@@ -103,11 +109,23 @@ export function ExecutiveOverview() {
         <header className="exec-head"><div><p className="exec-kicker"><Layers3 size={15}/> QUALITY & COST</p><h2>Workloss</h2><p className="exec-note">Financial loss · all costed records</p></div><DetailLink to="/analytics">Analysis</DetailLink></header>
         {!hasQuality || !q ? <Missing error={quality.isError} loading={quality.isPending} message="No costed Workloss records in this window."/> : <>
           <div className="exec-rate"><strong className="tabular">{pct(q.totals.rate)}</strong><div><span className={q.evaluation.status==='on_target'?'text-good-ink':q.evaluation.status==='above_target'?'text-bad-ink':'text-ink-3'}>{evaluationLabel(q.evaluation)}</span><p className="exec-note">Target {pct(q.evaluation.target)}</p></div></div>
-          <Sparkline className="exec-spark" values={executiveSeries(range,q.points.map(r=>({date:r.date,value:r.rate})))} width={280} height={42} label="Daily Workloss rate" format={v=>pct(v)}/>
-          <div className="exec-facts"><Fact label="Net Workloss" value={money(q.totals.netWorkloss,{compact:true})}/><Fact label="Finished goods cost" value={money(q.totals.finishedGoodsCost,{compact:true})}/><Fact label="Days on target" value={`${q.days.daysOnTarget} / ${q.days.evaluatedDays}`}/></div>
+          <div className="exec-quality-trend">
+            <div className="exec-trend-label"><span>Daily Workloss rate</span><span>Dashed · effective target</span></div>
+            <Sparkline className="exec-spark" values={executiveSeries(range,q.points.map(r=>({date:r.date,value:r.rate})))} reference={executiveSeries(range,q.days.days.map(d=>({date:d.date,value:d.target})))} width={340} height={45} label="Daily Workloss rate" format={v=>pct(v)}/>
+          </div>
+          <div className="exec-facts exec-quality-facts"><Fact label="Net Workloss" value={money(q.totals.netWorkloss,{compact:true})}/><Fact label="Finished goods cost" value={money(q.totals.finishedGoodsCost,{compact:true})}/><Fact label="Unexplained cost" value={money(q.totals.unexplainedCost,{compact:true})}/><Fact label="Days on target" value={`${q.days.daysOnTarget} / ${q.days.evaluatedDays}`}/></div>
+          <div className="exec-day-summary">
+            <div className="exec-trend-label"><span>Daily target status</span><span>{num(q.days.daysAboveTarget)} above target</span></div>
+            <div className="exec-day-grid" role="img" aria-label={`${q.days.daysOnTarget} on target, ${q.days.daysAboveTarget} above target, ${calendarDays.length-q.days.evaluatedDays} not evaluated`}>
+              {calendarDays.map(day=>{const d=qualityDays.get(day);return <span key={day} className={d?.status==='on_target'?'exec-day-good':d?.status==='above_target'?'exec-day-bad':'exec-day-na'} title={`${day} · ${d?evaluationLabel(d):'No evaluated record'}`}/>;})}
+            </div>
+            <div className="exec-day-legend"><span><i className="exec-day-good"/>On target</span><span><i className="exec-day-bad"/>Above</span><span><i className="exec-day-na"/>Not evaluated</span></div>
+          </div>
         </>}
-        {q && <Coverage coverage={q.coverage}/>}
-        {q?.through && q.through<range.to && <p className="exec-note">Workloss reporting cutoff: {q.through}</p>}
+        <div className="exec-quality-footer">
+          {q && <Coverage coverage={q.coverage}/>}
+          {qualityCutoff && <p className="exec-note">Reporting cutoff: {qualityCutoff} · later dates excluded from Workloss</p>}
+        </div>
       </Card>
       <Card className="exec-card exec-equipment">
         <header className="exec-head"><div><p className="exec-kicker"><Clock3 size={15}/> EQUIPMENT</p><h2>Downtime & availability</h2><p className="exec-note">All machines in event log · not exported OEE</p></div><DetailLink to="/downtime">Loss analysis</DetailLink></header>
