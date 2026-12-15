@@ -22,3 +22,11 @@
 @media(max-width:1200px){.dt-hero,.dt-stats{grid-column:span 12}.dt-reasons,.dt-machines,.dt-treatment,.dt-programs{grid-column:span 6}.dt-premium-stat{min-height:100px}}
 @media(max-width:900px){.dt-reasons,.dt-machines,.dt-treatment,.dt-programs{grid-column:span 12}.dt-signals{grid-template-columns:1fr}}
 @media(max-width:550px){.dt-stats,.dt-summary-strip{grid-template-columns:1fr}}
+
+.dt-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.dt-more{display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--ink-2)}
+.dt-more:hover{text-decoration:underline}
+.dt-stat-track{height:7px;border-radius:8px;background:var(--surface-3);overflow:hidden}
+.dt-stat-track span{height:100%;display:block;background:var(--series-1);border-radius:8px}
+.dt-mix{max-height:250px}
+.dt-machines,.dt-programs{align-self:start}

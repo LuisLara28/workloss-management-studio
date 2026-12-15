@@ -69,7 +69,7 @@ export function ParetoCard({ rows, onOpen }: { rows: DayRow[]; onOpen: (q: Event
   const p = useMemo(() => pareto(rows, by), [rows, by]);
   const stops = useMemo(() => plannedStops(rows), [rows]);
   const max = p[0]?.hours ?? 1;
-  const open = (r: ParetoRow) => onOpen(by === 'standard' ? { kind: 'standard', standardId: r.standardId ?? null } : { kind: 'reason', reason: r.raw }, r.reason);
+  const open = (r: ParetoRow) => onOpen(by === 'standard' ? { kind: 'standard', standardId: r.standardId ?? null, unplannedOnly:true } : { kind: 'reason', reason: r.raw, unplannedOnly:true }, r.reason);
   return (
     <Card>
       <CardHeader

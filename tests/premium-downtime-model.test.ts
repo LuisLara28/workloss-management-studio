@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {premiumDowntime} from '@/features/downtime/premium-downtime-model';
+import {premiumDowntime,weeklyCoverage,downtimeView} from '@/features/downtime/premium-downtime-model';
 import type {DayRow} from '@/repositories/productivity-downtime.repo';
 const row=(status:string,reason:string|null,hours:number,events:number,extra:Partial<DayRow>={}):DayRow=>({date:'2026-12-14',machine:'SLF01',status,reason,hours,events,...extra});
 describe('Premium downtime summary',()=>{
@@ -22,5 +22,30 @@ describe('Premium downtime summary',()=>{
     expect(d.frequent).toBeNull();
     expect(d.top3Share).toBeNull();
     expect(d.k.total).toBe(0);
+  });
+});
+
+describe('Downtime navigation and observed week coverage',()=>{
+  it('preserves valid deep links and falls back to Summary',()=>{
+    expect(downtimeView('time-model')).toBe('time-model');
+    expect(downtimeView('invalid')).toBe('summary');
+    expect(downtimeView(null)).toBe('summary');
+  });
+  it('counts dates rather than events and preserves weekly hours',()=>{
+    const a=row('DownTime','Failure',3,1);
+    const days=weeklyCoverage([a,{...a,machine:'SLF02'},{...a,date:'2026-12-15'}]);
+    expect(days).toHaveLength(1);
+    expect(days[0]?.observedDays).toBe(2);
+    expect(days[0]?.unplanned).toBe(9);
+  });
+  it('contrasts machine impact without inventing ratios for a zero denominator',()=>{
+    const a=row('DownTime','Failure',8,2);
+    const b={...a,machine:'SLF02',hours:4};
+    const d=premiumDowntime([a,b],[],[]);
+    expect(d.machineContrast?.share).toBeCloseTo(2/3);
+    expect(d.machineContrast?.multiple).toBe(2);
+    expect(d.machineContrast?.sameFrequency).toBe(true);
+    expect(premiumDowntime([a,{...b,hours:0}],[],[]).machineContrast?.multiple).toBeNull();
+    expect(premiumDowntime([a],[],[]).machineContrast).toBeNull();
   });
 });

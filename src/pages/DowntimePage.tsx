@@ -1,6 +1,8 @@
 import { TimerOff } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
+import { Tabs } from '@/components/ui/tabs';
+import { DOWNTIME_VIEWS, downtimeView, type DowntimeView } from '@/features/downtime/premium-downtime-model';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Select } from '@/components/ui/form';
@@ -27,10 +29,14 @@ import { NO_REASON, totals } from '@/services/productivity/downtime';
 export function DowntimePage() {
   const sel = useDowntimeSelection();
   const q = useDowntimeData(sel.filter, sel.ready);
-  const tm = useTimeModel(sel.filter, sel.months, sel.selectedMachines, sel.ready);
+  const [presentation,setPresentation]=usePageSession<'premium'|'classic'>('downtime.presentation','premium');
+  const [params,setParams]=useSearchParams();
+  const view=downtimeView(params.get('view'));
+  const setView=(next:DowntimeView)=>setParams(p=>{const n=new URLSearchParams(p);n.set('view',next);return n;},{replace:true});
+  const show=(v:DowntimeView)=>presentation==='classic'||view===v;
+  const tm = useTimeModel(sel.filter, sel.months, sel.selectedMachines, sel.ready && show('time-model'));
   const oeeSettings = useResolvedOee({ machine: sel.machine !== 'all' ? sel.machine : null, process: sel.group !== 'all' ? sel.group : null }, daysOfMonths(sel.months).at(-1));
   const [events, setEvents] = useState<EventsOpen | null>(null);
-  const [presentation,setPresentation]=usePageSession<'premium'|'classic'>('downtime.presentation','premium');
   const d = q.data;
   const t = useMemo(() => (d ? totals(d.daily) : null), [d]);
   const scope = `${sel.period === 'all' ? 'All months' : monthLabel(sel.period)} · ${sel.machine !== 'all' ? sel.machine : sel.group !== 'all' ? `${sel.group} machines` : 'all machines'}`;
@@ -57,6 +63,7 @@ export function DowntimePage() {
         </div>
         <span className="text-2xs text-ink-3">{sel.group !== 'all' ? sel.groupMachines(sel.group).join(', ') : ''}</span>
         <Segmented<'premium'|'classic'> label="Downtime presentation" value={presentation} onChange={setPresentation} options={[{value:'premium',label:'Premium'},{value:'classic',label:'Classic'}]}/>
+        {presentation==='premium'?<Tabs<DowntimeView> className="w-full" value={view} onChange={setView} items={[...DOWNTIME_VIEWS]}/>:null}
       </div>
 
       {!sel.ready || q.isLoading ? (
@@ -81,18 +88,14 @@ export function DowntimePage() {
               />
             </div>
           ) : null}
-          {presentation==='premium'?<PremiumDowntime rows={d.daily} programs={d.programs} orderCounts={d.programOrders} scope={scope} onOpen={openEvents} onMachine={sel.setMachine}/>:<DowntimeTiles t={t} />}
-          <TimeModelCard model={tm.data} loading={tm.isLoading} settings={oeeSettings} />
-          <ParetoCard rows={d.daily} onOpen={(query, title) => openEvents(query, title)} />
-          <DowntimeAnalyticsCard rows={d.daily} onOpen={(query, title) => openEvents(query, title)} onMachine={sel.setMachine} />
-          <ProgramsCard rows={d.programs} orderCounts={d.programOrders} onOpen={(query, title) => openEvents(query, title)} />
-          <DowntimeTrendCard rows={d.daily} />
-          <div className="grid gap-(--gap) 2xl:grid-cols-2">
-            <MachinesCard rows={d.daily} onMachine={sel.setMachine} />
-            <DowntimeShiftsCard hourly={d.hourly} />
-          </div>
-          <MatrixCard rows={d.daily} onCell={(machine, reason) => openEvents({ kind: 'reason', reason: reason === NO_REASON ? null : reason }, reason, machine)} />
-          <IssuesCard counts={d.issues} onOpen={(query, title) => openEvents(query, title)} />
+          {presentation==='classic'?<DowntimeTiles t={t}/>:view==='summary'?<PremiumDowntime rows={d.daily} programs={d.programs} orderCounts={d.programOrders} scope={scope} onOpen={openEvents} onMachine={sel.setMachine} onView={setView}/>:null}
+          {show('time-model')?<TimeModelCard model={tm.data} loading={tm.isLoading} settings={oeeSettings}/>:null}
+          {show('loss-analysis')?<><ParetoCard rows={d.daily} onOpen={openEvents}/><DowntimeAnalyticsCard rows={d.daily} onOpen={openEvents} onMachine={sel.setMachine}/></>:null}
+          {show('programs')?<ProgramsCard rows={d.programs} orderCounts={d.programOrders} onOpen={openEvents}/>:null}
+          {show('loss-analysis')?<DowntimeTrendCard rows={d.daily}/>:null}
+          {show('machines-shifts')?<><div className="grid gap-(--gap) 2xl:grid-cols-2"><MachinesCard rows={d.daily} onMachine={sel.setMachine}/><DowntimeShiftsCard hourly={d.hourly}/></div>
+          <MatrixCard rows={d.daily} onCell={(machine,reason)=>openEvents({kind:'reason',reason:reason===NO_REASON?null:reason,unplannedOnly:true},reason,machine)}/></>:null}
+          {show('data-quality')?<>{presentation==='premium'?<Card className="p-4"><h2 className="font-medium">Unclassified downtime</h2><p className="mt-2 text-xl font-semibold tabular">{t.unclassified.toFixed(1)} h · {t.unclassifiedEvents} events</p><p className="mt-1 text-xs text-ink-3">Provisionally counted as unplanned availability loss until classified.</p><div className="mt-3 flex flex-wrap gap-4 text-xs">{t.unclassifiedEvents>0?<button type="button" className="underline" onClick={()=>openEvents({kind:'standard',standardId:null,unplannedOnly:true},'Unclassified downtime')}>Review events</button>:null}<Link to="/settings?section=downtime" className="underline">Downtime classification</Link></div></Card>:null}<IssuesCard counts={d.issues} onOpen={openEvents}/></>:null}
           <p className="text-2xs text-ink-3">
             Source: active Machine Run Details snapshots (<Link to="/productivity" className="underline underline-offset-2">Productivity Data</Link>). Hours are ElapsedTime on the event
             start date; planned or unplanned and the OEE treatment come from{' '}
