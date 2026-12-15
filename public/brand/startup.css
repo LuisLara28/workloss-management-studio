@@ -1,0 +1,12 @@
+/* First paint only; React replaces this markup as soon as the app mounts. */
+#omikora-startup {
+  position: fixed; inset: 0; display: grid; place-items: center;
+  background: #F1F3F1; color: #101C23;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+html[data-theme="dark"] #omikora-startup { background: #101C23; color: #EDF5F4; }
+.omikora-startup-lockup { display: flex; align-items: center; flex-direction: column; gap: 12px; padding: 24px; text-align: center; }
+.omikora-startup-lockup img { width: 80px; height: 80px; }
+.omikora-startup-name { font-size: 28px; font-weight: 650; letter-spacing: .15em; }
+.omikora-startup-descriptor { font-size: 12px; letter-spacing: .10em; opacity: .8; }
+.omikora-startup-status { margin-top: 12px; font-size: 12px; opacity: .75; }

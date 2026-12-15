@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 100 100">
+  <title>Omikora — Ensō application icon</title>
+  <rect x="2" y="2" width="96" height="96" rx="22" fill="#101C23" stroke="#427F81" stroke-width="2"/>
+  <path d="M60 86 C20 96 0 48 25 23 C48 -1 87 16 91 47 C95 67 78 82 68 87 C94 64 83 30 64 24 C39 12 16 39 27 65 C34 82 48 86 60 86Z" transform="translate(11 11) scale(.78)" fill="#65BDB5"/>
+</svg>

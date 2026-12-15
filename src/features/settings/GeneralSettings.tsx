@@ -2,6 +2,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { FolderOpen, RotateCcw } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useDbStatus, useSettings } from '@/app/queries';
+import { BRAND } from '@/app/brand';
+import { BrandMark } from '@/components/brand/BrandMark';
 import { Button } from '@/components/ui/button';
 import { Field, Select, TextInput } from '@/components/ui/form';
 import { getDb } from '@/database/client';
@@ -150,7 +152,11 @@ function AboutCard() {
     queryFn: async () => Number((await (await getDb()).select<{ v: number }>('SELECT MAX(version) AS v FROM schema_migrations'))[0]?.v ?? 0),
   });
   return (
-    <SettingsCard title="About" description="Workloss Management Studio runs entirely on this computer: no internet connection, servers or accounts.">
+    <SettingsCard title="About" description="Local-first operational intelligence. Plant data stays on this computer unless you explicitly configure an external service.">
+      <div className="mb-4 flex items-center gap-3">
+        <BrandMark size={44} />
+        <div><h3 className="text-base font-semibold">{BRAND.name}</h3><p className="text-xs text-ink-2">{BRAND.descriptor}</p><p className="mt-1 text-xs text-ink-3">{BRAND.tagline}</p></div>
+      </div>
       <dl className="grid grid-cols-[10rem_1fr] gap-x-4 gap-y-2 text-xs">
         <dt className="text-ink-3">Version</dt>
         <dd className="tabular">{__APP_VERSION__}</dd>

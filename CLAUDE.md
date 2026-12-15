@@ -1,4 +1,6 @@
-# Workloss Management Studio — project instructions
+# Omikora — project instructions
+
+Brand approved: Omikora — Operational Intelligence, Ensō symbol, Mori assistant. Formerly Workloss Management Studio. See `docs/BRAND_IDENTITY.md`. Keep the existing internal package, Tauri identifier, installer product identity and updater conventions until an explicitly authorized upgrade-compatibility review.
 
 Local-first manufacturing analytics desktop app (React/TypeScript, TanStack Query, Recharts, Tauri/Rust, SQLite). Work in English for application UI, code and technical docs; communicate with the owner in Spanish unless requested otherwise.
 

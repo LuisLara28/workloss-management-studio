@@ -3,12 +3,22 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="icon" type="image/png" href="/icon.png" />
-    <title>Workloss Management Studio</title>
+    <link rel="icon" type="image/svg+xml" href="/brand/omikora-app-icon.svg" />
+    <link rel="stylesheet" href="/brand/startup.css" />
+    <title>Omikora — Operational Intelligence</title>
     <script src="/theme-init.js"></script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div id="omikora-startup" role="status" aria-label="Opening Omikora">
+        <div class="omikora-startup-lockup">
+          <img src="/brand/omikora-app-icon.svg" alt="" width="80" height="80" />
+          <div class="omikora-startup-name">OMIKORA</div>
+          <div class="omikora-startup-descriptor">OPERATIONAL INTELLIGENCE</div>
+          <div class="omikora-startup-status">Opening workspace…</div>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -6,6 +6,8 @@ import { MODULE_VIEWS, VIEW_PARAM, type ModuleWithViews } from '@/app/module-vie
 import { useDbStatus } from '@/app/queries';
 import { ROUTES, routeByPath } from '@/app/routes';
 import { Badge } from '@/components/ui/badge';
+import { BRAND } from '@/app/brand';
+import { BrandMark } from '@/components/brand/BrandMark';
 import { useAppearance } from '@/features/appearance/appearance';
 import { useAttention } from '@/features/attention/use-attention';
 import { usePalette } from '@/features/command-palette/palette-context';
@@ -15,20 +17,6 @@ import { cn } from '@/utils/cn';
 import { useLayout } from './layout-context';
 
 const GROUPS = ['Monitor', 'Improve', 'Output', 'System'] as const;
-
-function Logo({ inverted }: { inverted?: boolean }) {
-  const bg = inverted ? 'var(--rail-ink-active)' : 'var(--ink)';
-  const fg = inverted ? 'var(--rail)' : 'var(--surface)';
-  return (
-    <svg width="22" height="22" viewBox="0 0 1024 1024" aria-hidden className="shrink-0">
-      <rect x="64" y="64" width="896" height="896" rx="208" fill={bg} />
-      <rect x="262" y="300" width="104" height="424" rx="20" fill={fg} />
-      <rect x="414" y="400" width="104" height="324" rx="20" fill={fg} opacity="0.8" />
-      <rect x="566" y="500" width="104" height="224" rx="20" fill={fg} opacity="0.6" />
-      <rect x="718" y="600" width="104" height="124" rx="20" fill="var(--series-1)" />
-    </svg>
-  );
-}
 
 function useDbLabel() {
   const db = useDbStatus();
@@ -55,11 +43,11 @@ function StudioSidebar() {
       className={cn("wms-sidebar flex h-full shrink-0 flex-col border-r border-line bg-canvas transition-[width] duration-200 ease-out", collapsed && "wms-sidebar-collapsed")}
     >
       <div className={cn('flex h-12 items-center gap-2.5 px-[17px]', collapsed && 'justify-center px-0')}>
-        <Logo inverted={immersive && collapsed} />
+        <span title={BRAND.name} role={collapsed ? "img" : undefined} aria-label={collapsed ? BRAND.name : undefined}><BrandMark /></span>
         {!collapsed ? (
           <div className="min-w-0 leading-tight">
-            <p className="truncate text-[13px] font-semibold tracking-tight">Workloss</p>
-            <p className="truncate text-2xs text-ink-3">Management Studio</p>
+            <p className="truncate text-[14px] font-semibold tracking-[0.02em]">{BRAND.name}</p>
+            <p className="truncate text-2xs text-ink-3">{BRAND.descriptor}</p>
           </div>
         ) : null}
       </div>
@@ -149,7 +137,7 @@ function FieldNavigation() {
     <div className="flex h-full shrink-0 gap-2 py-2 pl-2">
       <nav aria-label="Main" data-surface="nav" className="flex w-[52px] shrink-0 flex-col items-center rounded-[26px] bg-rail py-2.5 shadow-card">
         <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-full bg-white/10">
-          <Logo inverted />
+          <span role="img" aria-label={BRAND.name} title={BRAND.name}><BrandMark size={28} /></span>
         </div>
         <div className="flex flex-1 flex-col items-center gap-1 overflow-y-auto">
           {GROUPS.map((group, gi) => (
@@ -191,9 +179,9 @@ function FieldNavigation() {
         )}
       >
         <div className="flex h-14 shrink-0 items-center gap-2.5 px-3">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-ink text-xs font-semibold text-surface">W</span>
+          <BrandMark size={32} />
           <span className="min-w-0 flex-1 leading-tight">
-            <span className="block truncate text-[13px] font-semibold">Workloss Studio</span>
+            <span className="block truncate text-[14px] font-semibold tracking-[0.02em]">{BRAND.name}</span>
             <span className="block truncate text-2xs text-ink-3">{route.label}</span>
           </span>
           <CollapseButton collapsed={collapsed} toggle={toggle} label="panel" />

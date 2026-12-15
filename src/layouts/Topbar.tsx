@@ -2,6 +2,8 @@ import { ChevronRight, Moon, Search, Sun } from 'lucide-react';
 import { useLocation } from 'react-router';
 import { routeByPath } from '@/app/routes';
 import { Kbd } from '@/components/ui/kbd';
+import { BRAND } from '@/app/brand';
+import { BrandMark } from '@/components/brand/BrandMark';
 import { usePalette } from '@/features/command-palette/palette-context';
 import { DataFreshness } from '@/features/filters/DataFreshness';
 import { useTheme } from '@/features/theme/theme';
@@ -18,7 +20,7 @@ export function Topbar() {
 
   return (
     <header data-surface="header" className="wms-topbar flex h-12 shrink-0 items-center gap-3 border-b border-line bg-canvas px-4">
-      {immersive ? <><Link to="/" className="wms-workspace-brand" aria-label="Workloss Management Studio home"><span className="wms-brand-symbol" aria-hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M5 18V10M10 18V5M15 18v-5M20 18V8" /></svg></span><span>Workloss <small>Management Studio</small></span></Link><div className="wms-workspace-title" title={route.label}>{route.label}</div></> : <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-[13px]">
+      {immersive ? <><Link to="/" className="wms-workspace-brand" aria-label={`${BRAND.name} home`}><span className="wms-brand-symbol" aria-hidden><BrandMark size={34} /></span><span>{BRAND.name} <small>{BRAND.descriptor}</small></span></Link><div className="wms-workspace-title" title={route.label}>{route.label}</div></> : <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-[13px]">
         <span className="text-ink-3">{route.group}</span>
         <ChevronRight size={13} className="text-ink-3" />
         <span className="truncate font-medium text-ink">{route.label}</span>

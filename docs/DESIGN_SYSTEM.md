@@ -1,4 +1,6 @@
-# WMS visual design system — v1
+# Omikora visual design system — v1
+
+Corporate brand: Omikora / Operational Intelligence, with the approved Ensō mark. See `docs/BRAND_IDENTITY.md`. Corporate jade is not a chart series or status color and must not override theme preferences.
 
 Status: design guidance approved for the Premium Overview direction; implementation must still be visually verified. This is not a new global theme or a replacement for Appearance Studio.
 
