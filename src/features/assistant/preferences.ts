@@ -8,8 +8,8 @@ import { SKINS } from './character/skins';
 export const PRESENTATIONS = ['compact', 'companion', 'hidden'] as const;
 export type Presentation = (typeof PRESENTATIONS)[number];
 export const PRESENTATION_INFO: Record<Presentation, { label: string; text: string }> = {
-  compact: { label: 'Compact', text: 'Face avatar in a corner.' },
-  companion: { label: 'Full body', text: 'The whole character in a corner.' },
+  compact: { label: 'Compact', text: 'Face avatar on the status bar.' },
+  companion: { label: 'Full body', text: 'The whole character on the status bar.' },
   hidden: { label: 'Hidden', text: 'Not shown; Ctrl Shift M still opens the panel.' },
 };
 export const SIZES = { small: { compact: 40, companion: 72 }, medium: { compact: 48, companion: 96 }, large: { compact: 60, companion: 128 } } as const;
@@ -17,7 +17,7 @@ export const CORNERS = ['bottom-right', 'bottom-left'] as const;
 
 /**
  * How much MORI speaks up (brief section 21). Silent: only when asked. Observer: a count on the avatar, no bubbles.
- * Coach: bubbles for findings worth acting on. Proactive: bubbles for anything worth watching too.
+ * Coach: status-bar notes for findings worth acting on. Proactive: notes for anything worth watching too.
  */
 export const MODES = ['silent', 'observer', 'coach', 'proactive'] as const;
 export type AssistantMode = (typeof MODES)[number];

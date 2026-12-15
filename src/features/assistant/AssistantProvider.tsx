@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { getDb } from '@/database/client';
+import { isProductivityDemoPreview } from '@/services/demo/preview-mode';
 import { useImportRun } from '@/features/productivity/state';
 import { getRawSetting, setSetting } from '@/repositories/settings.repo';
 import type { AssistantInsight } from '@/services/assistant/insights';
@@ -65,6 +66,7 @@ function readLocal(): AssistantPrefs {
 }
 
 function readNotes(): NoteRecord[] {
+  if(isProductivityDemoPreview)return [];
   try {
     const raw = localStorage.getItem(NOTES_LOCAL_KEY);
     const v: unknown = raw ? JSON.parse(raw) : [];
@@ -102,7 +104,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
 
   // Notes are saved like preferences: a local copy at once, the database a moment later.
   const saveNotes = useCallback((next: NoteRecord[]) => {
-    try { localStorage.setItem(NOTES_LOCAL_KEY, JSON.stringify(next)); } catch { /* storage unavailable */ }
+    try { if(!isProductivityDemoPreview)localStorage.setItem(NOTES_LOCAL_KEY, JSON.stringify(next)); } catch { /* storage unavailable */ }
     if (notesTimer.current) window.clearTimeout(notesTimer.current);
     notesTimer.current = window.setTimeout(() => {
       void (async () => { try { await setSetting(await getDb(), NOTES_SETTING_KEY, next); } catch { /* kept locally */ } })();

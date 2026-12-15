@@ -8,6 +8,7 @@ import type { ActionReview } from '@/services/assistant/rules';
 import type { ActionRow } from '@/repositories/actions.repo';
 import { cn } from '@/utils/cn';
 import { date } from '@/utils/format';
+import { findingWindow } from '@/services/assistant/presentation';
 
 const BAR = { critical: 'bg-bad', act: 'bg-bad', watch: 'bg-warn', info: 'bg-line-strong' } as const;
 const WORD = { critical: 'Critical', act: 'Worth acting on', watch: 'Keep an eye on', info: 'For information' } as const;
@@ -29,7 +30,8 @@ export function InsightItem({ insight: i, note, highlighted, onReview, onDismiss
       </div>
       <p className="mt-1.5 text-xs text-ink-2">{i.explanation}</p>
       <dl className="mt-2 divide-y divide-line rounded-lg border border-line text-xs">
-        <Row label="Scope" value={`${i.scope}${i.range ? `, ${date(i.range.from)} – ${date(i.range.to)}` : ''}`} />
+        <Row label="Scope" value={i.scope} />
+        <Row label="Finding period" value={findingWindow(i,date)} />
         <Row label="Why it showed" value={i.trigger} />
         {i.evidence.length ? <Row label="Records" value={<ul className="space-y-0.5">{i.evidence.slice(0, 6).map((e) => <li key={e}>{e}</li>)}{i.evidence.length > 6 ? <li className="text-ink-3">and {i.evidence.length - 6} more</li> : null}</ul>} /> : null}
         <Row label="Next step" value={i.nextStep} />

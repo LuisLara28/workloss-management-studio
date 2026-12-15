@@ -87,8 +87,8 @@ export function AssistantStudio() {
                   <Button size="sm" variant="ghost" disabled={!p.accent} onClick={() => a.update({ accent: null })}>Use the skin's</Button>
                 </div>
               </Field>
-              <Field label="Corner">
-                <Segmented label="Corner" value={p.corner} onChange={(v) => a.update({ corner: v })} options={[{ value: 'bottom-left', label: 'Bottom left' }, { value: 'bottom-right', label: 'Bottom right' }]} />
+              <Field label="Status bar side">
+                <Segmented label="Status bar side" value={p.corner} onChange={(v) => a.update({ corner: v })} options={[{ value: 'bottom-left', label: 'Left' }, { value: 'bottom-right', label: 'Right' }]} />
               </Field>
               <Field label="Presentation" hint={PRESENTATION_INFO[p.presentation].text}>
                 <Segmented label="Presentation" value={p.presentation} onChange={(v: Presentation) => a.update({ presentation: v })} options={PRESENTATIONS.map((x) => ({ value: x, label: PRESENTATION_INFO[x].label }))} />

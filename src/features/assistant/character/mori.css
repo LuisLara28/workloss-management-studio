@@ -71,26 +71,23 @@
   .mori .mori-indicator { color: CanvasText; }
 }
 
-/* Presence in the shell ---------------------------------------------------------------------------------------- */
-.mori-companion { position: absolute; z-index: 30; bottom: 14px; display: flex; align-items: flex-end; gap: 6px; transition: opacity 200ms ease, transform 200ms ease; }
-.mori-companion[data-corner='bottom-right'] { right: 16px; flex-direction: row-reverse; }
-.mori-companion[data-corner='bottom-left'] { left: 16px; }
-.mori-companion-button { border-radius: 999px; padding: 0; background: none; border: 0; cursor: pointer; line-height: 0; }
-.mori-companion-button:focus-visible { outline: 2px solid var(--focus, var(--theme-accent)); outline-offset: 3px; }
-/* The compact avatar sits on a smoked disc so it reads on any background, animated ones included. */
-.mori-companion.is-compact .mori-companion-button {
-  padding: 5px 4px 3px; background: color-mix(in srgb, #0b1218 72%, transparent); box-shadow: 0 6px 18px rgb(0 0 0 / 0.28), inset 0 0 0 1px rgb(255 255 255 / 0.08);
-  backdrop-filter: blur(8px);
-}
-.mori-companion.is-full .mori-companion-button { filter: drop-shadow(0 8px 14px rgb(0 0 0 / 0.28)); }
-.mori-companion-say {
-  margin-bottom: 8px; border-radius: 999px; padding: 2px 8px; font-size: 11px; line-height: 16px; white-space: nowrap;
-  background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); box-shadow: 0 4px 12px rgb(0 0 0 / 0.16);
-}
-/* Out of the way while a dialog or side panel is open. */
-body:has([role='dialog']) .mori-companion { opacity: 0; pointer-events: none; transform: translateY(6px); }
-/* In the Immersive workspace it sits in the row of the bottom navigation, beside it rather than over the page. */
-.wms-shell[data-workspace='immersive'] .mori-companion { bottom: 8px; }
+/* Reserved, normal-flow rail. Never an absolute overlay over the page or the immersive dock. */
+.wms-workspace:has(> .mori-status-rail) > .wms-main-frame { flex:1 1 0%; min-height:0; }
+.mori-companion.mori-status-rail { position:relative; flex:0 0 auto; min-width:0; display:flex; align-items:center; gap:12px; padding:5px 16px; min-height:48px; background:var(--surface); border-top:1px solid var(--line); }
+.mori-status-rail[data-corner='bottom-right'] { flex-direction:row-reverse; }
+.mori-status-rail[data-corner='bottom-left'] { flex-direction:row; }
+.mori-companion-button { border-radius:999px; padding:0; background:none; border:0; cursor:pointer; line-height:0; flex:none; }
+.mori-companion-button:focus-visible { outline:2px solid var(--focus,var(--theme-accent)); outline-offset:3px; }
+.mori-rail-note { display:flex; flex:1; min-width:0; align-items:center; gap:12px; }
+.mori-rail-copy { flex:1; min-width:0; }
+.mori-rail-title { font-size:12px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.mori-rail-scope { font-size:10px; color:var(--ink-3); overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.mori-rail-actions { flex:none; display:flex; flex-wrap:wrap; gap:4px; }
+.mori-rail-idle { flex:1; min-width:0; display:flex; align-items:center; flex-wrap:wrap; gap:9px; }
+.mori-rail-idle>button { margin-inline-start:auto; }
+body:has([role='dialog']) .mori-status-rail { visibility:hidden; pointer-events:none; }
+.wms-shell[data-workspace='immersive'] .mori-status-rail { border:1px solid var(--line); border-radius:12px; }
+@media(max-width:740px){.mori-rail-note{flex-wrap:wrap;gap:4px}.mori-rail-copy{flex-basis:100%}.mori-rail-actions{justify-content:flex-start}.mori-status-rail{padding:4px 8px}}
 .mori-panel-hero { background: radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, #72B6D2 10%, transparent), transparent 60%); }
 @media (prefers-reduced-motion: reduce) { .mori-companion { transition: none; } }
 .mori-companion-button { position: relative; }
@@ -99,12 +96,3 @@ body:has([role='dialog']) .mori-companion { opacity: 0; pointer-events: none; tr
   display: grid; place-items: center; font-size: 10px; font-weight: 600; line-height: 1;
   background: var(--bad, #d1557f); color: #fff; box-shadow: 0 0 0 2px var(--canvas, #0b1218);
 }
-.mori-bubble {
-  position: absolute; bottom: calc(100% + 10px); width: 288px; padding: 10px 12px; border-radius: 14px;
-  background: var(--surface); border: 1px solid var(--line-strong); box-shadow: 0 12px 32px rgb(0 0 0 / 0.25);
-  animation: mori-bubble-in 220ms cubic-bezier(.2, .8, .3, 1) both;
-}
-.mori-companion[data-corner='bottom-right'] .mori-bubble { right: 0; }
-.mori-companion[data-corner='bottom-left'] .mori-bubble { left: 0; }
-@keyframes mori-bubble-in { from { opacity: 0; transform: translateY(6px) scale(0.98); } }
-@media (prefers-reduced-motion: reduce) { .mori-bubble { animation: none; } }

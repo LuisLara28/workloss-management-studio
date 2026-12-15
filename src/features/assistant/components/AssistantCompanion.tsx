@@ -12,6 +12,7 @@ import { useImportRun } from '@/features/productivity/state';
 import { useHotkeys } from '@/hooks/use-hotkeys';
 import type { AssistantInsight } from '@/services/assistant/insights';
 import { nextNote, unreadCount } from '@/services/assistant/notes';
+import { findingWindow, isCurrentFinding } from '@/services/assistant/presentation';
 import { cn } from '@/utils/cn';
 import { date } from '@/utils/format';
 import { useAssistant, useAssistantSignal } from '../AssistantProvider';
@@ -33,10 +34,9 @@ const busy = () => document.visibilityState === 'hidden' || Boolean(document.que
 export const quietNow = (p: { dnd: boolean; snoozeUntil: string | null }, now = Date.now()) => p.dnd || (p.snoozeUntil !== null && Date.parse(p.snoozeUntil) > now);
 
 /**
- * MORI's presence in the shell (brief sections 11, 12, 21 and 22): one instance for the session, in a corner, that
- * opens the assistant panel. It steps aside while a dialog or side panel is open. Depending on the mode of the module
- * it shows a count of unread findings and, at most one at a time, a short note that can be opened or dismissed. Notes
- * wait while you type, while a dialog is open, during an import and while the window is hidden.
+ * MORI's presence is an in-flow status strip, outside the scrollable workspace. One instance for the session.
+ * It never overlays charts or tables. Modes still govern unread counts and automatic notes; notes wait while
+ * typing, importing, while a dialog is open, or while the window is hidden.
  */
 export function AssistantCompanion() {
   const a = useAssistant();
@@ -53,6 +53,10 @@ export function AssistantCompanion() {
   const disabled = useMemo(() => new Set(p.disabledRules), [p.disabledRules]);
   const unread = mode === 'silent' || mode === 'hidden' ? 0 : unreadCount(insights, a.notes, disabled);
   const quiet = quietNow(p);
+  const shown = p.presentation !== 'hidden' && mode !== 'hidden';
+  const eligible = shown && !a.panelOpen && !importing && !quiet && noteThreshold(mode,p.minSeverity)!==null;
+  const activeNote = eligible && bubble && !disabled.has(bubble.ruleId) && isCurrentFinding(bubble,insights) ? bubble : null;
+  useEffect(()=>{if(bubble&&!activeNote)setBubble(null);},[bubble,activeNote]);
 
   // MORI's face follows the findings (not in Silent): critical, or a warning while something worth acting on is unread.
   const top = insights.find((i) => !disabled.has(i.ruleId) && !a.notes.find((n) => n.id === i.id && n.fingerprint === i.fingerprint && (n.read || n.reviewed || n.dismissed)));
@@ -61,7 +65,7 @@ export function AssistantCompanion() {
 
   // One note at a time, when nothing else needs the user's attention.
   useEffect(() => {
-    if (bubble || a.panelOpen || importing || quiet) return;
+    if (bubble || !eligible) return;
     const pick = () => nextNote(insights, a.notes, { threshold: mode === 'hidden' ? null : noteThreshold(mode, p.minSeverity), disabled, cooldownMs: p.cooldownHours * 3600_000, quiet }, Date.now());
     const candidate = pick();
     if (!candidate) return;
@@ -73,7 +77,7 @@ export function AssistantCompanion() {
       a.pulse('speaking');
     }, 2500);
     return () => window.clearInterval(t);
-  }, [insights, a.notes, mode, p.minSeverity, p.cooldownHours, disabled, quiet, bubble, a.panelOpen, importing]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [insights, a.notes, mode, p.minSeverity, p.cooldownHours, disabled, quiet, bubble, a.panelOpen, importing, eligible]); // eslint-disable-line react-hooks/exhaustive-deps
   // A note folds into the count after a while; it is not a modal.
   useEffect(() => {
     if (!bubble) return;
@@ -83,13 +87,13 @@ export function AssistantCompanion() {
 
   const open = (id?: string) => { setFocus(id ?? null); setBubble(null); a.setPanelOpen(true); };
   const compact = p.presentation === 'compact';
-  const px = SIZES[p.size][compact ? 'compact' : 'companion'];
-  const shown = p.presentation !== 'hidden' && mode !== 'hidden';
+  // Keep the chosen size and character variant, but limit the full body to the height of the status rail.
+  const px = SIZES[p.size].compact;
   return (
     <>
       <AssistantEngine />
       {shown ? (
-        <div className={cn('mori-companion', compact ? 'is-compact' : 'is-full')} data-corner={p.corner}>
+        <aside aria-label="MORI status and notifications" className={cn('mori-companion', 'mori-status-rail', compact ? 'is-compact' : 'is-full')} data-corner={p.corner}>
           <button
             type="button"
             onClick={() => open()}
@@ -100,19 +104,27 @@ export function AssistantCompanion() {
             <LiveMori size={px} variant={compact ? 'face' : 'full'} decorative />
             {unread ? <span className="mori-badge" aria-hidden>{unread > 9 ? '9+' : unread}</span> : null}
           </button>
-          {bubble ? (
-            <div className="mori-bubble" role="status" aria-live="polite">
-              <p className="text-2xs text-ink-3">{bubble.module} · local rule</p>
-              <p className="mt-0.5 text-xs font-medium text-ink">{bubble.title}</p>
-              <p className="mt-0.5 text-2xs text-ink-2">{bubble.scope}{bubble.range ? `, ${date(bubble.range.from)} – ${date(bubble.range.to)}` : ''}</p>
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                <Button size="sm" variant="primary" onClick={() => open(bubble.id)}>Show</Button>
-                <Button size="sm" variant="ghost" onClick={() => setBubble(null)}>Later</Button>
-                <Button size="sm" variant="ghost" onClick={() => { a.editNotes([bubble.id], { dismissed: true }); setBubble(null); }}>Dismiss</Button>
+          {activeNote ? (
+            <div className="mori-rail-note" role="status" aria-live="polite">
+              <div className="mori-rail-copy">
+                <p className="text-2xs text-ink-3">Global finding · {activeNote.module} · {findingWindow(activeNote,date)}</p>
+                <p className="mori-rail-title" title={activeNote.title}>{activeNote.title}</p>
+                <p className="mori-rail-scope" title={activeNote.scope}>{activeNote.scope} · independent of page filters</p>
+              </div>
+              <div className="mori-rail-actions">
+                <Button size="sm" variant="primary" onClick={()=>open(activeNote.id)}>Show</Button>
+                <Button size="sm" variant="ghost" onClick={()=>setBubble(null)}>Later</Button>
+                <Button size="sm" variant="ghost" onClick={()=>{a.editNotes([activeNote.id],{dismissed:true});setBubble(null);}}>Dismiss</Button>
               </div>
             </div>
-          ) : SAY[a.state] ? <span className="mori-companion-say" aria-hidden>{STATE_LABEL[a.state]}</span> : null}
-        </div>
+          ) : (
+            <div className="mori-rail-idle">
+              <span className="text-xs font-medium">{p.name}{SAY[a.state]?` · ${STATE_LABEL[a.state]}`:''}</span>
+              {mode!=='silent'?<span className="text-2xs text-ink-3">{unread?`${unread} unread global finding${unread===1?'':'s'}`:'Local findings'}{quiet?' · quiet':''}</span>:null}
+              <button type="button" className="text-xs underline underline-offset-2 text-ink-2" onClick={()=>open()}>Open assistant</button>
+            </div>
+          )}
+        </aside>
       ) : null}
       <AssistantPanel focus={focus} />
     </>
@@ -160,6 +172,9 @@ function AssistantPanel({ focus }: { focus: string | null }) {
   }, [a.panelOpen, focus]);
 
   const filterCount = ctx.filters.machines + ctx.filters.programs + ctx.filters.classes;
+  const productivityPage = ['/flame','/downtime','/productivity'].includes(ctx.route);
+  const pageCoachAvailable=Boolean(ctx.range&&!ctx.investigationId&&!productivityPage);
+  useEffect(()=>{if(tab==='period'&&!pageCoachAvailable)setTab('findings');},[tab,pageCoachAvailable]);
   const quiet = quietNow(p);
   const go = (i: AssistantInsight) => { if (i.link?.action) { close(); openAction(i.link.action); } };
   return (
@@ -197,12 +212,12 @@ function AssistantPanel({ focus }: { focus: string | null }) {
         <section aria-label="What MORI is looking at" className="rounded-xl border border-line p-3 text-xs">
           <div className="grid grid-cols-2 gap-x-4 gap-y-2">
             <div><p className="text-2xs text-ink-3">Module</p><p className="font-medium">{ctx.module}</p></div>
-            <div><p className="text-2xs text-ink-3">Page period</p><p className="font-medium tabular">{ctx.range ? `${date(ctx.range.from)} – ${date(ctx.range.to)}` : '—'}</p></div>
-            <div><p className="text-2xs text-ink-3">Page filters</p><p className="font-medium">{filterCount ? `${ctx.filters.machines} machine, ${ctx.filters.programs} program, ${ctx.filters.classes} class selections` : 'None: whole plant'}</p></div>
+            <div><p className="text-2xs text-ink-3">{productivityPage?'Productivity selection':'Workloss filter period'}</p><p className="font-medium tabular">{productivityPage?'See period on page':ctx.range?`${date(ctx.range.from)} – ${date(ctx.range.to)}`:'—'}</p></div>
+            <div><p className="text-2xs text-ink-3">{productivityPage?'Productivity scope':'Workloss filters'}</p><p className="font-medium">{productivityPage?'See machine / group filters on page':filterCount?`${ctx.filters.machines} machine, ${ctx.filters.programs} program, ${ctx.filters.classes} class selections`:'None: whole plant'}</p></div>
             <div><p className="text-2xs text-ink-3">Workloss data through</p><p className="font-medium tabular">{ctx.freshness.workloss ? date(ctx.freshness.workloss) : 'No data yet'}</p></div>
           </div>
           <p className="mt-2 flex flex-wrap items-center gap-2 border-t border-line pt-2 text-2xs text-ink-3">
-            Findings cover the whole plant over the 28 days to the latest complete production day, every open action and the investigations.
+            Global findings do not follow page filters. Workloss: 28 days to latest complete production; OEE and downtime: 28 days through today for flame machines. Actions and investigations have their own scope. Each finding shows its actual period and evidence.
             {a.run ? ` Checked at ${new Date(a.run.ranAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.` : ' Checking…'}
             <button type="button" onClick={a.refresh} className="inline-flex items-center gap-1 text-ink-2 underline-offset-2 hover:underline"><RefreshCw size={11} /> Check now</button>
           </p>
@@ -223,11 +238,12 @@ function AssistantPanel({ focus }: { focus: string | null }) {
           { value: 'findings', label: 'Findings', count: insights.filter((i) => !noteOf(i)?.dismissed).length },
           { value: 'actions', label: 'Action review' },
           { value: 'history', label: 'History' },
-          ...(ctx.range && !ctx.investigationId ? [{ value: 'period' as const, label: 'This page' }] : []),
+          ...(pageCoachAvailable ? [{ value: 'period' as const, label: 'Workloss filters' }] : []),
         ]} />
 
         {tab === 'findings' ? (
-          <section aria-label="Findings" className="space-y-2">
+          <section aria-label="Global findings" className="space-y-2">
+            <p className="text-xs text-ink-3">Global checks · independent of current page filters</p>
             {!a.run ? <p className="text-xs text-ink-3">Checking…</p> : visible.length ? visible.map((i) => (
               <InsightItem key={i.id} insight={i} note={noteOf(i)} highlighted={focus === i.id} onClose={close} onOpenAction={() => go(i)}
                 onReview={() => a.editNotes([i.id], { reviewed: true, read: true })} onDismiss={() => a.editNotes([i.id], { dismissed: !noteOf(i)?.dismissed })} />
@@ -240,7 +256,7 @@ function AssistantPanel({ focus }: { focus: string | null }) {
           <HistoryView notes={a.notes} onClear={a.clearHistory} />
         ) : (
           <section aria-label="Findings for this page's period">
-            <p className="mb-2 text-xs text-ink-2">The Coach checks for the period and filters of this page.</p>
+            <p className="mb-2 text-xs text-ink-2">The Workloss Coach checks the selected Workloss period and filters.</p>
             {a.panelOpen ? <PlantCoach onLeave={close} onSummary={onSummary} /> : null}
           </section>
         )}
