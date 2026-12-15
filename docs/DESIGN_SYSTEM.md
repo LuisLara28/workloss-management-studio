@@ -1,0 +1,36 @@
+# WMS visual design system — v1
+
+Status: design guidance approved for the Premium Overview direction; implementation must still be visually verified. This is not a new global theme or a replacement for Appearance Studio.
+
+## Design intent
+The product should read as an analytical workbench, not a collection of interchangeable cards. Each page answers: what happened, why it matters, what to inspect next. Reference directions: Tallylane for editorial bento hierarchy and contrast; Agenvolt for industrial operational workflows; FELVRA for concentric quantitative rings. These are inspirations, not assets to copy verbatim.
+
+## Structure and hierarchy
+- Global navigation, filters, date range, data freshness and current scope stay recognizable. Keep the first decision visible without unnecessary scrolling.
+- Use 12 logical columns: primary analytical block 7–8, supporting block 4–5; stack when there is insufficient width. For comparison panels use equal columns where comparison is the point. Avoid filling every gap with another card.
+- Use existing --gap, --r-card, --surface, --ink, --line, --series-* and semantic state tokens. Prefer padding of about 14–20 px for large cards, 10–14 for compact rows, with adaptation to the density setting. Preserve active material, theme and number preferences.
+- Headline metric approximately 32–44 px, secondary KPI 20–28 px, section titles 14–17 px, supporting text 11–13 px where readable. Use tabular numbers, units and clear contrast; avoid decorative uppercase on every heading.
+- Hero may use a contrasting surface with legible chart tokens, not a hardcoded global background. Avoid gratuitous glows, heavy shadows, gradients on every element, long duplicated explanations or colorful status decorations.
+- Sparklines and progress graphics encode actual data; status colors are semantic and labels remain visible. Animation is optional, subtle and respects reduced motion.
+
+## Screen recipes
+### Overview Premium
+Top row: dominant Net Workloss and rate/target context, daily trend and production-value strip; supporting FGC, unexplained cost, evaluated target days, investigations. Middle: machine rate with target marker and Net WL; Mori local signals with a path to the existing coach. Bottom: ranked positive program/class losses, radial included-defect mix (actual remainder, denominator labeled), action/savings links. Premium is a distinct presentation; Classic preserves the editable dashboard widgets and all existing functionality. No fabricated demo values in live view.
+
+### Flame Productivity (next)
+A machine/period header with scope and source status; OEE hero with independent Availability/Performance/Quality rings and approved OEE value; separate trend and target context; six big losses/cascade and planned/unplanned downtime distinctions; program/order/shift detail and relevant local Mori observations. Keep OEE Studio, filters, evidence capture, exports and existing diagnostic depth accessible. Preserve raw rates over 100% and label anomalies. Do not invent missing data.
+
+### Analytics and investigations
+Use a clear ranking and readable program/class identification, full names on drill/export, scoped defect mixes, recurrence/concentration context and period comparisons. Investigation/TBP/A3 follows evidence → analysis → action → follow-up. Existing snapshots and records stay intact. Report Center retains its approved vector print layout; changes are scoped to requested pages.
+
+## Visual acceptance checklist
+- [ ] Dominant metric and period obvious within five seconds.
+- [ ] Layout materially differs from generic uniform cards where a redesign is requested; not just a new palette.
+- [ ] 1366x768, 1440x900, 1920x1080 checked; no clipped figures, overlapping labels or unintended horizontal overflow.
+- [ ] Glass/light and Obsidian/dark plus affected themes inspected with identical synthetic data; semantic colors and contrast readable.
+- [ ] Existing filters, drill-down, keyboard focus, saved preferences and Classic route tested.
+- [ ] No data, zero/negative values, large amounts and long program names handled without misleading visuals.
+- [ ] Graph labels show unit, scope and denominator; nothing fabricated.
+- [ ] Side-by-side reference / actual screenshots reviewed, differences listed, owner sign-off for major departures.
+
+Screenshots and reference assets must contain demo data only. A mockup does not establish that code renders correctly. If the browser or build is unavailable, record visual acceptance as pending.
