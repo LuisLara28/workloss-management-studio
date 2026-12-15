@@ -97,3 +97,12 @@ html[data-style='blueprint'] .premium-hero{--premium-hero-pattern:url('/hero-sur
 html[data-style='ember-slate'] .premium-hero{--premium-hero-pattern:url('/hero-surfaces/ember-slate.svg')}
 html[data-style='dune'] .premium-hero{--premium-hero-pattern:url('/hero-surfaces/dune.svg')}
 html[data-style='midnight-neon'] .premium-hero{--premium-hero-pattern:url('/hero-surfaces/midnight-neon.svg')}
+
+/* Motif-specific lighting uses the same customizable series tokens as the charts.
+   Other heroes and the original Frosted weave retain their existing treatment. */
+html[data-style='obsidian'] .premium-hero::before {
+  background:linear-gradient(120deg,color-mix(in srgb,var(--ink) 22%,transparent),color-mix(in srgb,var(--ink) 34%,transparent) 76%,color-mix(in srgb,var(--series-1) 21%,transparent));
+}
+html[data-style='aurora'] .premium-hero::before {
+  background:linear-gradient(125deg,color-mix(in srgb,var(--ink) 20%,transparent) 8%,color-mix(in srgb,var(--series-1) 35%,transparent) 49%,color-mix(in srgb,var(--series-3) 38%,transparent) 86%,color-mix(in srgb,var(--ink) 22%,transparent));
+}
