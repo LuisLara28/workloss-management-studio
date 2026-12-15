@@ -1,3 +1,4 @@
+import { PremiumAnalytics } from '@/features/analytics/PremiumAnalytics';
 import { PersonnelSection } from '@/features/analytics/personnel';
 import { CostFlowSection } from '@/features/analytics/cost-flow';
 import { Tabs } from '@/components/ui/tabs';
@@ -22,7 +23,9 @@ export function AnalyticsPage() {
         className="mb-4"
         items={[...views]}
       />
-      {!filters ? null : tab === 'performance' ? (
+      {!filters ? null : tab === 'premium' ? (
+        <PremiumAnalytics filters={filters} onView={setTab} />
+      ) : tab === 'performance' ? (
         <div className="grid grid-cols-12 gap-(--gap)">
           <PerformanceCard filters={filters} />
         </div>

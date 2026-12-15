@@ -9,6 +9,7 @@ export interface ModuleView {
 
 export const MODULE_VIEWS = {
   analytics: [
+    { value: 'premium', label: 'Premium' },
     { value: 'performance', label: '28-Day Performance' },
     { value: 'pareto', label: 'Pareto' },
     { value: 'defects', label: 'Defects' },
