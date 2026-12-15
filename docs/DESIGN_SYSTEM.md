@@ -34,3 +34,6 @@ Use a clear ranking and readable program/class identification, full names on dri
 - [ ] Side-by-side reference / actual screenshots reviewed, differences listed, owner sign-off for major departures.
 
 Screenshots and reference assets must contain demo data only. A mockup does not establish that code renders correctly. If the browser or build is unavailable, record visual acceptance as pending.
+
+## Signature hero surfaces (Overview Premium)
+Frosted's original frosted-weave.svg is the visual benchmark. Each other registered theme has its own static vector motif in public/hero-surfaces, mapped in premium-overview.css. Use theme-native surface, ink, series, edge and shadow tokens in light/dark; the motif is behind content, non-interactive and faded for legibility. Do not reuse one pattern across all styles, change Classic, introduce external assets or add background animation. Review all themes visually before release; asset coverage alone is not visual approval.
