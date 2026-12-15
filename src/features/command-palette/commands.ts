@@ -1,6 +1,7 @@
 import { CalendarRange, Database, Keyboard, Moon, PanelLeft, Sun, Trash2, type LucideIcon } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { ROUTES } from '@/app/routes';
+import { areaForRoute } from '@/app/navigation-areas';
 import { useDemo } from '@/features/demo/demo-context';
 import { useFilters } from '@/features/filters/filters-context';
 import { useTheme } from '@/features/theme/theme';
@@ -31,7 +32,7 @@ export function useAppCommands(): Command[] {
     label: r.label,
     icon: r.icon,
     hint: `G ${r.key.toUpperCase()}`,
-    keywords: r.summary,
+    keywords: `${areaForRoute(r).label} ${r.summary}`,
     run: () => navigate(r.path),
   }));
 

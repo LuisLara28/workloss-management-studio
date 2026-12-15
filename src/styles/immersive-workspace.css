@@ -135,3 +135,6 @@ html .wms-shell[data-workspace='immersive'] .wms-sidebar.wms-sidebar-collapsed {
 .mini-glass-dock {display:flex;align-self:center;gap:5px;background:var(--workspace-rail);padding:3px 5px;border-radius:8px;}
 .mini-glass-dock span {height:3px;width:12px;border-radius:4px;background:var(--workspace-rail-ink);opacity:.65;}
 .mini-glass-dock span[data-selected='true'] {background:var(--workspace-rail-selected);opacity:1;}
+
+/* Five-area Omikora dock; retain the existing responsive icon-only fallback. */
+@media(min-width:1201px){.wms-dock-link{padding-inline:16px}}

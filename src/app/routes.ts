@@ -28,7 +28,7 @@ export interface RouteMeta {
 }
 
 export const ROUTES: RouteMeta[] = [
-  { id: 'overview', path: '/', label: 'Overview', icon: LayoutGrid, group: 'Monitor', key: 'o', summary: 'Workloss, targets and improvement status at a glance.' },
+  { id: 'overview', path: '/', label: 'Overview', icon: LayoutGrid, group: 'Monitor', key: 'o', summary: 'Executive operational performance, Workloss, equipment and continuous improvement; specialized and Classic views remain available.' },
   {
     id: 'analytics', path: '/analytics', label: 'Workloss Analytics', icon: BarChart3, group: 'Monitor', key: 'a',
     summary: 'Pareto, trends, heatmaps and recurrence analysis with drill-down to orders.',
@@ -50,7 +50,7 @@ export const ROUTES: RouteMeta[] = [
   { id: 'program-investigation', path: '/program-investigation', label: 'Program Investigation', icon: Search, group: 'Improve', key: 'g', summary: 'Explore program performance, construction metadata and linked production orders.' },
   {
     id: 'investigations', path: '/investigations', label: 'Investigations', icon: ClipboardList, group: 'Improve', key: 'i',
-    summary: 'Program investigations with 5 Whys, Ishikawa, 8D and PDCA.',
+    summary: 'Structured problem solving with TBP / A3, 5 Whys, Ishikawa, 8D and PDCA.',
   },
   {
     id: 'actions', path: '/actions', label: 'Action Tracker', icon: ListChecks, group: 'Improve', key: 't',

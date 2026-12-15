@@ -4,7 +4,8 @@ import { PanelLeftClose, PanelLeftOpen, Search } from 'lucide-react';
 import { NavLink, useLocation, useNavigate } from 'react-router';
 import { MODULE_VIEWS, VIEW_PARAM, type ModuleWithViews } from '@/app/module-views';
 import { useDbStatus } from '@/app/queries';
-import { ROUTES, routeByPath } from '@/app/routes';
+import { routeByPath } from '@/app/routes';
+import { NAV_AREAS, routesInArea } from '@/app/navigation-areas';
 import { Badge } from '@/components/ui/badge';
 import { BRAND } from '@/app/brand';
 import { BrandMark } from '@/components/brand/BrandMark';
@@ -15,8 +16,6 @@ import { useFilters } from '@/features/filters/filters-context';
 import { DataStatusList } from '@/features/filters/DataStatus';
 import { cn } from '@/utils/cn';
 import { useLayout } from './layout-context';
-
-const GROUPS = ['Monitor', 'Improve', 'Output', 'System'] as const;
 
 function useDbLabel() {
   const db = useDbStatus();
@@ -52,10 +51,10 @@ function StudioSidebar() {
         ) : null}
       </div>
       <nav className="flex-1 overflow-y-auto px-2 pt-2" aria-label="Main">
-        {GROUPS.map((group) => (
-          <div key={group} className="mb-3">
-            {!collapsed ? <p className="px-2.5 pb-1 text-2xs font-medium text-ink-3">{group}</p> : <div className="mx-auto mb-1 h-px w-5 bg-line" />}
-            {ROUTES.filter((r) => r.group === group).map((r) => (
+        {NAV_AREAS.map((area) => (
+          <div key={area.id} role="group" aria-label={area.label} className="mb-2.5">
+            {!collapsed ? <p className="px-2.5 pb-1 text-2xs font-medium text-ink-3">{area.label}</p> : <div className="mx-auto mb-1 h-px w-5 bg-line" aria-hidden />}
+            {routesInArea(area).map((r) => (
               <NavLink
                 key={r.id}
                 to={r.path}
@@ -140,10 +139,10 @@ function FieldNavigation() {
           <span role="img" aria-label={BRAND.name} title={BRAND.name}><BrandMark size={28} /></span>
         </div>
         <div className="flex flex-1 flex-col items-center gap-1 overflow-y-auto">
-          {GROUPS.map((group, gi) => (
-            <div key={group} className="flex flex-col items-center gap-1">
+          {NAV_AREAS.map((area, gi) => (
+            <div key={area.id} role="group" aria-label={area.label} className="flex flex-col items-center gap-1">
               {gi > 0 ? <span className="my-1.5 h-px w-5 bg-rail-line" aria-hidden /> : null}
-              {ROUTES.filter((r) => r.group === group).map((r) => (
+              {routesInArea(area).map((r) => (
                 <NavLink
                   key={r.id}
                   to={r.path}

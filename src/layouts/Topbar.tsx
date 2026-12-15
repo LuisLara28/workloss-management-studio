@@ -1,6 +1,7 @@
 import { ChevronRight, Moon, Search, Sun } from 'lucide-react';
 import { useLocation } from 'react-router';
 import { routeByPath } from '@/app/routes';
+import { areaForRoute } from '@/app/navigation-areas';
 import { Kbd } from '@/components/ui/kbd';
 import { BRAND } from '@/app/brand';
 import { BrandMark } from '@/components/brand/BrandMark';
@@ -21,7 +22,7 @@ export function Topbar() {
   return (
     <header data-surface="header" className="wms-topbar flex h-12 shrink-0 items-center gap-3 border-b border-line bg-canvas px-4">
       {immersive ? <><Link to="/" className="wms-workspace-brand" aria-label={`${BRAND.name} home`}><span className="wms-brand-symbol" aria-hidden><BrandMark size={34} /></span><span>{BRAND.name} <small>{BRAND.descriptor}</small></span></Link><div className="wms-workspace-title" title={route.label}>{route.label}</div></> : <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-[13px]">
-        <span className="text-ink-3">{route.group}</span>
+        <span className="text-ink-3">{areaForRoute(route).label}</span>
         <ChevronRight size={13} className="text-ink-3" />
         <span className="truncate font-medium text-ink">{route.label}</span>
       </nav>}
