@@ -18,6 +18,7 @@ import { MotionScope } from '@/features/motion/scope';
 import { todayISO } from '@/utils/dates';
 import { date, money, num } from '@/utils/format';
 import { CoachButton } from '@/features/coach/PlantCoach';
+import { PremiumOverview } from '@/features/overview/PremiumOverview';
 
 export function OverviewPage() {
   const bounds = useBounds();
@@ -30,6 +31,15 @@ export function OverviewPage() {
   const { appearance } = useAppearance();
   const [layout, setLayout] = useDashboardLayout(appearance.dashboardLayout);
   const [editing, setEditing] = useState(false);
+  // Separate preference: switching views never rewrites the saved Classic widget layout.
+  const [premium, setPremium] = useState(() => {
+    try { return localStorage.getItem('wms.overview.presentation') !== 'classic'; } catch { return true; }
+  });
+  function changePresentation(next: boolean) {
+    setPremium(next);
+    setEditing(false);
+    try { localStorage.setItem('wms.overview.presentation', next ? 'premium' : 'classic'); } catch { /* session only */ }
+  }
   const hidden = WIDGET_IDS.filter((id) => !layout.some((l) => l.id === id));
 
   const machineOrder = useMemo(() => new Map((master.data?.machines ?? []).map((m, i) => [m.id, i])), [master.data]);
@@ -95,6 +105,10 @@ export function OverviewPage() {
             {bounds.data?.lastDate ? `, data through ${date(bounds.data.lastDate, 'MMM d')}` : ''}
           </p>
         </div>
+        <div role="group" aria-label="Overview presentation" className="flex items-center gap-0.5 rounded-(--r-button) border border-line bg-surface-2 p-0.5">
+          <Button size="sm" variant={premium ? 'primary' : 'ghost'} aria-pressed={premium} onClick={() => changePresentation(true)}>Premium</Button>
+          <Button size="sm" variant={!premium ? 'primary' : 'ghost'} aria-pressed={!premium} onClick={() => changePresentation(false)}>Classic</Button>
+        </div>
         {editing ? (
           <>
             <Popover
@@ -136,9 +150,9 @@ export function OverviewPage() {
         ) : (
           <>
             <CoachButton />
-            <Button size="sm" onClick={() => setEditing(true)}>
+            {!premium ? <Button size="sm" onClick={() => setEditing(true)}>
               <LayoutGrid size={13} /> Customize
-            </Button>
+            </Button> : null}
           </>
         )}
       </header>
@@ -157,7 +171,9 @@ export function OverviewPage() {
           {data.hiddenScope && data.hiddenScope.orders > 0 && <div className="mb-3 rounded-lg border border-line bg-surface-2 px-4 py-2 text-xs text-ink-2">
             <strong className="text-ink">Scope note:</strong> {num(data.hiddenScope.orders)} costed orders on hidden machines contribute {money(data.hiddenScope.net,{decimals:2})} to the financial totals. Enable Include hidden machines (UNKNOWN) in Production Orders to inspect them.
           </div>}
-          {layout.length ? (
+          {premium ? (
+            overview.isPlaceholderData ? <OverviewSkeleton /> : <MotionScope><PremiumOverview data={data} filters={filters} /></MotionScope>
+          ) : layout.length ? (
             <MotionScope>
               <Dashboard ctx={{ data, filters, machineOrder }} layout={layout} onChange={setLayout} editing={editing} />
             </MotionScope>
