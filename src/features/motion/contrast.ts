@@ -37,6 +37,9 @@ export function paintStrength(style: BackgroundStyle, dark: boolean, intensity: 
     case 'industrial-landscape':
     case 'obsidian-flow':
       return null; // GPU specular lighting is not modeled by this estimator.
+    case 'technical-grid':
+    case 'particle-wave':
+      return null; // Layered marks need actual preview measurement, not a single-color estimate.
     case 'ambient-particles':
       return Math.min(.95,.25+.55*intensity);
     case 'network':

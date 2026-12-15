@@ -186,6 +186,19 @@ describe('procedural backgrounds', () => {
     };
     expect(count(2)).toBeGreaterThan(count(0.5));
   });
+  it.each(['technical-grid','particle-wave'] as const)('%s is opt-in, theme-aware and bounded in low-power mode', name => {
+    expect(BACKGROUNDS).toContain(name);
+    expect(MotionPrefsSchema.parse({background:name}).background).toBe(name);
+    expect(paintStrength(name,true,.5)).toBeNull();
+    const normal=fakeContext(),low=fakeContext();
+    RENDERERS[name]().draw(normal.ctx,960,540,41,DARK,{intensity:.6,low:false});
+    RENDERERS[name]().draw(low.ctx,960,540,41,DARK,{intensity:.6,low:true});
+    expect(normal.calls.fill).toBeGreaterThan(0);
+    expect(normal.calls.stroke).toBeGreaterThan(0);
+    expect(low.calls.fill).toBeLessThan(normal.calls.fill);
+    expect(low.calls.fill).toBeGreaterThan(0);
+    expect(RENDERERS[name]().fps(true)).toBeLessThan(RENDERERS[name]().fps(false));
+  });
   it('low-performance mode never draws at a higher rate or resolution', () => {
     for (const make of Object.values(RENDERERS)) {
       const r = make();

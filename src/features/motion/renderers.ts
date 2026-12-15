@@ -583,6 +583,120 @@ export function frost(): Renderer {
   };
 }
 
-export const RENDERERS = { aurora, topography, material, network, 'obsidian-flow':obsidianFlow, 'ambient-particles':ambientParticles, frost, 'industrial-landscape':industrialLandscape } as const;
+/** Engineering grid: anchored geometry, not a moving graph or plant telemetry. */
+export function technicalGrid(): Renderer {
+  return {
+    scale: low => low ? .48 : .8,
+    fps: low => low ? 8 : 18,
+    draw(ctx,w,h,t,p,o) {
+      fillBase(ctx,w,h,p);
+      const sc=o.scene??DEFAULT_SCENE;
+      const power=o.intensity;
+      const min=Math.min(w,h), max=Math.max(w,h);
+      const cell=Math.max(9,min*.066*sc.sceneScale);
+      const x0=w*.56, y0=h*.38;
+      const grid=mix(p.ink,p.line,.52);
+      const light=ctx.createRadialGradient(w*.8,h*.22,0,w*.8,h*.22,Math.max(1,max*.67));
+      light.addColorStop(0,rgba(p.series[0]!,.15*power*sc.atmosphere));
+      light.addColorStop(1,rgba(p.series[0]!,0));
+      ctx.fillStyle=light;ctx.fillRect(0,0,w,h);
+      const nx=Math.min(100,Math.ceil(w/cell)+2),ny=Math.min(100,Math.ceil(h/cell)+2);
+      for (const major of [false,true]) {
+        ctx.beginPath();
+        for(let i=-nx;i<=nx;i++){
+          if((i%5===0)!==major)continue;
+          const x=x0+i*cell;if(x<0||x>w)continue;
+          ctx.moveTo(x,0);ctx.lineTo(x,h);
+        }
+        for(let j=-ny;j<=ny;j++){
+          if((j%5===0)!==major)continue;
+          const y=y0+j*cell;if(y<0||y>h)continue;
+          ctx.moveTo(0,y);ctx.lineTo(w,y);
+        }
+        ctx.lineWidth=major?1:.6;
+        ctx.strokeStyle=rgba(grid,power*(major?.18:.065));ctx.stroke();
+      }
+      // Sparse schematic traces travel along grid coordinates at a slow rate.
+      const count=Math.min(24,Math.max(2,Math.round((o.low?6:12)*sc.particleDensity)));
+      for(let i=0;i<count;i++){
+        const row=Math.floor((i*17)%Math.max(1,Math.floor(h/cell)));
+        const col=Math.floor((i*31)%Math.max(1,Math.floor(w/cell)));
+        const x=x0+Math.floor((col*cell-x0)/cell)*cell;
+        const y=y0+Math.floor((row*cell-y0)/cell)*cell;
+        const sign=i%2?1:-1;
+        const span=cell*(2+i%4);
+        const bend=y+sign*cell;
+        const c=p.series[i%2]!;
+        ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+span*.5,y);ctx.lineTo(x+span*.5,bend);ctx.lineTo(x+span,bend);
+        ctx.strokeStyle=rgba(c,power*.17);ctx.lineWidth=1;ctx.stroke();
+        const phase=.5+.5*Math.sin(t*.24+i*2.4);
+        const q=phase*(span+cell);
+        const px=q<span*.5?x+q:q<span*.5+cell?x+span*.5:x+q-cell;
+        const py=q<span*.5?y:q<span*.5+cell?y+sign*(q-span*.5):bend;
+        ctx.fillStyle=rgba(c,power*(.19+.39*phase));ctx.beginPath();ctx.arc(px,py,Math.max(.7,min*.003),0,TAU);ctx.fill();
+      }
+      // Keep the left/top reading zone quieter without obscuring content.
+      const veil=ctx.createLinearGradient(0,0,w,0);
+      veil.addColorStop(0,rgba(p.base,.72));veil.addColorStop(.38,rgba(p.base,.30));veil.addColorStop(1,rgba(p.base,0));
+      ctx.fillStyle=veil;ctx.fillRect(0,0,w,h);
+    },
+  };
+}
+
+/** Fine wave lattice with bounded particle count and deterministic perspective.
+ * All geometry is decorative; no metric values or imported records are used. */
+export function particleWave(): Renderer {
+  return {
+    scale: low => low ? .48 : .78,
+    fps: low => low ? 8 : 20,
+    draw(ctx,w,h,t,p,o){
+      fillBase(ctx,w,h,p);
+      const sc=o.scene??DEFAULT_SCENE, power=o.intensity;
+      const min=Math.min(w,h),max=Math.max(w,h);
+      const cols=Math.max(12,Math.min(72,Math.round((o.low?30:48)*Math.sqrt(sc.particleDensity))));
+      const rows=Math.max(5,Math.min(22,Math.round((o.low?9:15)*Math.sqrt(sc.particleDensity))));
+      const field=(u:number,v:number,layer:number)=>{
+        const x=w*(.5+(u-.5)*(1.05+.26*v)*sc.sceneScale);
+        const wave=Math.sin(u*6.6+t*.085+v*2.7+layer*1.9)+.35*Math.cos(u*12-t*.06+v*4.2);
+        const y=h*(.29+v*.49+layer*.085)+wave*h*(.09+.035*v)*sc.sceneScale;
+        return [x,y] as const;
+      };
+      const glow=ctx.createRadialGradient(w*.76,h*.61,0,w*.76,h*.61,Math.max(1,max*.64));
+      glow.addColorStop(0,rgba(p.series[2]!,power*sc.atmosphere*.19));glow.addColorStop(1,rgba(p.series[2]!,0));
+      ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
+      // Far sheet first; batch dots by row, one fill per row instead of one per dot.
+      for(let layer=1;layer>=0;layer--){
+        const tint=layer?p.series[2]!:p.series[0]!;
+        for(let j=0;j<rows;j++){
+          const v=j/Math.max(1,rows-1);
+          const blur=Math.abs(v-.62)*sc.depthOfField;
+          const alpha=power*(layer?.19:.46)*(.48+.52*v)*(1-.64*blur);
+          const radius=Math.max(.45,min*(.0015+.0017*v)*(1+blur*.5));
+          ctx.beginPath();
+          for(let i=0;i<cols;i++){
+            const u=i/Math.max(1,cols-1);
+            const [x,y]=field(u,v,layer);
+            if(x<0||x>w||y<0||y>h)continue;
+            ctx.moveTo(x+radius,y);ctx.arc(x,y,radius,0,TAU);
+          }
+          ctx.fillStyle=rgba(tint,alpha);ctx.fill();
+          if(j%5===0){
+            ctx.beginPath();
+            for(let i=0;i<=cols;i++){
+              const [x,y]=field(i/cols,v,layer);
+              if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+            }
+            ctx.strokeStyle=rgba(tint,alpha*.22);ctx.lineWidth=.6;ctx.stroke();
+          }
+        }
+      }
+      const veil=ctx.createLinearGradient(0,0,0,h);
+      veil.addColorStop(0,rgba(p.base,.65));veil.addColorStop(.28,rgba(p.base,.18));veil.addColorStop(1,rgba(p.base,0));
+      ctx.fillStyle=veil;ctx.fillRect(0,0,w,h);
+    },
+  };
+}
+
+export const RENDERERS = { aurora, topography, material, network, 'obsidian-flow':obsidianFlow, 'ambient-particles':ambientParticles, frost, 'industrial-landscape':industrialLandscape, 'technical-grid':technicalGrid, 'particle-wave':particleWave } as const;
 export type CanvasBackground = keyof typeof RENDERERS;
 export const isCanvasBackground = (b: string): b is CanvasBackground => b in RENDERERS;
