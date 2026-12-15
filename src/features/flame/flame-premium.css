@@ -1,0 +1,30 @@
+/* The hero reuses the Overview signature surface registry; the layout is Flame-specific. */
+.flame-premium-grid{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:var(--gap);align-items:stretch}
+.flame-oee-hero{min-width:0;display:flex;flex-direction:column;gap:10px}
+.flame-premium-header{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.flame-kicker{display:flex;gap:6px;align-items:center;font-size:11px;letter-spacing:.045em;font-weight:650;color:var(--ink-2)}
+.flame-premium-header h2{font-size:22px;line-height:1.3;font-weight:650;letter-spacing:-.035em;margin:3px 0}
+.flame-summary-link{font-size:11px;color:var(--ink-2);display:flex;align-items:center;gap:4px}
+.flame-summary-link:hover{text-decoration:underline}
+.flame-oee-content{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:center;gap:14px;flex:1}
+.flame-oee-ring{display:flex;align-items:center;flex-direction:column;min-width:0;text-align:center;gap:4px}
+.flame-radial{width:100%;max-width:280px;max-height:250px}
+.flame-target{display:block;font-size:11px;font-weight:550}
+.flame-pillar-list{min-width:0;display:flex;flex-direction:column;gap:10px}
+.flame-pillar-row{padding:10px 11px;border:1px solid var(--line);border-radius:calc(var(--r-card)*.65);background:color-mix(in srgb,var(--surface) 85%,transparent);display:flex;flex-direction:column;gap:4px}
+.flame-pillar-label{display:grid;grid-template-columns:8px minmax(0,1fr) auto;align-items:center;gap:7px;font-size:12px;font-weight:600}
+.flame-pillar-label i{width:7px;height:7px;border-radius:50%}
+.flame-pillar-label strong{font-size:20px;letter-spacing:-.035em}
+.flame-hero-footer{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:8px;font-size:11px;color:var(--ink-3)}
+.flame-side{display:grid;grid-template-rows:1fr 1fr;gap:var(--gap);min-width:0}
+.flame-summary-panel{padding:13px 15px;display:flex;flex-direction:column;gap:10px}
+.flame-panel-title{display:flex;align-items:center;gap:7px;color:var(--ink-2)}
+.flame-panel-title h2{font-size:15px;font-weight:650;color:var(--ink)}
+.flame-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;flex:1}
+.flame-fact{display:flex;flex-direction:column;justify-content:center;gap:4px;min-width:0;border-left:2px solid var(--line-strong);padding-left:9px}
+.flame-fact span{font-size:11px;font-weight:550;color:var(--ink-2)}
+.flame-fact strong{font-size:clamp(17px,1.5vw,23px);letter-spacing:-.04em;overflow-wrap:anywhere}
+.flame-fact small{font-size:10px;color:var(--ink-3)}
+.flame-quality-note{grid-column:1/-1;display:flex;align-items:flex-start;gap:8px;padding:10px 14px;font-size:12px}
+@media(max-width:1100px){.flame-premium-grid{grid-template-columns:1fr}.flame-side{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto}}
+@media(max-width:700px){.flame-oee-content,.flame-side{grid-template-columns:1fr}.flame-radial{max-height:220px}.flame-pillar-label strong{font-size:18px}}
