@@ -44,7 +44,7 @@ export function HeroTrend({ days }: { days: DailyPoint[] }) {
       </ComposedChart></ResponsiveContainer>
     </div>
     <p className="label-meta mt-2 mb-0.5 flex items-center gap-1.5"><span className="h-2 w-2 rounded-[2px]" style={{ background: 'var(--viz-cat-3)' }} />Finished goods cost by day</p>
-    <div className="h-[70px] min-w-0" aria-label="Finished goods cost by day, USD">
+    <div className="wms-hero-fgc h-[70px] min-w-0" aria-label="Finished goods cost by day, USD">
       <ResponsiveContainer width="100%" height="100%"><ComposedChart data={fgc} margin={{ top: 4, right: 18, bottom: 0, left: 4 }}>
         <XAxis dataKey="date" tickFormatter={(d: string)=>shortDate(d)} tick={{ fill:'var(--ink-3)', fontSize:10 }} tickLine={false} axisLine={false} minTickGap={32}/>
         <YAxis domain={[0, fgcMax || 1]} ticks={fgcMax ? [0, fgcMax] : [0]} width={52} tickFormatter={(v: number)=>money(v,{compact:true})} tick={{fill:'var(--ink-3)',fontSize:10}} tickLine={false} axisLine={false}/>

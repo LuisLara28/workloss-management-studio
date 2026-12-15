@@ -46,7 +46,7 @@ function PremiumHero({data}:{data:OverviewData}) {
         </div>
       </div>
       <div className="mt-3"><HeroTrend days={data.daily}/></div>
-      <p className="premium-muted text-xs mt-2">Daily Net Workloss · bars or trend follow Chart Studio · production value below</p>
+      <p className="premium-muted text-xs mt-2">Daily Net Workloss · selected period</p>
     </div>
   </section>;
 }
@@ -54,13 +54,13 @@ function PremiumHero({data}:{data:OverviewData}) {
 function PremiumMetrics({data}:{data:OverviewData}) {
   const stats=data.targets.stats;
   const statusDays=data.daily.map(d=>({date:d.date,ev:evaluateRate(d.rate,d.target)}));
-  const share=data.totals.base>0?data.totals.unexplainedCost/data.totals.base:null;
+  const share=data.totals.unexplainedRate;
   return <div className="premium-metrics">
     <Metric label="Finished goods cost" value={money(data.totals.finishedGoodsCost,{compact:true})} note={`Pre-Lam adjustment: ${money(data.totals.preLam)}`}>
-      <Sparkline values={data.daily.map(d=>d.net===null?null:d.fgc)} label="Daily finished goods cost" format={v=>money(v)}/>
+      <Sparkline className="premium-fgc-spark" width={220} height={40} values={data.daily.map(d=>d.net===null?null:d.fgc)} label="Daily finished goods cost" format={v=>money(v)}/>
     </Metric>
     <Metric label="Unexplained cost" value={money(data.totals.unexplainedCost)} note={`${pct(data.totals.unexplainedRate)} of Workloss base`}>
-      {share!==null && share>=0 ? <div className="premium-track" aria-label={`${pct(share)} of Workloss base`}><span style={{width:percentWidth(share),background:'var(--series-2)'}}/></div> : <span className="premium-muted text-xs">No positive share to display</span>}
+      {share!==null ? <div className="premium-unexplained"><strong className="tabular">{pct(share)}</strong><span className="premium-muted">{share<0?'Net credit':share===0?'No unexplained cost':'of Workloss base'}</span></div> : <span className="premium-muted text-xs">Rate unavailable</span>}
     </Metric>
     <Metric label="Days on target" value={`${num(stats.daysOnTarget)} / ${num(stats.evaluatedDays)}`} note="Evaluated production days">
       <div className="premium-days" role="img" aria-label={`${stats.daysOnTarget} of ${stats.evaluatedDays} evaluated days on target`}>{statusDays.map(({date,ev})=><span key={date} title={`${shortDate(date)} · ${evaluationLabel(ev)}`} style={{background:ev.status==='on_target'?'var(--good)':ev.status==='above_target'?'var(--chart-over)':'var(--surface-3)'}}/>)}</div>
@@ -93,17 +93,19 @@ function MachinePerformance({data,filters}:{data:OverviewData;filters:GlobalFilt
 
 function MoriSignals({data,filters}:{data:OverviewData;filters:GlobalFilters}) {
   const rows=premiumMachines(data);
-  const high=rows.filter(r=>r.evaluation.status==='above_target').sort((a,b)=>(b.evaluation.gap??0)-(a.evaluation.gap??0))[0];
+  const above=rows.filter(r=>r.evaluation.status==='above_target');
+  const high=[...above].sort((a,b)=>b.net-a.net)[0];
+  const largestGap=[...above].sort((a,b)=>(b.evaluation.gap??0)-(a.evaluation.gap??0))[0];
   const target=resolveTarget(data.targets.records,data.period.to)?.target.targetRate??null;
   const plant=evaluateRate(data.totals.rate,target);
   return <Card className="premium-panel premium-mori">
-    <div className="premium-panel-head"><div className="flex items-center gap-2"><LiveMori size={38} variant="face" still decorative/><div><h2>Mori · Plant signals</h2><p>Local checks · selected period</p></div></div><CoachButton filter={filters}/></div>
+    <div className="premium-panel-head"><div className="flex items-center gap-2"><LiveMori size={50} variant="face" still decorative/><div><h2>Mori · Plant signals</h2><p>Local checks · selected period</p></div></div><CoachButton filter={filters}/></div>
     <div className="premium-signal">
       <span className={statusClass(plant.status)}>{plant.status==='on_target'?<CheckCircle2 size={16}/>:<CircleAlert size={16}/>}</span>
       <div><strong>Selected scope · {evaluationLabel(plant)}</strong><p>{pct(plant.rate)} vs {pct(plant.target)}{plant.gap!==null?` · ${pp(plant.gap)}`:''}</p></div>
     </div>
     <div className="premium-signal"><span className={high?'premium-bad':'premium-muted'}><CircleAlert size={16}/></span>
-      <div><strong>{high?`${high.code} exceeds target`:'No above-target machine found'}</strong><p>{high?`${pct(high.rate)} vs ${pct(high.evaluation.target)} · ${money(high.net)} Net WL`:'Only machines with an evaluated rate and target are compared.'}</p></div>
+      <div><strong>{high?`${high.code} · highest Net WL above target`:'No above-target machine found'}</strong><p>{high?`${pct(high.rate)} vs ${pct(high.evaluation.target)} · ${money(high.net)} Net WL`:'Only machines with an evaluated rate and target are compared.'}</p>{largestGap && largestGap.code!==high?.code?<p className="premium-gap-note">Largest rate gap: {largestGap.code} · {pp(largestGap.evaluation.gap)} · {money(largestGap.net)} Net WL</p>:null}</div>
     </div>
   </Card>;
 }
