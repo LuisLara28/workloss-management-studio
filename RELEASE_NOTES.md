@@ -1,5 +1,11 @@
 # Release notes
 
+## 1.18.1 — 2026-12-15 (Daily Workloss machine program ranking)
+
+- Loss drivers: the Daily Workloss report includes the Top 3 positive Net Workloss program/class groups on each existing Flame 1, Flame 2 and Bake machine card, below its included defects. Same report date, filters and configured machine attribution; no plant-wide priority threshold.
+- Preview and exported PDF share the same single-page layout; full program names and amounts remain in the data view and tabular exports.
+- No database migration, updater/security change or change to official Workloss totals, formulas or other report kinds.
+
 ## 1.18.0 — 2026-12-14 (branch `manufacturing-expansion`, every theme back, visual A3, Appearance studio)
 
 - **All themes are back**: the 16 earlier ones (Glass, Studio, Field, Data Flow, Swiss, Bento, Command, Frosted,

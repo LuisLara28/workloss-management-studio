@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { loadDemoData } from '@/repositories/demo.repo';
-import { sumsByProgramClass, periodSums } from '@/repositories/workloss.repo';
+import { sumsByProgramClass, sumsByMachine, periodSums, programClassLabel } from '@/repositories/workloss.repo';
 import { listTargets } from '@/repositories/performance-targets.repo';
 import { generateDemoDataset } from '@/services/demo/generator';
 import { buildReport, defaultDailyRollingEnd, type ReportContext } from '@/services/reports/builders';
@@ -63,6 +63,32 @@ describe('report presentation engine', () => {
         expect(card.detail.finished).toBeCloseTo(p.sums.finishedGoodsCost,6);
       }
     }
+  });
+
+  it('ranks the three highest positive program/class losses independently for each daily machine', async () => {
+    const scope = { ...ctx.filter, from: ANCHOR, to: ANCHOR };
+    const machines = (await sumsByMachine(ctx.db, scope, cfg)).filter(m => /^SLF0?[12]$|^SLO0?1$/i.test(m.code));
+    expect(machines.length).toBeGreaterThan(0);
+    for (const m of machines) {
+      const expected = (await sumsByProgramClass(ctx.db, { ...scope, machineIds: [m.machineId] }, cfg))
+        .filter(p => p.sums.netWorkloss > 0)
+        .sort((a, b) => b.sums.netWorkloss - a.sums.netWorkloss || a.programId - b.programId || (a.classId ?? -1) - (b.classId ?? -1))
+        .slice(0, 3).map(p => ({ label: programClassLabel(p.code, p.classCode), value: p.sums.netWorkloss }));
+      const section = daily.sections.find(s => s.id === `machine-programs-${m.code}`);
+      if (section?.kind !== 'bars') throw new Error('Missing daily machine program section');
+      expect(section.items).toEqual(expected);
+    }
+    const only = machines[0]!;
+    const filtered = await buildReport({ ...ctx, filter: { ...ctx.filter, machineIds: [only.machineId] } }, { kind: 'daily', date: ANCHOR, header });
+    expect(filtered.sections.filter(s => s.id.startsWith('machine-programs-')).map(s => s.id)).toEqual([`machine-programs-${only.code}`]);
+    const out = printReport(daily);
+    expect(out.pageTexts[1]).toContain('Top 3 programs · Net WL');
+    expect(out.pageTexts[1]).toContain('All included defects');
+    const hidden = { ...daily, sections: daily.sections.filter(s => !s.id.startsWith('machine-programs-')) };
+    const without = printReport(hidden, { lookup: daily.sections });
+    expect(without.pageTexts[1]).not.toContain('Top 3 programs · Net WL');
+    expect(without.pages).toBe(out.pages);
+    expect(out.pdfPages).toBe(out.pages);
   });
 
   it('defaults the latest daily report to the Cognos extraction cutoff, not the last costed day', () => {

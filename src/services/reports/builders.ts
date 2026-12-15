@@ -329,6 +329,7 @@ async function daily(ctx: ReportContext, date: string, priority?:Partial<ReportP
     ...focusSections(focus,'daily-program-chart'),
     defectOverview('daily-defect-chart','Priority defects',allDefects,focus.plan.rules.minIndividualDefect),
     ...await flameDefectCharts(ctx,day,d.byMachine.flatMap(m=>m.id==null?[]:[{machineId:m.id,code:m.code}]),focus.plan.rules.minIndividualDefect),
+    ...await dailyMachinePrograms(ctx, day, d.byMachine.flatMap(m => m.id == null ? [] : [{ machineId: m.id, code: m.code }])),
     ...await dailyProgramDetails(ctx,day,focus),
   ];
 }
@@ -351,6 +352,22 @@ async function flameDefectCharts(ctx:ReportContext,f:WorklossFilter,machines:rea
     return defectOverview(`defects-${m.code}`,`Priority defects — ${m.code}`,rows,minimum);
   }));
   return sections.filter((s):s is ReportSection=>s!==null);
+}
+
+/** Independent daily ranking, using the same machine attribution, date and filters as the machine totals.
+ * Keep program/class groups separate, as in the rest of the report; no plant-wide materiality threshold.
+ */
+async function dailyMachinePrograms(ctx: ReportContext, f: WorklossFilter, machines: readonly { machineId: number; code: string }[]): Promise<ReportSection[]> {
+  const chosen = machines.filter(m => DEFECT_PANEL_MACHINE(m.code)).sort((a, b) => a.code.localeCompare(b.code));
+  return Promise.all(chosen.map(async (m): Promise<ReportSection> => {
+    const groups = await sumsByProgramClass(ctx.db, { ...f, machineIds: [m.machineId] }, ctx.cfg);
+    const items = groups.filter(p => p.sums.netWorkloss > 0)
+      .sort((a, b) => b.sums.netWorkloss - a.sums.netWorkloss || a.programId - b.programId || (a.classId ?? -1) - (b.classId ?? -1))
+      .slice(0, 3)
+      .map(p => ({ label: programClassLabel(p.code, p.classCode), value: p.sums.netWorkloss }));
+    return { id: `machine-programs-${m.code}`, title: `Top 3 programs by Net Workloss — ${m.code}`, kind: 'bars', format: 'acct', items,
+      note: 'Positive Net Workloss by program and class on this machine, using the daily report scope and configured machine attribution. Not included defect cost. Full labels retained in data view and exports.' };
+  }));
 }
 
 async function periodVisuals(ctx: ReportContext, f: WorklossFilter, focus:FocusData): Promise<ReportSection[]> {

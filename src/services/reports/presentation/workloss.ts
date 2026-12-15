@@ -456,6 +456,63 @@ function defectPanel(g: Draw, ctx: Ctx, b: Box, s: Section<'bars'>, title: strin
   rankedBars(g, inner, items.map((it) => ({ label: it.label, value: it.value, color: ctx.defects.get(it.label), valueText: compactMoney(it.value), detail: it.marker !== undefined && it.marker !== null ? `${pctText(it.marker, 1)} of defects` : undefined })), ctx.chart, { max, rowH: Math.min(40, inner.h / items.length), valueW: 64 });
 }
 
+/** Daily-only combined card. Defect costs and program Net WL use distinct headings and scales. */
+function machineDailyPanel(g: Draw, ctx: Ctx, b: Box, defects: Section<'bars'> | undefined, programs: Section<'bars'>, title: string, accent: string): void {
+  const { c } = ctx.id;
+  const pad = ctx.sp.pad;
+  g.card(b.x, b.y, b.w, b.h, { accent });
+  const x = b.x + pad, w = b.w - 2 * pad, right = x + w, bottom = b.y + b.h - pad;
+  g.title(x, b.y + pad, w, title, 'flame', accent);
+  const items = defects?.items.slice(0, 6) ?? [];
+  const total = defects?.items.reduce((n, i) => n + Math.max(0, i.value), 0) ?? 0;
+  const top = b.y + pad + 28;
+  // Three rows with room for a two-line program name and a separate class/amount line.
+  const programRows = programs.items.slice(0, 3);
+  const programH = 16 + Math.max(1, programRows.length) * 29;
+  const programY = defects ? bottom - programH : top;
+  if (defects) {
+    g.text(x, top, 'Included defects', 'semibold', 8.2, c.ink);
+    g.text(right, top, compactMoney(total), 'semibold', 8.2, c.ink, { anchor: 'end' });
+    const dy = top + 7;
+    if (!items.length || total <= 0) {
+      g.text(x, dy + 9, 'No positive included defect cost.', 'body', 7.4, c.ink3, { maxWidth: w });
+    } else {
+      const max = Math.max(1, ...items.map(i => i.value));
+      const rowH = Math.min(30, (programY - dy - 8) / items.length);
+      const railW = w - 47;
+      items.forEach((it, i) => {
+        const y = dy + i * rowH;
+        const value = compactMoney(it.value);
+        const valueW = g.width(value, 'semibold', 8);
+        g.text(x, y + 8, it.label, 'semibold', 7.8, c.ink, { maxWidth: w - valueW - 5 });
+        g.text(right, y + 8, value, 'semibold', 8, c.ink, { anchor: 'end' });
+        const barY = y + 10, barH = Math.min(5, Math.max(2.5, rowH - 11));
+        g.rect(x, barY, railW, barH, mixHex(c.surface2, c.paper, 0.2), 2);
+        barMark(g, ctx.chart.bar, x, barY, railW * Math.max(0, it.value) / max, barH, ctx.defects.get(it.label), 'right');
+        if (it.marker != null) g.text(right, barY + barH, pctText(it.marker, 1), 'body', 6.8, c.ink3, { anchor: 'end', maxWidth: 44 });
+      });
+    }
+    g.line(x, programY - 4, right, programY - 4, c.line, 0.65);
+  }
+  g.text(x, programY + 9, 'Top 3 programs · Net WL', 'semibold', 8.5, c.ink, { maxWidth: w });
+  if (!programRows.length) {
+    g.text(x, programY + 24, 'No positive program Net WL.', 'body', 7.4, c.ink3, { maxWidth: w });
+    return;
+  }
+  programRows.forEach((it, i) => {
+    const y = programY + 16 + i * 29;
+    const p = splitProgramLabel(it.label);
+    g.text(x, y + 8, `${i + 1}.`, 'semibold', 8, accent);
+    const nameX = x + 12;
+    const lines = g.lines(p.name, w - 12, 'semibold', 8.1, 2);
+    lines.forEach((line, j) => g.text(nameX, y + 8 + j * 8.4, line, 'semibold', 8.1, c.ink, { maxWidth: w - 12 }));
+    const value = formatCell(it.value, 'acct');
+    const valueW = g.width(value, 'semibold', 8.2);
+    g.text(nameX, y + 25, p.classLabel, 'body', 7.4, c.ink3, { maxWidth: w - 17 - valueW });
+    g.text(right, y + 25, value, 'semibold', 8.2, c.ink, { anchor: 'end' });
+  });
+}
+
 function driversPage(ctx: Ctx, first: boolean): ScenePage | null {
   const { input, kind } = ctx;
   const pre = kind === 'daily' ? 'daily' : 'period';
@@ -463,15 +520,18 @@ function driversPage(ctx: Ctx, first: boolean): ScenePage | null {
   const classes = find(input.report.sections, `${pre}-class-chart`, 'combo');
   const overall = find(input.report.sections, `${pre}-defect-chart`, 'bars');
   const flames = input.report.sections.filter((s): s is Section<'bars'> => s.kind === 'bars' && s.id.startsWith('defects-'));
-  if (!machines && !classes && !overall && !flames.length) return null;
+  const programSections = kind === 'daily' ? input.report.sections.filter((s): s is Section<'bars'> => s.kind === 'bars' && s.id.startsWith('machine-programs-')) : [];
+  if (!machines && !classes && !overall && !flames.length && !programSections.length) return null;
   const { page, g } = newPage(ctx, 'Loss drivers');
   const top = first ? coverHeader(g, ctx) : pageHeader(g, ctx, 'Where the losses are', 'Loss drivers');
   const { c } = ctx.id;
   const gap = ctx.sp.gap;
   const bottom = FOOTER_Y - 4;
   const groups = [machines, classes].filter((x): x is Section<'combo'> => !!x);
-  const defects = [...(overall ? [overall] : []), ...flames];
-  const rows = [...(groups.length ? [{ min: 170, weight: 0.55 }] : []), ...(defects.length ? [{ min: 220, weight: 1 }] : [])];
+  const machineCodes = [...new Set([...flames.map(s => s.id.slice('defects-'.length)), ...programSections.map(s => s.id.slice('machine-programs-'.length))])].sort();
+  const panelCount = machineCodes.length + (overall ? 1 : 0);
+  // Reallocate some of the existing page's height to the daily machine cards; no extra page.
+  const rows = [...(groups.length ? [{ min: 170, weight: programSections.length ? 0.08 : 0.55 }] : []), ...(panelCount ? [{ min: 220, weight: 1 }] : [])];
   const heights = distribute(bottom - top, rows, gap);
   let y = top, ri = 0;
   if (groups.length) {
@@ -479,12 +539,18 @@ function driversPage(ctx: Ctx, first: boolean): ScenePage | null {
     groups.forEach((s, i) => groupPanel(g, ctx, { x: CONTENT.x + i * (w + gap), y, w, h }, s, s === machines ? 'cog' : 'layers', s === machines ? c.cat[0]! : c.cat[1]!, s === machines ? 'bars' : 'columns'));
     y += h + gap;
   }
-  if (defects.length) {
-    const h = heights[ri++]!, w = (CONTENT.w - gap * (defects.length - 1)) / defects.length;
-    defects.forEach((s, i) => {
-      const code = s.id.replace(/^defects-/, '');
-      const title = s === overall ? 'All included defects' : /^SLF0?1$/i.test(code) ? `Flame 1 · ${code}` : /^SLF0?2$/i.test(code) ? `Flame 2 · ${code}` : /^SLO/i.test(code) ? `Bake · ${code}` : `${code} defects`;
-      defectPanel(g, ctx, { x: CONTENT.x + i * (w + gap), y, w, h }, s, title, s === overall ? 'triangle-exclamation-point' : 'flame', s === overall ? c.accent : c.cat[2 + i]!);
+  if (panelCount) {
+    const h = heights[ri++]!, w = (CONTENT.w - gap * (panelCount - 1)) / panelCount;
+    const box = (i: number): Box => ({ x: CONTENT.x + i * (w + gap), y, w, h });
+    if (overall) defectPanel(g, ctx, box(0), overall, 'All included defects', 'triangle-exclamation-point', c.accent);
+    machineCodes.forEach((code, i) => {
+      const index = i + (overall ? 1 : 0);
+      const title = /^SLF0?1$/i.test(code) ? `Flame 1 · ${code}` : /^SLF0?2$/i.test(code) ? `Flame 2 · ${code}` : /^SLO/i.test(code) ? `Bake · ${code}` : `${code} defects`;
+      const defects = flames.find(s => s.id === `defects-${code}`);
+      const programs = programSections.find(s => s.id === `machine-programs-${code}`);
+      const accent = c.cat[2 + index]!;
+      if (programs) machineDailyPanel(g, ctx, box(index), defects, programs, title, accent);
+      else if (defects) defectPanel(g, ctx, box(index), defects, title, 'flame', accent);
     });
   }
   return page;
@@ -693,7 +759,7 @@ function programPages(ctx: Ctx, first: boolean): ScenePage[] {
 
 /** Section ids drawn by the designed pages; the rest go to the detail appendix (Detailed profile). */
 export const DESIGNED_SECTIONS = new Set(['kpis', 'rolling-28-kpis', 'rolling-28-trend', 'period-trend', 'fgc-history', 'daily-program-chart', 'period-program-chart', 'daily-machine-chart', 'daily-class-chart', 'period-machine-chart', 'period-class-chart', 'daily-defect-chart', 'period-defect-chart']);
-export const isDesigned = (s: ReportSection) => DESIGNED_SECTIONS.has(s.id) || s.id.startsWith('defects-') || s.kind === 'program-detail';
+export const isDesigned = (s: ReportSection) => DESIGNED_SECTIONS.has(s.id) || s.id.startsWith('defects-') || s.id.startsWith('machine-programs-') || s.kind === 'program-detail';
 
 export function worklossPages(frame: FrameContext, input: WorklossInput): ScenePage[] {
   const ctx: Ctx = { ...frame, input, sp: spacing(input.options.density), chart: input.options.chart, defects: new EntityColors(frame.id.colors.cat.slice(0, 7).concat([mixHex(frame.id.colors.cat[0]!, frame.id.colors.cat[1]!, 0.5)]), frame.id.colors.neutral) };
