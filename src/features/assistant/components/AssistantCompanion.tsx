@@ -66,7 +66,7 @@ export function AssistantCompanion() {
   // One note at a time, when nothing else needs the user's attention.
   useEffect(() => {
     if (bubble || !eligible) return;
-    const pick = () => nextNote(insights, a.notes, { threshold: mode === 'hidden' ? null : noteThreshold(mode, p.minSeverity), disabled, cooldownMs: p.cooldownHours * 3600_000, quiet }, Date.now());
+    const pick = () => nextNote(insights, a.notes, { threshold: noteThreshold(mode, p.minSeverity), disabled, cooldownMs: p.cooldownHours * 3600_000, quiet }, Date.now());
     const candidate = pick();
     if (!candidate) return;
     const t = window.setInterval(() => {
