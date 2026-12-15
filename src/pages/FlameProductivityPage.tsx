@@ -16,6 +16,7 @@ import type { FlameOrder } from '@/services/productivity/flame';
 import { usePageSession } from '@/hooks/use-page-session';
 import { CoachButton } from '@/features/coach/PlantCoach';
 import { FlamePremiumSummary } from '@/features/flame/FlamePremiumSummary';
+import { isTauri } from '@tauri-apps/api/core';
 
 /**
  * Flame Productivity (Manufacturing Performance Studio, phase 2): OEE of the flame laminators SLF01 and SLF02 from the
@@ -59,6 +60,7 @@ export function FlameProductivityPage() {
           <EmptyState icon={Flame} title="No flame OEE data yet">
             Import the Cognos productivity exports in <Link to="/settings?section=productivity" className="underline underline-offset-2">Settings › Productivity sources</Link>. Their status and
             data quality are in <Link to="/productivity" className="underline underline-offset-2">Productivity Data</Link>.
+            {import.meta.env.DEV && !isTauri() ? <p className="mt-3"><a className="font-medium underline underline-offset-2" href={window.location.pathname + '?productivityDemo=1#/flame'}>Open isolated productivity demo</a> — synthetic OEE, events and program data; no changes to your existing database.</p> : null}
           </EmptyState>
         </Card>
       ) : (

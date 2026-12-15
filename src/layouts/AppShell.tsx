@@ -16,6 +16,7 @@ import { useLayout } from './layout-context';
 import { Navigation } from './Sidebar';
 import { Topbar } from './Topbar';
 import { WorkspaceDock } from './WorkspaceDock';
+import { isProductivityDemoPreview } from '@/services/demo/preview-mode';
 
 /** Shown for the moment a page module loads from disk on its first visit. */
 function PageLoading() {
@@ -58,6 +59,7 @@ export function AppShell() {
       <Navigation />
       <div className="wms-workspace relative flex min-w-0 flex-1 flex-col">
         <Topbar />
+        {isProductivityDemoPreview && <div role="status" className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-xs border border-warn/40 bg-warn-soft text-warn-ink"><span><strong>PRODUCTIVITY DEMO · SYNTHETIC DATA ONLY</strong> — Temporary browser database. Nothing is saved to the normal preview or desktop database. Do not import plant files here.</span><a href={window.location.pathname + '#/flame'} className="underline underline-offset-2">Exit demo</a></div>}
         <div
           className="wms-main-frame"
           data-motion-surface={motionSurface ? 'on' : 'off'}

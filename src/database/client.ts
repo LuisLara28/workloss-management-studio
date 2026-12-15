@@ -3,6 +3,7 @@ import type { DbAdapter } from './adapter';
 import { MIGRATIONS } from './migrations';
 import { migrate } from './migrator';
 import { seedDefaults } from '@/repositories/settings.repo';
+import { isProductivityDemoPreview } from '@/services/demo/preview-mode';
 
 let instance: DbAdapter | null = null;
 let pending: Promise<DbAdapter> | null = null;
@@ -14,7 +15,7 @@ async function open(): Promise<DbAdapter> {
     db = new TauriAdapter();
   } else {
     const { BrowserAdapter } = await import('./browser-adapter');
-    db = await BrowserAdapter.create();
+    db = await BrowserAdapter.create({ transient: isProductivityDemoPreview });
   }
   // Before changing the structure of a database that holds data, the desktop app saves a backup in its backups
   // folder (Data Management > Backups lists it). The browser preview has no files to back up.
@@ -37,6 +38,11 @@ async function open(): Promise<DbAdapter> {
     ]);
   }
   await seedDefaults(db);
+  if (isProductivityDemoPreview && db.kind === 'browser') {
+    const { seedProductivityPreview } = await import('@/repositories/productivity-demo.repo');
+    const { todayISO, shiftISO } = await import('@/utils/dates');
+    await seedProductivityPreview(db, shiftISO(todayISO(), -1));
+  }
   return db;
 }
 

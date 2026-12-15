@@ -41,18 +41,18 @@ export class BrowserAdapter implements DbAdapter {
   readonly kind = 'browser' as const;
   private saveTimer: ReturnType<typeof setTimeout> | null = null;
 
-  private constructor(private readonly db: Database) {
+  private constructor(private readonly db: Database, private readonly transient = false) {
     this.db.exec('PRAGMA foreign_keys = ON;');
   }
 
-  static async create(): Promise<BrowserAdapter> {
+  static async create({ transient = false }: { transient?: boolean } = {}): Promise<BrowserAdapter> {
     const [{ default: initSqlJs }, { default: wasmUrl }] = await Promise.all([
       import('sql.js'),
       import('sql.js/dist/sql-wasm.wasm?url'),
     ]);
     const SQL: SqlJsStatic = await initSqlJs({ locateFile: () => wasmUrl });
-    const bytes = await loadBytes().catch(() => null);
-    return new BrowserAdapter(bytes ? new SQL.Database(bytes) : new SQL.Database());
+    const bytes = transient ? null : await loadBytes().catch(() => null);
+    return new BrowserAdapter(bytes ? new SQL.Database(bytes) : new SQL.Database(), transient);
   }
 
   /** The whole database as a SQLite file, e.g. to restore it in the desktop app (Data Management > Backups). */
@@ -63,6 +63,7 @@ export class BrowserAdapter implements DbAdapter {
   }
 
   private persist() {
+    if (this.transient) return;
     if (this.saveTimer) clearTimeout(this.saveTimer);
     this.saveTimer = setTimeout(() => {
       void saveBytes(this.db.export());
