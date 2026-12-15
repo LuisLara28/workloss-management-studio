@@ -85,6 +85,8 @@ export interface EventRow {
 export type EventListKind = 'reason' | 'standard' | 'long' | 'no_duration' | 'no_reason' | 'program';
 export interface EventListQuery {
   kind: EventListKind;
+  /** Optional exact match for an unplanned-only reason ranking; existing drilldowns keep their scope. */
+  unplannedOnly?: boolean;
   /** For kind 'reason': the reason (null: DownTime without a reason). */
   reason?: string | null;
   /** For kind 'standard': DownTime of a standardized reason (null: unclassified DownTime). */
@@ -98,7 +100,7 @@ const LINK = programLink('f.order_num', 'f.item');
 /** Unplanned downtime by the classification (downtime-class-sql.ts); queries using it join classJoin(). */
 const UNPLANNED = UNPLANNED_SQL();
 
-function listWhere(q: EventListQuery): { sql: string; params: SqlValue[] } {
+function baseListWhere(q: EventListQuery): { sql: string; params: SqlValue[] } {
   switch (q.kind) {
     case 'program':
       return q.program === null || q.program === undefined
@@ -119,6 +121,10 @@ function listWhere(q: EventListQuery): { sql: string; params: SqlValue[] } {
     case 'no_reason':
       return { sql: "f.status = 'DownTime' AND f.downtime_reason IS NULL", params: [] };
   }
+}
+function listWhere(q: EventListQuery): { sql: string; params: SqlValue[] } {
+  const w=baseListWhere(q);
+  return q.unplannedOnly?{sql:`(${w.sql}) AND (${UNPLANNED})`,params:w.params}:w;
 }
 /** Single events of a reason or of a data issue, longest first, with their source row. */
 export async function eventList(db: DbAdapter, f: ProdFilter, q: EventListQuery): Promise<{ rows: EventRow[]; total: number; hours: number }> {

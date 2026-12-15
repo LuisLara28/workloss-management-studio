@@ -7,6 +7,8 @@ import { Select } from '@/components/ui/form';
 import { Segmented } from '@/components/ui/segmented';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useDowntimeData, useDowntimeSelection, useTimeModel } from '@/features/downtime/data';
+import { PremiumDowntime } from '@/features/downtime/PremiumDowntime';
+import { usePageSession } from '@/hooks/use-page-session';
 import { TimeModelCard } from '@/features/downtime/TimeModelCard';
 import { DowntimeAnalyticsCard } from '@/features/downtime/AnalyticsCard';
 import { CaptureEvidenceButton } from '@/features/evidence/CaptureEvidence';
@@ -28,6 +30,7 @@ export function DowntimePage() {
   const tm = useTimeModel(sel.filter, sel.months, sel.selectedMachines, sel.ready);
   const oeeSettings = useResolvedOee({ machine: sel.machine !== 'all' ? sel.machine : null, process: sel.group !== 'all' ? sel.group : null }, daysOfMonths(sel.months).at(-1));
   const [events, setEvents] = useState<EventsOpen | null>(null);
+  const [presentation,setPresentation]=usePageSession<'premium'|'classic'>('downtime.presentation','premium');
   const d = q.data;
   const t = useMemo(() => (d ? totals(d.daily) : null), [d]);
   const scope = `${sel.period === 'all' ? 'All months' : monthLabel(sel.period)} · ${sel.machine !== 'all' ? sel.machine : sel.group !== 'all' ? `${sel.group} machines` : 'all machines'}`;
@@ -53,6 +56,7 @@ export function DowntimePage() {
         </Select>
         </div>
         <span className="text-2xs text-ink-3">{sel.group !== 'all' ? sel.groupMachines(sel.group).join(', ') : ''}</span>
+        <Segmented<'premium'|'classic'> label="Downtime presentation" value={presentation} onChange={setPresentation} options={[{value:'premium',label:'Premium'},{value:'classic',label:'Classic'}]}/>
       </div>
 
       {!sel.ready || q.isLoading ? (
@@ -77,7 +81,7 @@ export function DowntimePage() {
               />
             </div>
           ) : null}
-          <DowntimeTiles t={t} />
+          {presentation==='premium'?<PremiumDowntime rows={d.daily} programs={d.programs} orderCounts={d.programOrders} scope={scope} onOpen={openEvents} onMachine={sel.setMachine}/>:<DowntimeTiles t={t} />}
           <TimeModelCard model={tm.data} loading={tm.isLoading} settings={oeeSettings} />
           <ParetoCard rows={d.daily} onOpen={(query, title) => openEvents(query, title)} />
           <DowntimeAnalyticsCard rows={d.daily} onOpen={(query, title) => openEvents(query, title)} onMachine={sel.setMachine} />
