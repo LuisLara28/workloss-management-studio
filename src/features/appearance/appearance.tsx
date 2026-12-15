@@ -55,7 +55,17 @@ export const HERO_STYLES = ['area', 'bar', 'dots', 'line', 'matrix'] as const;
 
 export const PRINT_MATERIALS = ['theme', 'flat', 'glass', 'neumorphism', 'soft-matte', 'brushed-metal'] as const;
 
+export const TypographySchema = z.object({
+  family: z.enum(['geist', 'system']).default('geist').catch('geist'),
+  scale: z.enum(['standard', 'comfortable', 'large']).default('standard').catch('standard'),
+  headings: z.enum(['theme', 'medium', 'semibold', 'bold']).default('theme').catch('theme'),
+  numbers: z.enum(['tabular', 'mono']).default('tabular').catch('tabular'),
+});
+export type Typography = z.infer<typeof TypographySchema>;
+export const DEFAULT_TYPOGRAPHY: Typography = TypographySchema.parse({});
+
 export const AppearanceSchema = z.object({
+  typography: TypographySchema.default(DEFAULT_TYPOGRAPHY),
   ...MaterialSchema.shape,
   /** Saved material presets (Material Studio). */
   materialPresets: z.array(MaterialPresetSchema).max(MAX_PRESETS).default([]),
@@ -127,7 +137,7 @@ export const STYLE_DEFAULTS: Record<Appearance['style'], Pick<Appearance, 'accen
  * and the Theme accent, which follows it.
  */
 export const APPEARANCE_REVISION = 3;
-export const DEFAULT_APPEARANCE: Appearance = { style: 'glass', ...STYLE_DEFAULTS.glass, workspaceLayout: 'theme', ...DEFAULT_MATERIAL, materialPresets: [], materialPerTheme: false, materialProfiles: {}, pdfMode: 'light', pdfMaterial: 'theme', pdfStyle: 'active', pdfCharts: 'current', pdfBarStyle: 'theme', pdfLineStyle: 'theme', pdfTrend: 'theme', pdfLabels: 'smart', pdfDensity: 'comfortable', pdfProfile: 'executive', chartMode: 'theme', chartTuning: DEFAULT_TUNING, seriesMode: 'theme', colors: { series: [], presets: [] }, barStyle: 'gradient', lineStyle: 'smooth', heroStyle: 'area', animations: true, dashboardLayout: 'standard', revision: APPEARANCE_REVISION };
+export const DEFAULT_APPEARANCE: Appearance = { typography: DEFAULT_TYPOGRAPHY, style: 'glass', ...STYLE_DEFAULTS.glass, workspaceLayout: 'theme', ...DEFAULT_MATERIAL, materialPresets: [], materialPerTheme: false, materialProfiles: {}, pdfMode: 'light', pdfMaterial: 'theme', pdfStyle: 'active', pdfCharts: 'current', pdfBarStyle: 'theme', pdfLineStyle: 'theme', pdfTrend: 'theme', pdfLabels: 'smart', pdfDensity: 'comfortable', pdfProfile: 'executive', chartMode: 'theme', chartTuning: DEFAULT_TUNING, seriesMode: 'theme', colors: { series: [], presets: [] }, barStyle: 'gradient', lineStyle: 'smooth', heroStyle: 'area', animations: true, dashboardLayout: 'standard', revision: APPEARANCE_REVISION };
 
 /**
  * Preferences saved under an older design revision are moved once (same rule as public/theme-init.js):
@@ -163,7 +173,7 @@ export function switchStyle(a: Appearance, style: Appearance['style']): Appearan
 }
 
 /** Sections of Settings > Appearance that can be reset on their own (Backgrounds keeps its own resets). */
-export const APPEARANCE_SECTIONS = ['themes', 'colors', 'materials', 'charts', 'layout', 'reports'] as const;
+export const APPEARANCE_SECTIONS = ['themes', 'colors', 'materials', 'typography', 'charts', 'layout', 'reports'] as const;
 export type AppearanceSection = (typeof APPEARANCE_SECTIONS)[number];
 
 /**
@@ -176,6 +186,7 @@ export function resetSection(a: Appearance, section: AppearanceSection): Partial
     case 'themes': return { ...STYLE_DEFAULTS[a.style] };
     case 'colors': return { accent: STYLE_DEFAULTS[a.style].accent, seriesMode: 'theme' };
     case 'materials': return { ...DEFAULT_MATERIAL };
+    case 'typography': return { typography: DEFAULT_TYPOGRAPHY };
     case 'charts': return { chartMode: 'theme', chartTuning: DEFAULT_TUNING, barStyle: d.barStyle, lineStyle: d.lineStyle, heroStyle: d.heroStyle };
     case 'layout': return { workspaceLayout: d.workspaceLayout, density: STYLE_DEFAULTS[a.style].density, sidebarWidth: STYLE_DEFAULTS[a.style].sidebarWidth, dashboardLayout: d.dashboardLayout, animations: true };
     case 'reports': return { pdfMode: d.pdfMode, pdfMaterial: d.pdfMaterial, pdfStyle: d.pdfStyle, pdfCharts: d.pdfCharts, pdfBarStyle: d.pdfBarStyle, pdfLineStyle: d.pdfLineStyle, pdfTrend: d.pdfTrend, pdfLabels: d.pdfLabels, pdfDensity: d.pdfDensity, pdfProfile: d.pdfProfile };
@@ -209,6 +220,10 @@ export function applyAppearance(a: Appearance): void {
   for(const [name,value] of Object.entries(materialVariables(a)))el.style.setProperty(name,value);
   el.dataset.accent = a.accent;
   el.dataset.density = a.density;
+  el.dataset.fontFamily = a.typography.family;
+  el.dataset.fontScale = a.typography.scale;
+  el.dataset.fontHeadings = a.typography.headings;
+  el.dataset.fontNumbers = a.typography.numbers;
   const chart = effectiveCharts(a);
   el.dataset.barStyle = chart.barStyle;
   el.dataset.lineStyle = chart.lineStyle;

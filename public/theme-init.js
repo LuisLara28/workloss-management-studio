@@ -27,6 +27,12 @@
   el.dataset.style = ['immersive-industrial', 'obsidian', 'nordic', 'ultraviolet', 'porcelain', 'deep-ocean', 'eucalyptus', 'cobalt', 'ember', 'glass', 'studio', 'field', 'data-flow', 'swiss', 'bento', 'command', 'frosted', 'verdant', 'carbon', 'aurora', 'blueprint', 'ember-slate', 'dune', 'midnight-neon'].indexOf(a.style) >= 0 ? a.style : 'glass';
   el.dataset.accent = ['theme', 'blue', 'ink', 'lime', 'violet', 'cyan', 'custom'].indexOf(a.accent) >= 0 ? a.accent : 'theme';
   el.dataset.density = ['compact', 'comfortable', 'spacious'].indexOf(a.density) >= 0 ? a.density : 'comfortable';
+  // Typography is independent of the theme, and defaults preserve the former interface.
+  var typography = a.typography && typeof a.typography === 'object' ? a.typography : {};
+  el.dataset.fontFamily = typography.family === 'system' ? 'system' : 'geist';
+  el.dataset.fontScale = ['comfortable','large'].indexOf(typography.scale) >= 0 ? typography.scale : 'standard';
+  el.dataset.fontHeadings = ['medium','semibold','bold'].indexOf(typography.headings) >= 0 ? typography.headings : 'theme';
+  el.dataset.fontNumbers = typography.numbers === 'mono' ? 'mono' : 'tabular';
   var presets = {glass:['glass','smooth'],studio:['solid','straight'],field:['striped','straight'],swiss:['solid','straight'],bento:['gradient','smooth'],command:['segmented','straight'],verdant:['lollipop','smooth'],aurora:['gradient','smooth'],blueprint:['striped','straight'],'ember-slate':['gradient','smooth'],dune:['lollipop','smooth'],'immersive-industrial':['glass','straight'],'data-flow':['dots','straight'],frosted:['gradient','straight'],carbon:['segmented','straight'],'midnight-neon':['dots','smooth'],obsidian:['solid','smooth'],nordic:['solid','smooth'],ultraviolet:['gradient','smooth'],porcelain:['solid','straight'],'deep-ocean':['segmented','straight'],eucalyptus:['lollipop','smooth'],cobalt:['solid','smooth'],ember:['gradient','smooth']};
   if (a.chartMode !== 'custom') { a.barStyle = presets[el.dataset.style][0]; a.lineStyle = presets[el.dataset.style][1]; }
   el.dataset.barStyle = ['solid','gradient','glass','striped','segmented','dots','lollipop','track'].indexOf(a.barStyle) >= 0 ? a.barStyle : 'gradient';

@@ -44,6 +44,7 @@ const SECTIONS: { value: AppearanceSection | 'backgrounds'; label: string }[] = 
   { value: 'themes', label: 'Themes' },
   { value: 'colors', label: 'Colors' },
   { value: 'materials', label: 'Materials' },
+  { value: 'typography', label: 'Typography' },
   { value: 'charts', label: 'Charts' },
   { value: 'backgrounds', label: 'Backgrounds' },
   { value: 'layout', label: 'Layout' },
@@ -76,7 +77,7 @@ export function AppearanceSettings() {
         <div className="min-w-0 rounded-xl border border-line bg-surface px-5 shadow-card">
           {section === 'themes' ? (
             <>
-          <Row title="Style" description="Each theme has its own palette, typography, motif, card shape and chart identity, on screen and in printed reports. Data stays the same; light or dark is set below and never changes with the theme.">
+          <Row title="Style" description="Each theme has its own palette, motif, card shape and chart identity. Typography and printed report choices are independently configurable. Data stays the same; light or dark is set below and never changes with the theme.">
             <ThemeGallery />
           </Row>
           <Row title="Theme" description="Light or dark for every style. System follows Windows.">
@@ -124,6 +125,31 @@ export function AppearanceSettings() {
             <Row title="Material Studio" description="Choose surfaces independently of the theme, set light and relief, and give navigation, header, inputs, filter panels, dialogs and tooltips their own material. Save your own presets, and keep a separate setup per theme if you like. Explicit materials take priority over Motion Studio glass; Follow theme keeps the theme's look.">
               <MaterialStudio />
             </Row>
+          ) : null}
+          {section === 'typography' ? (
+            <>
+              <Row title="Interface font" description="Geist is bundled with Omikora. System uses your operating system's own interface font. Both work offline.">
+                <Segmented label="Interface font" value={a.typography.family} onChange={(family: Appearance['typography']['family']) => update({ typography: { ...a.typography, family } })} options={[{value:'geist',label:'Geist'},{value:'system',label:'System'}]} />
+              </Row>
+              <Row title="Reading scale" description="Increase regular interface text and supporting dashboard labels. Rem-based spacing also grows; fixed chart dimensions and some specialized labels stay unchanged.">
+                <Segmented label="Reading scale" value={a.typography.scale} onChange={(scale: Appearance['typography']['scale']) => update({ typography: { ...a.typography, scale } })} options={[{value:'standard',label:'100%'},{value:'comfortable',label:'108%'},{value:'large',label:'115%'}]} />
+              </Row>
+              <Row title="Heading weight" description="Keep each theme's heading style or choose a shared weight for page and analytical card titles.">
+                <Segmented label="Heading weight" value={a.typography.headings} onChange={(headings: Appearance['typography']['headings']) => update({ typography: { ...a.typography, headings } })} options={[{value:'theme',label:'Theme'},{value:'medium',label:'Medium'},{value:'semibold',label:'Semibold'},{value:'bold',label:'Bold'}]} />
+              </Row>
+              <Row title="Numeric typography" description="Aligned digits in the interface font, or the bundled Geist Mono for tabular values. This never changes numeric precision.">
+                <Segmented label="Numeric typography" value={a.typography.numbers} onChange={(numbers: Appearance['typography']['numbers']) => update({ typography: { ...a.typography, numbers } })} options={[{value:'tabular',label:'Tabular'},{value:'mono',label:'Geist Mono'}]} />
+              </Row>
+              <Row title="Type specimen" description="Live sample. Screen typography is independent of the report's embedded fonts.">
+                <div className="w-full min-w-0 space-y-2 rounded-xl border border-line bg-surface-2 p-4">
+                  <div className="wms-card-header"><h2 className="text-lg font-semibold">Operational performance</h2></div>
+                  <div className="text-3xl font-semibold tracking-tight tabular">82.45%</div>
+                  <p className="text-xs text-ink-2">Availability · Performance · Quality</p>
+                  <p className="label-meta">Observed dates · 28 days</p>
+                  <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-line pt-2 text-sm"><span className="tabular">$48,209.35</span><span className="tabular">1200056110</span><span className="tabular">1,204.8 h</span></div>
+                </div>
+              </Row>
+            </>
           ) : null}
           {section === 'charts' ? <Row title="Global Chart Studio" description="Follow the selected identity or keep your own visualization settings. Sample data only."><ChartStudio /></Row> : null}
           {section === 'backgrounds' ? (

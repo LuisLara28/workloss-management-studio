@@ -13,6 +13,7 @@ import '@fontsource/doto/latin-900.css';
 import './styles/motion.css';
 import './styles/materials.css';
 import './styles/materials-components.css';
+import './styles/typography.css';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Root element missing');

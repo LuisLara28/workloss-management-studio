@@ -1,0 +1,25 @@
+/* Optional workspace typography; the default selectors leave the original theme untouched.
+   Rem-based controls also grow with the reading scale. Native zoom and OS scaling remain independent. */
+html[data-font-family='system'] {
+  --wms-interface-font: system-ui, 'Segoe UI', ui-sans-serif, sans-serif;
+}
+html[data-font-family='system'] body {
+  font-family: var(--wms-interface-font);
+  font-feature-settings: normal;
+}
+html[data-font-scale='comfortable'] {font-size:108%;--wms-read-scale:1.08}
+html[data-font-scale='large'] {font-size:115%;--wms-read-scale:1.15}
+html:is([data-font-scale='comfortable'],[data-font-scale='large']) body {font-size:calc(13px * var(--wms-read-scale))}
+html:is([data-font-scale='comfortable'],[data-font-scale='large']) :is(.label-meta,.exec-trend-label,.premium-link) {font-size:calc(11px * var(--wms-read-scale))}
+html:is([data-font-scale='comfortable'],[data-font-scale='large']) :is(.exec-note,.exec-link,.premium-label,.premium-panel-head p,.premium-panel small,.exec-machine-row,.exec-pillar-label) {font-size:calc(12px * var(--wms-read-scale))}
+html:is([data-font-scale='comfortable'],[data-font-scale='large']) :is(.wms-nav-link,[role='tab']) {font-size:calc(13px * var(--wms-read-scale))}
+html[data-font-headings='medium'] {--wms-heading-weight:500}
+html[data-font-headings='semibold'] {--wms-heading-weight:600}
+html[data-font-headings='bold'] {--wms-heading-weight:700}
+html:is([data-font-headings='medium'],[data-font-headings='semibold'],[data-font-headings='bold']) :is(.wms-page-heading,.wms-workspace-title,.wms-card-header h2,.exec-head h2,.premium-panel-head h2) {
+  font-weight:var(--wms-heading-weight);
+}
+html[data-font-numbers='mono'] .tabular {
+  font-family:'Geist Mono Variable',ui-monospace,monospace;
+  font-variant-numeric:tabular-nums;
+}
