@@ -13,9 +13,10 @@ export function productivityDemoRuns(anchor:string):Run[] {
   const rng=createRng(20261215);
   return eachDay(shiftISO(anchor,-89),anchor).flatMap((date,day)=>['SLF01','SLF02'].flatMap((machine,mi)=>[0,1].map(shift=>{
     const p=(day+mi+shift)%programs.length;
-    const runMinutes=rng.int(mi===0?510:440,600);
     const breakMinutes=30;
     const stopMinutes=rng.int(mi===0?35:65,mi===0?90:150);
+    // Keep each synthetic order within its 12-hour shift, with no overlap.
+    const runMinutes=rng.int(mi===0?510:440,Math.min(600,720-breakMinutes-stopMinutes));
     const R=runMinutes/60,B=breakMinutes/60,D=(breakMinutes+stopMinutes)/60;
     const Q=Math.round(R*rng.range(150,260));
     const S=round(R*rng.range(mi===0?.87:.73,1.025));
