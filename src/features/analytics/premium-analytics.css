@@ -26,3 +26,17 @@
 @media(max-width:1200px){.analytics-hero,.analytics-stats{grid-column:span 12}.analytics-stat{min-height:100px}.analytics-ranking,.analytics-orders,.analytics-defects,.analytics-mori{grid-column:span 6}}
 @media(max-width:900px){.analytics-ranking,.analytics-orders,.analytics-defects,.analytics-mori{grid-column:span 12}}
 @media(max-width:550px){.analytics-stats{grid-template-columns:1fr}.analytics-concentration{grid-template-columns:1fr}.analytics-rank-row{grid-template-columns:18px minmax(0,1fr) minmax(65px,auto)}}
+
+.analytics-stat{justify-content:flex-start;gap:9px}
+.analytics-stat>p:last-child{margin-top:auto}
+.analytics-stat-visual{min-height:30px;min-width:0;display:flex;align-items:center}
+.analytics-spark{max-width:100%;width:100%;height:34px}
+.analytics-kpi-change{font-size:11px;color:var(--ink-2);margin-top:4px}
+.analytics-compare{width:100%;display:grid;gap:5px;font-size:10px;color:var(--ink-3)}
+.analytics-compare>div{display:grid;grid-template-columns:50px minmax(0,1fr);align-items:center;gap:5px}
+.analytics-compare .premium-track{height:6px}
+.analytics-day-matrix{width:100%;display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:3px}
+.analytics-day-matrix span{height:7px;border-radius:2px}
+.analytics-mix{max-height:280px}
+.analytics-defects,.analytics-mori{align-self:start}
+.analytics-mori .premium-signal{font-size:12px}

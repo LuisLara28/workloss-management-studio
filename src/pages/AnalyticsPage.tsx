@@ -16,13 +16,8 @@ export function AnalyticsPage() {
     <div className="mx-auto max-w-[1600px] px-6 pt-4 pb-10">
       <div className="sticky top-0 z-20 -mx-6 mb-3 border-b border-line bg-canvas/85 px-6 py-2.5 backdrop-blur">
         <FilterBar />
+        <Tabs value={tab} onChange={setTab} className="mt-2" items={[...views]}/>
       </div>
-      <Tabs
-        value={tab}
-        onChange={setTab}
-        className="mb-4"
-        items={[...views]}
-      />
       {!filters ? null : tab === 'premium' ? (
         <PremiumAnalytics filters={filters} onView={setTab} />
       ) : tab === 'performance' ? (

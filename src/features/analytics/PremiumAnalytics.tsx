@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { ArrowUpRight, CircleAlert, Layers3 } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useSettings } from '@/app/queries';
 import type { ViewOf } from '@/app/module-views';
 import { CompositionChart } from '@/components/charts/CompositionChart';
+import { Sparkline } from '@/components/charts/sparkline';
 import { Card } from '@/components/ui/card';
 import { Segmented } from '@/components/ui/segmented';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -18,7 +19,7 @@ import type { ParetoItem } from '@/services/analytics.service';
 import { evaluateRate,evaluationLabel,resolveTarget,dayTargetStats,type ScopeRef } from '@/services/targets.service';
 import type { GlobalFilters } from '@/types/filters';
 import { money,num,pct,pp,shortDate } from '@/utils/format';
-import { loadPremiumAnalytics } from './premium-analytics-model';
+import { loadPremiumAnalytics,topOrderSignals,comparisonChange } from './premium-analytics-model';
 import '@/features/overview/premium-overview.css';
 import './premium-analytics.css';
 
@@ -30,8 +31,17 @@ function selectedScope(f:GlobalFilters):ScopeRef|null {
   const selections=[{type:'machine' as const,ids:f.machineIds},{type:'program' as const,ids:f.programIds},{type:'class' as const,ids:f.classIds}].filter(s=>s.ids.length>0);
   return selections.length===1&&selections[0]!.ids.length===1?{type:selections[0]!.type,id:selections[0]!.ids[0]!}:null;
 }
-function Stat({label,value,note}:{label:string;value:string;note:string}) {
-  return <Card className="analytics-stat"><p className="premium-label">{label}</p><strong className="premium-value tabular">{value}</strong><p className="text-xs text-ink-3">{note}</p></Card>;
+function Stat({label,value,note,visual,comparison}:{label:string;value:string;note:string;visual?:ReactNode;comparison?:string}) {
+  return <Card className="analytics-stat"><p className="premium-label">{label}</p><div><strong className="premium-value tabular">{value}</strong>{comparison?<p className="analytics-kpi-change tabular">{comparison}</p>:null}</div>{visual?<div className="analytics-stat-visual">{visual}</div>:null}<p className="text-xs text-ink-3">{note}</p></Card>;
+}
+function Change({current,previous,available}:{current:number;previous:number;available:boolean}) {
+  if(!available||current<0||previous<0||!Number.isFinite(current)||!Number.isFinite(previous))return null;
+  const max=Math.max(current,previous,1);
+  return <div className="analytics-compare" role="img" aria-label={`Current ${num(current)}, previous ${num(previous)}`}><div><span>Current</span><span className="premium-track"><span style={{width:`${current/max*100}%`,background:'var(--series-1)'}}/></span></div><div><span>Previous</span><span className="premium-track"><span style={{width:`${previous/max*100}%`,background:'var(--series-neutral-strong)'}}/></span></div></div>;
+}
+function deltaText(current:number,previous:number,available:boolean) {
+  const v=comparisonChange(current,previous,available);
+  return v===null?undefined:`${v>0?'+':''}${pct(v,1)} vs previous period`;
 }
 function More({children,onClick}:{children:React.ReactNode;onClick:()=>void}) {
   return <button type="button" className="analytics-more" onClick={onClick}>{children}<ArrowUpRight size={13}/></button>;
@@ -54,8 +64,13 @@ export function PremiumAnalytics({filters,onView}:{filters:GlobalFilters;onView:
   const days=d.daily.map(day=>({...day,target:resolveTarget(records,day.date,scope)?.target.targetRate??null}));
   const stats=dayTargetStats(days.map(day=>({date:day.date,rate:day.rate,valid:day.net!==null&&day.rate!==null})),records,scope);
   const ranking=d[group], max=ranking.top[0]?.value??1;
-  const top=d.programs.top[0], order=d.concentration.topOrders[0];
+  const order=d.concentration.topOrders[0];
+  const signals=topOrderSignals(d.concentration.topOrders);
+  const machine=signals.machine, program=signals.program;
+  const currentComplete=filters.through==null||filters.through>=filters.to;
   const previousAvailable=d.previousOrders.orders>0;
+  const comparable=previousAvailable&&currentComplete;
+  const evaluated=new Map(stats.days.map(day=>[day.date,day.status]));
   const drill=(item:ParetoItem)=>{
     if(item.id===null)return;
     const query=group==='programs'?{...filters,programIds:[item.id],classIds:item.classId==null?[]:[item.classId],classIdExact:item.classId??null}:group==='machines'?{...filters,machineIds:[item.id]}:{...filters,classIds:[item.id],classIdExact:item.id};
@@ -63,16 +78,16 @@ export function PremiumAnalytics({filters,onView}:{filters:GlobalFilters;onView:
   };
   return <div className="analytics-premium">
     <section className="premium-hero analytics-hero">
-      <div className="premium-hero-head"><div className="min-w-0"><p className="premium-label">NET WORKLOSS · {shortDate(filters.from)} – {shortDate(filters.to)}</p><p className="premium-hero-value tabular">{money(d.current.netWorkloss)}</p><p className="text-xs text-ink-3">{previousAvailable?`${signedMoney(d.current.netWorkloss-d.previous.netWorkloss)} vs previous period`:'No previous-period orders'}</p></div>
+      <div className="premium-hero-head"><div className="min-w-0"><p className="premium-label">NET WORKLOSS · {shortDate(filters.from)} – {shortDate(filters.to)}</p><p className="premium-hero-value tabular">{money(d.current.netWorkloss)}</p><p className="text-xs text-ink-3">{comparable?`${signedMoney(d.current.netWorkloss-d.previous.netWorkloss)} vs previous period`:!currentComplete?'Selected period includes pending refresh dates':'No previous-period orders'}</p></div>
         <div className="premium-hero-rate"><p className="premium-label">Workloss rate</p><p className="premium-value tabular">{pct(d.current.rate)}</p><span className={`premium-status ${tone(ev.status)}`}>{evaluationLabel(ev)}</span><p className="text-xs text-ink-3 mt-1">{scope?scope.type:'Plant'} target {pct(target)}{ev.gap!==null?` · ${pp(ev.gap)}`:''}</p></div></div>
       <div className="mt-3"><HeroTrend days={days}/></div>
       <div className="analytics-footer"><span>Previous: {shortDate(d.previousPeriod.from)} – {shortDate(d.previousPeriod.to)}</span><More onClick={()=>onView('trends')}>Trends</More></div>
     </section>
     <div className="analytics-stats">
-      <Stat label="Finished goods cost" value={money(d.current.finishedGoodsCost,{compact:true})} note={`Workloss base ${money(d.current.base,{compact:true})}`}/>
-      <Stat label="Unexplained cost" value={money(d.current.unexplainedCost)} note={`${pct(d.current.unexplainedRate)} of Workloss base`}/>
-      <Stat label="Days on target" value={`${stats.daysOnTarget} / ${stats.evaluatedDays}`} note={`${stats.daysAboveTarget} above target · evaluated days only`}/>
-      <Stat label="Production orders" value={num(d.orders.orders)} note={previousAvailable?`${num(d.previousOrders.orders)} in previous period`:'Selected scope'}/>
+      <Stat label="Finished goods cost" value={money(d.current.finishedGoodsCost,{compact:true})} comparison={deltaText(d.current.finishedGoodsCost,d.previous.finishedGoodsCost,comparable)} note={`Workloss base ${money(d.current.base,{compact:true})}`} visual={<Sparkline values={days.map(day=>day.net===null?null:day.fgc)} label="Daily finished goods cost" format={v=>money(v)} width={220} height={34} className="analytics-spark"/>}/>
+      <Stat label="Unexplained cost" value={money(d.current.unexplainedCost)} comparison={deltaText(d.current.unexplainedCost,d.previous.unexplainedCost,comparable)} note={`${pct(d.current.unexplainedRate)} of Workloss base`} visual={<Sparkline values={days.map(day=>day.unexplained)} label="Daily unexplained cost" format={v=>money(v)} width={220} height={34} className="analytics-spark"/>}/>
+      <Stat label="Days on target" value={`${stats.daysOnTarget} / ${stats.evaluatedDays}`} note={`${stats.daysAboveTarget} above target · evaluated days only`} visual={<div className="analytics-day-matrix" role="img" aria-label={`${stats.daysOnTarget} days on target, ${stats.daysAboveTarget} above target, remaining dates not evaluated`}>{days.map(day=><span key={day.date} title={`${shortDate(day.date)} · ${evaluated.get(day.date)??'Not evaluated'}`} style={{background:evaluated.get(day.date)==='on_target'?'var(--good-ink)':evaluated.get(day.date)==='above_target'?'var(--chart-over)':'var(--surface-3)'}}/>)}</div>}/>
+      <Stat label="Production orders" value={num(d.orders.orders)} comparison={deltaText(d.orders.orders,d.previousOrders.orders,comparable)} note={comparable?`${num(d.previousOrders.orders)} in previous period`:'Selected scope'} visual={<Change current={d.orders.orders} previous={d.previousOrders.orders} available={comparable}/>}/>
     </div>
     <Card className="analytics-panel analytics-ranking">
       <header className="analytics-heading"><div><h2>Loss concentration</h2><p>Positive Net Workloss · select a row for orders</p></div><More onClick={()=>onView('pareto')}>Full Pareto</More></header>
@@ -97,9 +112,10 @@ export function PremiumAnalytics({filters,onView}:{filters:GlobalFilters;onView:
     </Card>
     <Card className="analytics-panel analytics-mori">
       <header className="analytics-heading"><div className="flex items-center gap-2"><LiveMori size={48} variant="face" still decorative/><div><h2>Mori · Investigation signals</h2><p>Calculated checks, not root-cause conclusions</p></div></div><CoachButton filter={filters}/></header>
-      <div className="premium-signal"><CircleAlert size={16} className={tone(ev.status)}/><div><strong>{evaluationLabel(ev)}</strong><p>{pct(d.current.rate)} vs {pct(target)} target · {stats.daysAboveTarget} evaluated days above target.</p></div></div>
-      <div className="premium-signal"><Layers3 size={16}/><div><strong>{top?`${top.label} · ${top.classes.join(', ')||'Unclassified'}`:'No positive program loss'}</strong><p>{top?`${money(top.value)} Net Workloss · ${pct(top.share,1)} of positive program/class loss.`:'No priority program can be inferred.'}</p></div></div>
-      {order?<div className="premium-signal"><ArrowUpRight size={16}/><div><strong>Review order {order.orderNumber}</strong><p>{money(order.net)} positive Net Workloss · verify the underlying defect and process records before assigning a cause.</p><button type="button" className="text-xs underline mt-2" onClick={()=>panel.openOrder(order.orderId)}>Open order</button></div></div>:null}
+      <div className="premium-signal"><CircleAlert size={16} className={tone(ev.status)}/><div><strong>{ev.status==='on_target'&&stats.daysAboveTarget>0?'Period on target, daily variation remains':evaluationLabel(ev)}</strong><p>{stats.evaluatedDays>0?`${stats.daysAboveTarget} of ${stats.evaluatedDays} evaluated days above target (${pct(stats.daysAboveTarget/stats.evaluatedDays,1)}).`:'No days with a valid rate and target.'} {ev.status==='on_target'&&stats.daysAboveTarget>0?'The aggregate result does not show how often the daily target was missed.':''}</p><button type="button" className="text-xs underline mt-1" onClick={()=>onView('trends')}>Review daily trends</button></div></div>
+      {machine?<div className="premium-signal"><Layers3 size={16}/><div><strong>{machine.label} · {machine.count} of top {signals.count} orders</strong><p>{money(machine.cost)} · {pct(machine.share,1)} of the displayed top-order loss, not the whole period. Compare machine-level defect and process records.</p><button type="button" className="text-xs underline mt-1" onClick={()=>{setGroup('machines');onView('premium');}}>Compare machines in ranking</button></div></div>:null}
+      {program?<div className="premium-signal"><Layers3 size={16}/><div><strong>{program.label} · {program.count} of top {signals.count} orders</strong><p>{money(program.cost)} · {pct(program.share,1)} of the displayed top-order loss. This is a program-level signal, not a class-level attribution.</p><button type="button" className="text-xs underline mt-1" onClick={()=>onView('recurrence')}>Review recurrence</button></div></div>:null}
+      {order?<div className="premium-signal"><ArrowUpRight size={16}/><div><strong>Start with order {order.orderNumber}</strong><p>{money(order.net)} positive Net Workloss. Review its source records before assigning a cause.</p><button type="button" className="text-xs underline mt-1" onClick={()=>panel.openOrder(order.orderId)}>Open order</button></div></div>:null}
     </Card>
   </div>;
 }
