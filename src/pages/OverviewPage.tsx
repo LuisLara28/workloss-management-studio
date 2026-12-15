@@ -19,6 +19,8 @@ import { todayISO } from '@/utils/dates';
 import { date, money, num } from '@/utils/format';
 import { CoachButton } from '@/features/coach/PlantCoach';
 import { PremiumOverview } from '@/features/overview/PremiumOverview';
+import { ExecutiveOverview } from '@/features/overview/ExecutiveOverview';
+import { overviewPresentation, type OverviewPresentation } from '@/features/overview/executive-model';
 
 export function OverviewPage() {
   const bounds = useBounds();
@@ -27,26 +29,44 @@ export function OverviewPage() {
   const { filters } = useFilters();
   const demo = useDemo();
   const navigate = useNavigate();
-  const overview = useOverview(filters, settings.data);
   const { appearance } = useAppearance();
   const [layout, setLayout] = useDashboardLayout(appearance.dashboardLayout);
   const [editing, setEditing] = useState(false);
   // Separate preference: switching views never rewrites the saved Classic widget layout.
-  const [premium, setPremium] = useState(() => {
-    try { return localStorage.getItem('wms.overview.presentation') !== 'classic'; } catch { return true; }
+  const [presentation, setPresentation] = useState<OverviewPresentation>(() => {
+    try { return overviewPresentation(localStorage.getItem('wms.overview.presentation')); } catch { return 'executive'; }
   });
-  function changePresentation(next: boolean) {
-    setPremium(next);
+  const premium = presentation === 'workloss';
+  const overview = useOverview(presentation === 'executive' ? null : filters, settings.data);
+  function changePresentation(next: OverviewPresentation) {
+    setPresentation(next);
     setEditing(false);
-    try { localStorage.setItem('wms.overview.presentation', next ? 'premium' : 'classic'); } catch { /* session only */ }
+    try { localStorage.setItem('wms.overview.presentation', next); } catch { /* session only */ }
   }
+  const picker = <div role="group" aria-label="Overview presentation" className="flex items-center gap-0.5 rounded-(--r-button) border border-line bg-surface-2 p-0.5">
+    {(['executive','workloss','classic'] as const).map(view=><Button key={view} size="sm" variant={presentation===view?'primary':'ghost'} aria-pressed={presentation===view} onClick={()=>changePresentation(view)}>{view==='executive'?'Executive':view==='workloss'?'Workloss':'Classic'}</Button>)}
+  </div>;
+  const demoNotice = demo.hasDemo ? (
+    <div className="mb-3 flex items-center gap-3 rounded-lg border border-dashed border-line-strong px-3.5 py-2 text-xs text-ink-2">
+      <FlaskConical size={14} className="shrink-0 text-ink-3" />
+      <span className="flex-1">Demo data is loaded: fictional programs and orders{settings.data?.demoMeta ? `, generated for ${date(settings.data.demoMeta.anchorDate, 'MMM d, yyyy')}` : ''}. Your own records are never mixed into it.</span>
+      <Button variant="ghost" size="sm" onClick={demo.requestRemove} disabled={demo.busy}>Remove demo data</Button>
+    </div>
+  ) : null;
   const hidden = WIDGET_IDS.filter((id) => !layout.some((l) => l.id === id));
 
   const machineOrder = useMemo(() => new Map((master.data?.machines ?? []).map((m, i) => [m.id, i])), [master.data]);
 
+  if (presentation === 'executive') {
+    return <Page>{demoNotice}<header className="mb-3 flex flex-wrap items-end gap-3"><div className="mr-auto"><h1 className="wms-page-heading text-[26px] leading-tight font-semibold tracking-[-0.02em]">Executive Overview</h1><p className="label-meta mt-0.5">Operational performance · quality · equipment · improvement</p></div>{picker}</header>
+      <MotionScope><ExecutiveOverview /></MotionScope>
+      {bounds.data?.orders===0 && !demo.hasDemo && <div className="mt-4 flex flex-wrap items-center gap-2"><Button size="sm" onClick={()=>navigate('/data')}><Database size={14}/> Import Workloss data</Button><Button size="sm" onClick={demo.load} disabled={demo.busy}><FlaskConical size={14}/> {demo.busy?'Loading demo data…':'Load Workloss demo'}</Button></div>}
+    </Page>;
+  }
   if (bounds.isError || settings.isError) {
     return (
       <Page>
+        <div className="mb-3 flex justify-end">{picker}</div>
         <Card>
           <EmptyState icon={Database} title="The database could not be opened">
             {String((bounds.error ?? settings.error)?.message ?? 'Unknown error')}
@@ -59,6 +79,7 @@ export function OverviewPage() {
   if (bounds.data && bounds.data.orders === 0) {
     return (
       <Page>
+        <div className="mb-3 flex justify-end">{picker}</div>
         <Card className="mt-2">
           <EmptyState
             icon={FlaskConical}
@@ -85,18 +106,7 @@ export function OverviewPage() {
   const data = overview.data;
   return (
     <Page>
-      {demo.hasDemo ? (
-        <div className="mb-3 flex items-center gap-3 rounded-lg border border-dashed border-line-strong px-3.5 py-2 text-xs text-ink-2">
-          <FlaskConical size={14} className="shrink-0 text-ink-3" />
-          <span className="flex-1">
-            Demo data is loaded: fictional programs and orders
-            {settings.data?.demoMeta ? `, generated for ${date(settings.data.demoMeta.anchorDate, 'MMM d, yyyy')}` : ''}. Your own records are never mixed into it.
-          </span>
-          <Button variant="ghost" size="sm" onClick={demo.requestRemove} disabled={demo.busy}>
-            Remove demo data
-          </Button>
-        </div>
-      ) : null}
+      {demoNotice}
       <header className="mb-3 flex flex-wrap items-end gap-3">
         <div className="mr-auto">
           <h1 className="wms-page-heading text-[26px] leading-tight font-semibold tracking-[-0.02em]">Overview</h1>
@@ -105,10 +115,7 @@ export function OverviewPage() {
             {bounds.data?.lastDate ? `, data through ${date(bounds.data.lastDate, 'MMM d')}` : ''}
           </p>
         </div>
-        <div role="group" aria-label="Overview presentation" className="flex items-center gap-0.5 rounded-(--r-button) border border-line bg-surface-2 p-0.5">
-          <Button size="sm" variant={premium ? 'primary' : 'ghost'} aria-pressed={premium} onClick={() => changePresentation(true)}>Premium</Button>
-          <Button size="sm" variant={!premium ? 'primary' : 'ghost'} aria-pressed={!premium} onClick={() => changePresentation(false)}>Classic</Button>
-        </div>
+        {picker}
         {editing ? (
           <>
             <Popover
