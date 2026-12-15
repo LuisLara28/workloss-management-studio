@@ -1,11 +1,12 @@
 import { arcFraction, radialScale, type RadialPillar } from './radial-pillar-model';
 /** Presentation only. Rings are independent ratios, not a composition summing to 100%. */
-export function RadialPillars({ items, centerValue, centerLabel, format, className }: {
+export function RadialPillars({ items, centerValue, centerLabel, format, className, tooltips = true }: {
   items: readonly RadialPillar[];
   centerValue: string;
   centerLabel: string;
   format: (value: number | null) => string;
   className?: string;
+  tooltips?: boolean;
 }) {
   const max = radialScale(items);
   const cx=140, cy=140, start=135, sweep=270;
@@ -22,7 +23,7 @@ export function RadialPillars({ items, centerValue, centerLabel, format, classNa
           {f!==null && f>0?<circle cx={cx} cy={cy} r={r} pathLength="100" fill="none" stroke={item.color} strokeWidth="12" strokeDasharray={`${75*f} 100`} strokeLinecap="round"/>:null}
         </g>
         {t!==null?<line x1={x1} y1={y1} x2={x2} y2={y2} stroke="var(--ink)" strokeWidth="1.8" strokeLinecap="round"/>:null}
-        <title>{item.label}: {format(item.value)}{item.reason?` · ${item.reason}`:''}{item.target!==null?` · Target ${format(item.target)}`:''}</title>
+        {tooltips?<title>{item.label}: {format(item.value)}{item.reason?` · ${item.reason}`:''}{item.target!==null?` · Target ${format(item.target)}`:''}</title>:null}
       </g>;
     })}
     <text x={cx} y={cy-6} textAnchor="middle" fill="var(--ink)" fontSize={centerValue.length>9?18:30} fontWeight="650" letterSpacing="-1">{centerValue}</text>

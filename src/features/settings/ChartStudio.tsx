@@ -6,6 +6,9 @@ import { labelIndex } from '@/components/charts/value-label-geometry';
 import { BAR_STYLES, DEFAULT_TUNING, HERO_STYLES, LINE_STYLES, useAppearance, type ChartTuning } from '@/features/appearance/appearance';
 import { Segmented } from '@/components/ui/segmented';
 import { useElementWidth } from '@/hooks/use-element-width';
+import { PillarChart } from '@/components/charts/PillarChart';
+import { CompositionChart } from '@/components/charts/CompositionChart';
+import type { PillarDisplay, MixDisplay } from '@/components/charts/advanced-model';
 
 const labels = { solid: 'Solid rounded', gradient: 'Gradient', glass: 'Frosted glass', striped: 'Striped', segmented: 'Segmented', dots: 'Dot matrix', lollipop: 'Lollipop', track: 'Track bars' } as const;
 const heroLabels = { area: 'Area', bar: 'Bars', dots: 'Dots', line: 'Line', matrix: 'Dot matrix' } as const;
@@ -91,6 +94,18 @@ export function ChartStudio() {
         <Pick label="Tooltips" value={t.tooltips ? 'on' : 'off'} onChange={(v) => tune({ tooltips: v === 'on' })} options={[{ value: 'on', label: 'On hover' }, { value: 'off', label: 'Off' }]} />
         <div className="flex items-end justify-end"><button type="button" className="text-2xs text-ink-3 underline-offset-2 hover:text-ink hover:underline" onClick={() => update({ chartTuning: DEFAULT_TUNING })}>Reset tuning</button></div>
       </fieldset>
+      <div className="rounded-[16px] border border-line bg-surface p-3 space-y-3">
+        <div><p className="text-sm font-medium">Advanced visualizations</p><p className="text-2xs text-ink-3">Premium summaries only. Choose a representation suited to each metric; the denominator, targets and values stay unchanged.</p></div>
+        <fieldset disabled={a.chartMode==='theme'} className="grid gap-3 sm:grid-cols-2 disabled:opacity-70">
+          <label className="text-xs text-ink-3">OEE summary<select className="mt-1 block w-full rounded-lg border border-line bg-surface p-2 text-ink" value={t.pillarDisplay??'radial'} onChange={e=>tune({pillarDisplay:e.target.value as PillarDisplay})}><option value="radial">Concentric rings</option><option value="bullet">Target bullet bars</option></select></label>
+          <label className="text-xs text-ink-3">Defect composition<select className="mt-1 block w-full rounded-lg border border-line bg-surface p-2 text-ink" value={t.mixDisplay??'radial'} onChange={e=>tune({mixDisplay:e.target.value as MixDisplay})}><option value="radial">Concentric rings</option><option value="donut">Donut</option><option value="bars">Share bars</option></select></label>
+        </fieldset>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="rounded-xl border border-line bg-surface-2 p-3"><p className="text-xs font-medium">OEE · sample</p><PillarChart items={[{label:'Availability',value:.87,target:.9,color:'var(--series-2)'},{label:'Performance',value:.91,target:.95,color:'var(--series-3)'},{label:'Quality',value:.98,target:.98,color:'var(--series-5)'}]} centerValue="77.6%" centerLabel="OEE" format={v=>v===null?'—':`${(v*100).toFixed(1)}%`} display={a.chartMode==='custom'?t.pillarDisplay??'radial':'radial'} tooltips={a.chartMode==='theme'||t.tooltips} className="mx-auto block h-48 w-full"/></div>
+          <div className="rounded-xl border border-line bg-surface-2 p-3"><p className="text-xs font-medium">Defects · sample</p><CompositionChart items={[{key:'a',label:'Creases',value:42,color:'var(--series-1)'},{key:'b',label:'Dirt',value:28,color:'var(--series-2)'},{key:'c',label:'Delamination',value:20,color:'var(--series-3)'},{key:'d',label:'Other',value:10,color:'var(--series-5)'}]} centerValue="$100k" centerLabel="included cost" format={v=>`${(v*100).toFixed(1)}%`} display={a.chartMode==='custom'?t.mixDisplay??'radial':'radial'} tooltips={a.chartMode==='theme'||t.tooltips} className="mx-auto block h-48 w-full"/></div>
+        </div>
+        <p className="text-2xs text-ink-3">Illustrative values only. Follow theme uses rings; Custom restores your chosen chart types.</p>
+      </div>
       <div className="rounded-[16px] border border-line bg-surface p-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs font-medium">Chart preview</p>

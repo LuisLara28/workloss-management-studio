@@ -2,6 +2,7 @@ import { MotionConfig } from 'motion/react';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { z } from 'zod';
 import { BAR_STYLES, effectiveCharts } from './theme-identities';
+import { PILLAR_DISPLAYS, MIX_DISPLAYS } from '@/components/charts/advanced-model';
 import { customColorCss, HEX_RE, MAX_SERIES } from './custom-colors';
 import { COMPONENT_SCOPES, DEFAULT_MATERIAL, MATERIAL_KEYS, MaterialPresetSchema, MaterialSchema, MAX_PRESETS, effectiveMaterials, materialVariables, pickMaterial } from './material-settings';
 export { MATERIALS } from './material-settings';
@@ -43,6 +44,8 @@ export const ChartTuningSchema = z.object({
   markers: z.boolean().default(true),
   target: z.enum(['dashed', 'solid']).default('dashed'),
   tooltips: z.boolean().default(true),
+  pillarDisplay: z.enum(PILLAR_DISPLAYS).optional(),
+  mixDisplay: z.enum(MIX_DISPLAYS).optional(),
 });
 export type ChartTuning = z.infer<typeof ChartTuningSchema>;
 export const DEFAULT_TUNING: ChartTuning = ChartTuningSchema.parse({});

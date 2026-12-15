@@ -1,7 +1,8 @@
 import { Link } from 'react-router';
 import { ArrowUpRight, Gauge, Clock3, Layers3, CircleAlert } from 'lucide-react';
 import { Card } from '@/components/ui/card';
-import { RadialPillars } from '@/components/charts/RadialPillars';
+import { PillarChart } from '@/components/charts/PillarChart';
+import { useChartTuning } from '@/features/appearance/appearance';
 import type { RadialPillar } from '@/components/charts/radial-pillar-model';
 import { lossCascade } from '@/services/productivity/flame';
 import type { FlameOee, Ratio } from '@/services/productivity/kpi';
@@ -31,6 +32,7 @@ export function FlamePremiumSummary({k,previous,previousLabel,settings,scope,fro
   k:FlameOee;previous:FlameOee|null;previousLabel:string|null;settings?:ResolvedOee;
   scope:string;from?:string;to?:string;orders:number;
 }) {
+  const tuning=useChartTuning();
   const current=premiumOee(k,settings);
   // The previous month is a raw reference, not re-evaluated using a potentially different current-date policy.
   const before=previous?.oee.value??null;
@@ -52,7 +54,7 @@ export function FlamePremiumSummary({k,previous,previousLabel,settings,scope,fro
         <Link to="/settings?section=oee" className="flame-summary-link">OEE settings <ArrowUpRight size={13}/></Link>
       </header>
       <div className="flame-oee-content">
-        <div className="flame-oee-ring"><RadialPillars items={ratios} centerValue={ratioText(current.oee,decimals)} centerLabel="OEE" format={v=>pctWith(v,decimals)} className="flame-radial"/>
+        <div className="flame-oee-ring"><PillarChart items={ratios} centerValue={ratioText(current.oee,decimals)} centerLabel="OEE" format={v=>pctWith(v,decimals)} className="flame-radial" display={tuning.pillarDisplay??'radial'} tooltips={tuning.tooltips}/>
           <TargetLine actual={current.oee.value} target={target} decimals={decimals}/>
           {comparison?<small className="text-ink-3">{comparison}</small>:null}
           {current.oee.reason?<small className="text-ink-3" title={current.oee.reason}>{current.oee.reason}</small>:null}

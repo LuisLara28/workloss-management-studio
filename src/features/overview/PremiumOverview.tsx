@@ -1,3 +1,5 @@
+import { CompositionChart } from '@/components/charts/CompositionChart';
+import { useChartTuning } from '@/features/appearance/appearance';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowUpRight, CircleAlert, CheckCircle2 } from 'lucide-react';
 import { Link } from 'react-router';
@@ -125,6 +127,7 @@ function PriorityPrograms({filters}:{filters:GlobalFilters}) {
 }
 
 function DefectMix({filters}:{filters:GlobalFilters}) {
+  const tuning=useChartTuning();
   const cfg=useSettings().data?.calcConfig;
   const panel=useOrderPanel();
   const q=useQuery({queryKey:['premium-defect-mix',filters,cfg],enabled:Boolean(cfg),queryFn:async()=>buildDefectMix(await topDefects(await getDb(),filters,cfg!,-1))});
@@ -132,10 +135,7 @@ function DefectMix({filters}:{filters:GlobalFilters}) {
   return <Card className="premium-panel premium-defects">
     <div className="premium-panel-head"><div><h2>Defect cost mix</h2><p>Share of all positive included defect cost</p></div>{result?<strong className="tabular">{money(result.total)}</strong>:null}</div>
     {q.isError?<p role="alert" className="text-xs text-bad-ink">Defect cost unavailable.</p>:q.isPending?<Skeleton className="h-36"/>:!result?.items.length?<p className="premium-muted text-xs py-4">No positive included defect cost.</p>:<div className="premium-mix-body">
-      <svg viewBox="0 0 200 175" className="premium-radial" role="img" aria-label={result.items.map(d=>`${d.name}: ${pct(d.share,1)}`).join('; ')}>
-        {result.items.map((d,i)=>{const r=82-i*15;return <g key={d.key} transform="rotate(135 100 91)"><circle cx="100" cy="91" r={r} pathLength="100" fill="none" stroke="var(--surface-3)" strokeWidth="10" strokeDasharray="75 25" strokeLinecap="round"/><circle cx="100" cy="91" r={r} pathLength="100" fill="none" stroke={SERIES[i]} strokeWidth="10" strokeDasharray={`${75*d.share} 100`} strokeLinecap="round"><title>{`${d.name}: ${money(d.cost)} · ${pct(d.share,1)}`}</title></circle></g>})}
-        <text x="100" y="89" textAnchor="middle" fill="var(--ink)" fontSize="15" fontWeight="650">{money(result.total,{compact:true})}</text><text x="100" y="103" textAnchor="middle" fill="var(--ink-3)" fontSize="9">included cost</text>
-      </svg>
+      <CompositionChart items={result.items.map((d,i)=>({key:d.key,label:d.name,value:d.cost,color:SERIES[i]!,detail:money(d.cost)}))} display={tuning.mixDisplay??'radial'} centerValue={money(result.total,{compact:true})} centerLabel="included cost" format={v=>pct(v,1)} className="premium-radial" tooltips={tuning.tooltips}/>
       <div className="premium-mix-legend">{result.items.map((d,i)=><button type="button" key={d.key} className="premium-mix-row" disabled={d.defectId===null} onClick={()=>{if(d.defectId!==null)panel.openDrillDown({title:`Defect: ${d.name}`,query:{...filters,defectIds:[d.defectId]}});}}><span className="premium-dot" style={{background:SERIES[i]}}/><span className="min-w-0"><strong className="block truncate" title={d.name}>{d.name}</strong><small>{money(d.cost)}</small></span><strong className="tabular">{pct(d.share,1)}</strong></button>)}</div>
     </div>}
   </Card>;
