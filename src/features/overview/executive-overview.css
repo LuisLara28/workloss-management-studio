@@ -57,3 +57,11 @@
 .exec-day-legend i{display:inline-block;width:7px;height:7px;border-radius:2px}
 .exec-quality-footer{margin-top:auto;display:grid;gap:2px}
 @media(max-width:760px){.exec-oee{grid-template-columns:1fr}.exec-filter-tools{justify-content:flex-start}.exec-day-grid>span{flex-basis:calc((100% - 39px)/14)}}
+
+/* Executive chart pilot: only this module uses the new renderer. */
+.exec-echart-gauge{width:100%;max-width:215px;margin:auto;min-width:0;display:grid;justify-items:center;gap:0}
+.exec-echart-ring{width:100%;aspect-ratio:1;min-height:0;min-width:0}
+.exec-echart-gauge>small{font-size:10px;color:var(--ink-3);text-align:center;margin-top:-7px}
+.exec-echart-trend{height:76px;width:100%;min-width:0}
+.exec-quality .exec-echart-trend{height:80px}
+.exec-performance .exec-fact{background:color-mix(in srgb,var(--surface-2) 77%,transparent);border:1px solid color-mix(in srgb,var(--line) 72%,transparent)}
