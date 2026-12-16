@@ -19,6 +19,9 @@ import type { DailyRow } from '@/repositories/productivity-flame.repo';
 import { cn } from '@/utils/cn';
 import { hours, num, shortDate } from '@/utils/format';
 import { usePageSession } from '@/hooks/use-page-session';
+import { useChartTuning } from '@/features/appearance/appearance';
+import { FlameChartSwitch } from './FlameChartSwitch';
+import { alignMachineTrend, flameChartBuckets, type FlameChartEngine } from './flame-chart-model';
 
 export const pct1 = (v: number | null | undefined) => (v === null || v === undefined ? '—' : `${(v * 100).toFixed(1)}%`);
 export const h1 = (v: number | null | undefined) => hours(v, 1);
@@ -91,7 +94,8 @@ function bucketLabel(bucket: string, grain: Grain): string {
   return grain === 'week' ? `Wk ${shortDate(bucket)}` : shortDate(bucket);
 }
 
-export function TrendCard({ daily, machine }: { daily: DailyRow[]; machine: string }) {
+export function TrendCard({ daily, machine, engine='classic' }: { daily: DailyRow[]; machine: string; engine?:FlameChartEngine }) {
+  const tuning=useChartTuning();
   const [metric, setMetric] = usePageSession<Metric>(`flame.trend.metric.${machine}`, 'oee');
   const [grain, setGrain] = usePageSession<Grain>('flame.trend.grain', 'week');
   const points = useMemo(() => trend(daily, grain), [daily, grain]);
@@ -104,6 +108,8 @@ export function TrendCard({ daily, machine }: { daily: DailyRow[]; machine: stri
     d.runAll = p.all.components.R;
     return d;
   });
+  const calendar=flameChartBuckets(daily.map(r=>r.date),grain);
+  const aligned=alignMachineTrend(calendar,data,series);
   const tooltip = ({ active, payload }: RechartsTooltipProps<TrendDatum>) => {
     const d = active ? payload?.[0]?.payload : undefined;
     if (!d) return null;
@@ -119,7 +125,7 @@ export function TrendCard({ daily, machine }: { daily: DailyRow[]; machine: stri
     <Card>
       <CardHeader
         title={`${METRIC_LABEL[metric]} by ${grain}`}
-        description="Each point is a ratio of the summed hours and yards of its day, week (Monday to Sunday) or month; both machines together are not an average of the two."
+        description="Ratios of summed components by day, configured calendar week or month. Both machines uses the observed records, not an average. Missing periods between observed dates remain gaps."
         actions={
           <>
             <Segmented label="Measure" value={metric} onChange={setMetric} options={(Object.keys(METRIC_LABEL) as Metric[]).map((m) => ({ value: m, label: METRIC_LABEL[m] }))} />
@@ -130,14 +136,14 @@ export function TrendCard({ daily, machine }: { daily: DailyRow[]; machine: stri
       <div className="flex flex-wrap gap-4 px-4 pt-2 text-2xs text-ink-2">
         {series.map((s) => (
           <span key={s} className="flex items-center gap-1.5">
-            <span className="h-0.5 w-4 rounded-full" style={{ background: MACHINE_COLOR[s], opacity: s === 'both' ? 0.9 : 1 }} />
+            <span className="h-0.5 w-4 rounded-full" style={{ background: engine==='echarts'&&s==='both'?'var(--ink)':MACHINE_COLOR[s], opacity: s === 'both' ? 0.9 : 1 }} />
             {s === 'both' ? 'Both machines' : s}
           </span>
         ))}
       </div>
       <div className="h-72 px-2 pt-2 pb-3">
-        <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={data} margin={{ top: 8, right: 16, left: 4, bottom: 0 }}>
+        <FlameChartSwitch engine={engine} data={aligned} series={series} metricLabel={METRIC_LABEL[metric]} grain={grain} bucketLabel={b=>bucketLabel(b,grain)} tooltips={tuning.tooltips} fallback={<ResponsiveContainer width="100%" height="100%">
+          <LineChart data={aligned} margin={{ top: 8, right: 16, left: 4, bottom: 0 }}>
             <CartesianGrid vertical={false} stroke={gridStroke} />
             <XAxis dataKey="bucket" tick={axisTick} tickLine={false} axisLine={false} tickFormatter={(b: string) => bucketLabel(b, grain)} minTickGap={24} />
             <YAxis tick={axisTick} tickLine={false} axisLine={false} width={48} tickFormatter={(v: number) => `${Math.round(v * 100)}%`} domain={[0, 'auto']} />
@@ -157,7 +163,7 @@ export function TrendCard({ daily, machine }: { daily: DailyRow[]; machine: stri
               />
             ))}
           </LineChart>
-        </ResponsiveContainer>
+        </ResponsiveContainer>}/>
       </div>
     </Card>
   );

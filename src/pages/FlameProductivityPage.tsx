@@ -16,6 +16,7 @@ import type { FlameOrder } from '@/services/productivity/flame';
 import { usePageSession } from '@/hooks/use-page-session';
 import { CoachButton } from '@/features/coach/PlantCoach';
 import { FlamePremiumSummary } from '@/features/flame/FlamePremiumSummary';
+import { flameChartEngine, type FlameChartEngine } from '@/features/flame/flame-chart-model';
 import { isTauri } from '@tauri-apps/api/core';
 
 /**
@@ -34,6 +35,8 @@ export function FlameProductivityPage() {
     setPresentation(next);
     try { localStorage.setItem('wms.flame.presentation', next); } catch { /* session only */ }
   };
+  const [engine,setEngine]=usePageSession<FlameChartEngine>('flame.chart-engine',flameChartEngine(null));
+  const activeEngine=presentation==='classic'?'classic':engine;
   const d = q.data;
   const days = d ? [...new Set(d.daily.map((r) => r.date))].sort() : [];
   // Targets of the last day shown: the machine when one is selected, otherwise the flame process (CC Group FLM).
@@ -49,6 +52,7 @@ export function FlameProductivityPage() {
           {days.length ? <CaptureEvidenceButton recipe={{ builder: 'oee' }} scope={{ filter: { from: days[0]!, to: days[days.length - 1]!, machineIds: [], programIds: [], classIds: [] }, label: sel.machine === 'both' ? 'SLF01 + SLF02' : sel.machine, machineCode: sel.machine === 'both' ? null : sel.machine }} /> : null}
           {days.length ? <CoachButton filter={{ from: days[0]!, to: days[days.length - 1]!, machineIds: [], programIds: [], classIds: [] }} /> : null}
           <Segmented<'premium' | 'classic'> label="Flame presentation" value={presentation} onChange={changePresentation} options={[{value:'premium',label:'Premium'},{value:'classic',label:'Classic'}]} />
+          {presentation==='premium'&&<Segmented<FlameChartEngine> label="Flame chart engine" value={engine} onChange={setEngine} options={[{value:'echarts',label:'ECharts'},{value:'classic',label:'Classic charts'}]}/>}
           <KpiStatusBadge id="flame_oee" />
         </span>
       </div>
@@ -65,9 +69,9 @@ export function FlameProductivityPage() {
         </Card>
       ) : (
         <div className="space-y-(--gap)">
-          {presentation === 'premium' ? <FlamePremiumSummary k={d.total} previous={d.previousTotal} previousLabel={sel.previous ? monthLabel(sel.previous) : null} settings={oeeSettings} scope={sel.machine === 'both' ? 'SLF01 + SLF02' : sel.machine} from={days[0]} to={days[days.length-1]} orders={d.orders.length} /> : <KpiTiles k={d.total} prev={d.previousTotal} prevLabel={sel.previous ? monthLabel(sel.previous) : null} settings={oeeSettings} />}
+          {presentation === 'premium' ? <FlamePremiumSummary engine={activeEngine} k={d.total} previous={d.previousTotal} previousLabel={sel.previous ? monthLabel(sel.previous) : null} settings={oeeSettings} scope={sel.machine === 'both' ? 'SLF01 + SLF02' : sel.machine} from={days[0]} to={days[days.length-1]} orders={d.orders.length} /> : <KpiTiles k={d.total} prev={d.previousTotal} prevLabel={sel.previous ? monthLabel(sel.previous) : null} settings={oeeSettings} />}
           <OeeStudioCard daily={d.daily} settings={oeeSettings} />
-          <TrendCard daily={d.daily} machine={sel.machine} />
+          <TrendCard engine={activeEngine} daily={d.daily} machine={sel.machine} />
           <PillarsCard daily={d.daily} />
           <CascadeCard k={d.total} events={d.events} />
           <SixBigLossesCard filter={sel.filter} k={d.total} />

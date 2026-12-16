@@ -12,10 +12,10 @@ import type { RadialPillar } from './radial-pillar-model';
 import { executiveGaugeModel, executiveTrendData } from './echarts-executive-model';
 
 echarts.use([GaugeChart,LineChart,GridComponent,TooltipComponent,GraphicComponent,SVGRenderer]);
-type Option=ComposeOption<GaugeSeriesOption|LineSeriesOption|GridComponentOption|TooltipComponentOption|GraphicComponentOption>;
-type Size={width:number;height:number};
+export type Option=ComposeOption<GaugeSeriesOption|LineSeriesOption|GridComponentOption|TooltipComponentOption|GraphicComponentOption>;
+export type Size={width:number;height:number};
 const hex=(rgb:RGB)=>'#'+rgb.map(v=>Math.round(v).toString(16).padStart(2,'0')).join('');
-function useChartTheme(){
+export function useChartTheme(){
   const {appearance}=useAppearance();
   const [palette,setPalette]=useState(()=>readPalette());
   const [reduced,setReduced]=useState(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -24,7 +24,7 @@ function useChartTheme(){
   useEffect(()=>{const mq=matchMedia('(prefers-reduced-motion: reduce)');const change=()=>setReduced(mq.matches);mq.addEventListener('change',change);return()=>mq.removeEventListener('change',change);},[]);
   return {palette,animate:appearance.animations&&!reduced};
 }
-function EChart({make,label,className,onFailure}:{make:(size:Size)=>Option;label:string;className:string;onFailure:()=>void}){
+export function EChart({make,label,className,onFailure}:{make:(size:Size)=>Option;label:string;className:string;onFailure:()=>void}){
   const host=useRef<HTMLDivElement>(null),instance=useRef<echarts.EChartsType|null>(null);
   const live=useRef({make,onFailure});live.current={make,onFailure};
   const repaint=useRef<()=>void>(()=>{});

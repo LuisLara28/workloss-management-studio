@@ -1,7 +1,8 @@
 import { Link } from 'react-router';
 import { ArrowUpRight, Gauge, Clock3, Layers3, CircleAlert } from 'lucide-react';
 import { Card } from '@/components/ui/card';
-import { PillarChart } from '@/components/charts/PillarChart';
+import { ExecutivePillars } from '@/features/overview/ExecutiveCharts';
+import type { FlameChartEngine } from './flame-chart-model';
 import { useChartTuning } from '@/features/appearance/appearance';
 import type { RadialPillar } from '@/components/charts/radial-pillar-model';
 import { lossCascade } from '@/services/productivity/flame';
@@ -28,9 +29,9 @@ function TargetLine({actual,target,decimals}:{actual:number|null;target:number|n
 function Fact({label,value,detail}:{label:string;value:string;detail:string}) {
   return <div className="flame-fact"><span>{label}</span><strong className="tabular">{value}</strong><small>{detail}</small></div>;
 }
-export function FlamePremiumSummary({k,previous,previousLabel,settings,scope,from,to,orders}:{
+export function FlamePremiumSummary({k,previous,previousLabel,settings,scope,from,to,orders,engine}:{
   k:FlameOee;previous:FlameOee|null;previousLabel:string|null;settings?:ResolvedOee;
-  scope:string;from?:string;to?:string;orders:number;
+  scope:string;from?:string;to?:string;orders:number;engine:FlameChartEngine;
 }) {
   const tuning=useChartTuning();
   const current=premiumOee(k,settings);
@@ -54,7 +55,7 @@ export function FlamePremiumSummary({k,previous,previousLabel,settings,scope,fro
         <Link to="/settings?section=oee" className="flame-summary-link">OEE settings <ArrowUpRight size={13}/></Link>
       </header>
       <div className="flame-oee-content">
-        <div className="flame-oee-ring"><PillarChart items={ratios} centerValue={ratioText(current.oee,decimals)} centerLabel="OEE" format={v=>pctWith(v,decimals)} className="flame-radial" display={tuning.pillarDisplay??'radial'} tooltips={tuning.tooltips}/>
+        <div className="flame-oee-ring"><ExecutivePillars engine={engine} items={ratios} centerValue={ratioText(current.oee,decimals)} centerLabel="OEE" format={v=>pctWith(v,decimals)} classicClassName="flame-radial" display={tuning.pillarDisplay??'radial'} tooltips={tuning.tooltips}/>
           <TargetLine actual={current.oee.value} target={target} decimals={decimals}/>
           {comparison?<small className="text-ink-3">{comparison}</small>:null}
           {current.oee.reason?<small className="text-ink-3" title={current.oee.reason}>{current.oee.reason}</small>:null}

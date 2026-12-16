@@ -5,15 +5,15 @@ import type { ExecutiveGaugeProps, ExecutiveTrendProps } from '@/components/char
 import type { PillarDisplay } from '@/components/charts/advanced-model';
 const Gauge=lazy(()=>import('@/components/charts/ExecutiveECharts').then(m=>({default:m.ExecutiveGauge})));
 const Trend=lazy(()=>import('@/components/charts/ExecutiveECharts').then(m=>({default:m.ExecutiveTrend})));
-class ChartBoundary extends Component<{children:ReactNode;fallback:ReactNode},{failed:boolean}>{
+export class ChartBoundary extends Component<{children:ReactNode;fallback:ReactNode},{failed:boolean}>{
  state={failed:false};
  static getDerivedStateFromError(){return {failed:true};}
  override render(){return this.state.failed?this.props.fallback:this.props.children;}
 }
 export type ExecutiveChartEngine='echarts'|'classic';
-export function ExecutivePillars({engine,display,...props}:Omit<ExecutiveGaugeProps,'onFailure'>&{engine:ExecutiveChartEngine;display:PillarDisplay}){
+export function ExecutivePillars({engine,display,classicClassName='exec-ring',...props}:Omit<ExecutiveGaugeProps,'onFailure'>&{engine:ExecutiveChartEngine;display:PillarDisplay;classicClassName?:string}){
  const [failed,setFailed]=useState(false);
- const fallback=<PillarChart {...props} display={display} className="exec-ring"/>;
+ const fallback=<PillarChart {...props} display={display} className={classicClassName}/>;
  if(engine==='classic'||display==='bullet'||failed)return fallback;
  return <ChartBoundary fallback={fallback}><Suspense fallback={fallback}><Gauge {...props} onFailure={()=>setFailed(true)}/></Suspense></ChartBoundary>;
 }
