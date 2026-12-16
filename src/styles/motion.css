@@ -345,3 +345,10 @@ html[data-motion-low='on'] .skeleton {
 html[data-motion-low='on'] .wms-liquid-body {filter:blur(3cqmin);will-change:auto}
 html[data-motion-low='on'] .wms-liquid-caustic {filter:none;will-change:auto}
 html[data-motion-low='on'] [data-accent-mix='low'] .wms-liquid-body {filter:blur(3cqmin) saturate(.35)}
+
+/* Paper Shaders: selected scene only, static gallery swatches and graceful theme fallback. */
+.wms-paper-host,.wms-paper-thumbnail{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
+.wms-paper-host>div,.wms-paper-host canvas{display:block;width:100%;height:100%}
+.wms-paper-thumbnail{background:radial-gradient(ellipse at 75% 28%,color-mix(in srgb,var(--series-1) 32%,transparent),transparent 72%),radial-gradient(ellipse at 28% 85%,color-mix(in srgb,var(--series-3) 23%,transparent),transparent 65%),var(--canvas)}
+.wms-paper-thumbnail[data-paper-kind='paper-warp']{background:linear-gradient(150deg,var(--canvas),color-mix(in srgb,var(--canvas) 66%,var(--series-2)) 48%,var(--canvas) 69%,color-mix(in srgb,var(--canvas) 70%,var(--series-1)))}
+.wms-paper-thumbnail[data-paper-kind='paper-rays']{background:conic-gradient(from 150deg at 85% 0%,var(--canvas),color-mix(in srgb,var(--canvas) 60%,var(--series-1)),var(--canvas) 70deg)}

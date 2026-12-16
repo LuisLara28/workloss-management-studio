@@ -6,6 +6,7 @@ import { useAppearance } from '@/features/appearance/appearance';
 import { THEME_IDENTITIES } from '@/features/appearance/theme-identities';
 import { AnimatedBackground } from '@/features/motion/AnimatedBackground';
 import { contrastLevel, estimateContrast, improveContrast, needsFix } from '@/features/motion/contrast';
+import { isPaperBackground } from '@/features/motion/paper-model';
 import { deleteMedia, MAX_MEDIA_BYTES, MEDIA_ACCEPT, saveMedia, listMedia, registerLegacyMedia } from '@/features/motion/media-store';
 import { onThemeChange, readPalette, type MotionPalette } from '@/features/motion/palette';
 import { BACKGROUND_INFO, BACKGROUNDS, DEFAULT_MOTION, SCENE_PARAMS, SCENE_PARAM_INFO, SUGGESTED, useMotion, type BackgroundStyle, type MotionStore, type MediaRef } from '@/features/motion/prefs';
@@ -248,13 +249,13 @@ export function MotionStudio() {
       </div>
       <p className="-mt-1 text-2xs text-ink-3">{BACKGROUND_INFO[p.background].text}.{(p.background==='obsidian-flow'||p.background==='industrial-landscape')&&m.lowPower?' Low-performance mode is active; showing the Canvas fallback. Turn it off to try the GPU renderer.':''}{paused ? ` ${paused}` : ''}</p>
 
-      {(p.background==='obsidian-flow'||p.background==='industrial-landscape')&&<div className="rounded-lg border border-line bg-surface p-3 text-xs">
+      {(isPaperBackground(p.background)||p.background==='obsidian-flow'||p.background==='industrial-landscape')&&<div className="rounded-lg border border-line bg-surface p-3 text-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="font-medium">Graphics renderer · live preview</span>
           <Button size="sm" onClick={()=>{setRendererStatus('WebGL — initializing');setRendererAttempt(v=>v+1);}}>Retry renderer</Button>
         </div>
         <p role="status" className="mt-2 break-words whitespace-pre-wrap text-ink-2">{rendererStatus||'Initializing renderer…'}</p>
-        <p className="mt-1 text-2xs text-ink-3">If Canvas 2D is shown, this is the reason the 3D scene is not visible. Toggle low-performance mode On then Off to retry the workspace renderer as well. With WebGL active, turn on Animate background and the global Animations setting; motion pauses when the window loses focus. Gallery thumbnails remain still.</p>
+        <p className="mt-1 text-2xs text-ink-3">WebGL effects require compatible graphics hardware. Paper gallery tiles are static color swatches, not shader captures. Select a background for its actual preview. Low-performance mode pauses Paper effects. If the renderer is unavailable, choose another background or retry the preview.</p>
       </div>}
       <div className="grid grid-cols-1 gap-x-8 gap-y-4 md:grid-cols-2">
         <Control label="Animate background" hint="Stops while the window is minimized or not in focus.">

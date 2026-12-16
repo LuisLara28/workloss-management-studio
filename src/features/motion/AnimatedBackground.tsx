@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { memo, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { cn } from '@/utils/cn';
 import { onPauseChange, subscribe } from './clock';
 import { loadMedia } from './media-store';
@@ -6,6 +6,8 @@ import { onThemeChange, readPalette, tunePalette, type MotionPalette } from './p
 import type { BackgroundStyle, MediaRef, MotionPrefs } from './prefs';
 import { isCanvasBackground, RENDERERS, type CanvasBackground, type SceneOptions } from './renderers';
 import { ObsidianGpu, type GpuScene } from './ObsidianGpu';
+import { isPaperBackground, type PaperBackground as PaperKind } from './paper-model';
+const PaperBackground=lazy(()=>import('./PaperBackground'));
 
 export interface AnimatedBackgroundProps {
   prefs: MotionPrefs;
@@ -47,7 +49,9 @@ export const AnimatedBackground = memo(function AnimatedBackground({ prefs, moti
     <div className={cn('wms-motion-layer', className)} aria-hidden data-motion-bg={style} data-accent-mix={prefs.accentInfluence < 0.45 ? 'low' : prefs.accentInfluence > 0.55 ? 'high' : undefined}
       style={{ ...(style === 'custom' ? { ['--custom-veil' as string]: prefs.mediaVeil } : {}), ['--motion-vignette' as string]: String(prefs.vignette) }}>
       <div className="wms-motion-paint" style={layerStyle}>
-        {style==='obsidian-flow'||style==='industrial-landscape' ? (
+        {isPaperBackground(style) ? (
+          <PaperLayer key={style} kind={style} prefs={prefs} running={running} low={lowPower} preview={Boolean(preview)} onStatus={onRendererStatus}/>
+        ) : style==='obsidian-flow'||style==='industrial-landscape' ? (
           <ObsidianLayer key={style+(lowPower?'low':'gpu')} scene={style} running={running} speed={prefs.speed} intensity={prefs.intensity} params={gpu} options={scene} low={lowPower} preview={Boolean(preview)} onStatus={onRendererStatus}/>
         ) : isCanvasBackground(style) ? (
           <CanvasLayer key={style} name={style} running={running} speed={prefs.speed} intensity={prefs.intensity} scene={scene} accent={prefs.accentInfluence} low={lowPower} preview={Boolean(preview)} />
@@ -61,6 +65,15 @@ export const AnimatedBackground = memo(function AnimatedBackground({ prefs, moti
     </div>
   );
 });
+
+function PaperLayer({kind,prefs,running,low,preview,onStatus}:{kind:PaperKind;prefs:MotionPrefs;running:boolean;low:boolean;preview:boolean;onStatus?:(message:string)=>void}){
+  const [failed,setFailed]=useState(false);
+  const fail=useCallback(()=>setFailed(true),[]);
+  useEffect(()=>{onStatus?.(failed?'Paper Shaders unavailable — theme surface fallback':low?'Paper Shaders · low-power still frame':'Paper Shaders · WebGL2 (visual verification required)');},[failed,low,onStatus]);
+  // Do not create four additional GPU contexts for gallery thumbnails.
+  if(preview||failed)return <div className="wms-paper-thumbnail" data-paper-kind={kind}/>;
+  return <Suspense fallback={<div className="wms-paper-thumbnail" data-paper-kind={kind}/>}><PaperBackground kind={kind} prefs={prefs} running={running} low={low} onFailure={fail}/></Suspense>;
+}
 
 function ObsidianLayer({scene,running,speed,intensity,params,options,low,preview,onStatus}:{scene:'obsidian-flow'|'industrial-landscape';running:boolean;speed:number;intensity:number;params:GpuScene;options:SceneOptions;low:boolean;preview:boolean;onStatus?:(message:string)=>void}){
   const [failure,setFailure]=useState<string|null>(null);

@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { z } from 'zod';
+import { PAPER_BACKGROUNDS } from './paper-model';
 import { getDb } from '@/database/client';
 import { STYLES, useAppearance, type Appearance } from '@/features/appearance/appearance';
 import { getRawSetting, setSetting } from '@/repositories/settings.repo';
@@ -10,7 +11,7 @@ import { getRawSetting, setSetting } from '@/repositories/settings.repo';
  * set can apply to every theme. The defaults keep every theme exactly as it was (Static background, no glass).
  */
 
-export const BACKGROUNDS = ['aurora', 'topography', 'material', 'network', 'liquid-glass', 'obsidian-flow', 'ambient-particles', 'frost', 'industrial-landscape', 'technical-grid', 'particle-wave', 'static', 'custom'] as const;
+export const BACKGROUNDS = ['aurora', 'topography', 'material', 'network', 'liquid-glass', 'obsidian-flow', 'ambient-particles', 'frost', 'industrial-landscape', 'technical-grid', 'particle-wave', ...PAPER_BACKGROUNDS, 'static', 'custom'] as const;
 export type BackgroundStyle = (typeof BACKGROUNDS)[number];
 
 export const BACKGROUND_INFO: Record<BackgroundStyle, { label: string; text: string }> = {
@@ -25,6 +26,10 @@ export const BACKGROUND_INFO: Record<BackgroundStyle, { label: string; text: str
   'industrial-landscape': {label:'Industrial Landscape',text:'Conceptual isometric factory with moving logistics and illuminated architecture'},
   'technical-grid': {label:'Technical Grid',text:'Precision engineering grid with sparse scanning traces and illuminated intersections'},
   'particle-wave': {label:'Particle Wave',text:'Layered flowing fields of fine particles with perspective and depth'},
+  'paper-mesh': {label:'Paper · Mesh Gradient',text:'Original Paper Shaders fluid gradient'},
+  'paper-warp': {label:'Paper · Warp',text:'Original Paper Shaders folded ribbons'},
+  'paper-grain': {label:'Paper · Grain Gradient',text:'Original Paper Shaders textured waves'},
+  'paper-rays': {label:'Paper · God Rays',text:'Original Paper Shaders atmospheric beams'},
   static: { label: 'Static', text: 'The theme background, no animation' },
   custom: { label: 'Custom media', text: 'Your own MP4, WebM or image, stored on this computer' },
 };
@@ -109,6 +114,10 @@ export const SCENE_PARAMS: Record<BackgroundStyle, SceneParam[]> = {
   'industrial-landscape': ['cameraSpeed', 'cameraHeight', 'sceneScale', 'lightAngle', 'ambient', 'reflection', 'atmosphere', 'accentInfluence', 'vignette'],
   'technical-grid': ['sceneScale','particleDensity','atmosphere','accentInfluence','vignette'],
   'particle-wave': ['sceneScale','particleDensity','atmosphere','depthOfField','accentInfluence','vignette'],
+  'paper-mesh':['sceneScale','atmosphere','accentInfluence','vignette'],
+  'paper-warp':['sceneScale','accentInfluence','vignette'],
+  'paper-grain':['sceneScale','atmosphere','accentInfluence','vignette'],
+  'paper-rays':['sceneScale','atmosphere','accentInfluence','vignette'],
   static: [],
   custom: ['vignette'],
 };
@@ -127,6 +136,10 @@ const BUILTIN_PATCHES = ([
   ['Frosted forest', { background: 'frost', atmosphere: 0.45, sceneScale: 1, particleDensity: 0.6, vignette: 0.35 }],
   ['Precision grid', {background:'technical-grid',sceneScale:1.1,particleDensity:0.8,atmosphere:0.25,speed:0.65,intensity:0.5}],
   ['Quiet wave', {background:'particle-wave',particleDensity:0.9,depthOfField:0.35,atmosphere:0.45,speed:0.6,intensity:0.55}],
+  ['Paper · Quiet mesh',{background:'paper-mesh',speed:.6,intensity:.48,atmosphere:.18}],
+  ['Paper · Satin warp',{background:'paper-warp',speed:.5,intensity:.55}],
+  ['Paper · Grain waves',{background:'paper-grain',speed:.45,intensity:.55,atmosphere:.3}],
+  ['Paper · Studio rays',{background:'paper-rays',speed:.5,intensity:.5,atmosphere:.3}],
   ['Polar aurora', { background: 'aurora', atmosphere: 0.7, accentInfluence: 0.75, intensity: 0.7 }],
 ] as const).map(([name, patch]) => ({ id: `builtin:${name.toLowerCase().replace(/\W+/g, '-')}`, name, patch: patch as Partial<MotionPrefs> }));
 /**

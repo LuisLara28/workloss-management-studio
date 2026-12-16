@@ -37,6 +37,10 @@ export function paintStrength(style: BackgroundStyle, dark: boolean, intensity: 
     case 'industrial-landscape':
     case 'obsidian-flow':
       return null; // GPU specular lighting is not modeled by this estimator.
+    case 'paper-mesh':
+    case 'paper-warp':
+    case 'paper-grain':
+    case 'paper-rays':
     case 'technical-grid':
     case 'particle-wave':
       return null; // Layered marks need actual preview measurement, not a single-color estimate.
