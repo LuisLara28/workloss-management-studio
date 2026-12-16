@@ -14,6 +14,8 @@ import { NO_REASON } from '@/services/productivity/downtime';
 import { cn } from '@/utils/cn';
 import { num, shortDate } from '@/utils/format';
 import { usePageSession } from '@/hooks/use-page-session';
+import {DowntimeHeatSwitch} from './DowntimeChartSwitch';
+import type {DowntimeChartEngine} from './downtime-chart-model';
 
 const fmt = (m: DowntimeMetric, v: number | null) => (v === null ? '—' : m === 'hours' ? `${h1(v)} h` : m === 'events' ? num(v) : m === 'average' ? `${(v * 60).toFixed(0)} min` : pct1(v));
 const SEQ = ['var(--seq-1)', 'var(--seq-2)', 'var(--seq-3)', 'var(--seq-4)', 'var(--seq-5)', 'var(--seq-6)'];
@@ -72,7 +74,7 @@ function Ranked({ data, metric, onOpen }: { data: BreakdownRow[]; metric: Downti
   );
 }
 
-export function DowntimeAnalyticsCard({ rows, onOpen, onMachine }: { rows: DayRow[]; onOpen: (q: EventListQuery, title: string) => void; onMachine: (m: string) => void }) {
+export function DowntimeAnalyticsCard({ rows, onOpen, onMachine,engine='classic' }: { engine?:DowntimeChartEngine;rows: DayRow[]; onOpen: (q: EventListQuery, title: string) => void; onMachine: (m: string) => void }) {
   const [scope, setScope] = usePageSession<DowntimeScope>('downtime.analytics.scope', 'unplanned');
   const [dimension, setDimension] = useState<DowntimeDimension>('reason');
   const [metric, setMetric] = usePageSession<DowntimeMetric>('downtime.analytics.metric', 'hours');
@@ -135,7 +137,7 @@ export function DowntimeAnalyticsCard({ rows, onOpen, onMachine }: { rows: DayRo
       <div className="grid gap-4 px-4 pb-4 xl:grid-cols-[2fr_1fr]">
         <div className="min-w-0">
           <p className="mb-1 text-xs font-medium text-ink">{METRIC_LABEL[metric]} by machine and day</p>
-          <div className="overflow-x-auto">
+          <DowntimeHeatSwitch engine={engine} heat={heat} metric={metric} fallback={<><div className="overflow-x-auto">
             <table className="border-separate border-spacing-px text-2xs">
               <tbody>
                 {heat.machines.map((m) => (
@@ -150,7 +152,7 @@ export function DowntimeAnalyticsCard({ rows, onOpen, onMachine }: { rows: DayRo
               </tbody>
             </table>
           </div>
-          <p className="mt-1 text-2xs text-ink-3">{heat.dates.length ? `${shortDate(heat.dates[0]!)} – ${shortDate(heat.dates[heat.dates.length - 1]!)}; darker = more (max ${fmt(metric, heat.max)}).` : 'No downtime in the selection.'}</p>
+          <p className="mt-1 text-2xs text-ink-3">{heat.dates.length ? `${shortDate(heat.dates[0]!)} – ${shortDate(heat.dates[heat.dates.length - 1]!)}; darker = more (max ${fmt(metric, heat.max)}).` : 'No downtime in the selection.'}</p></>}/>
         </div>
         <div>
           <p className="mb-1 text-xs font-medium text-ink">Recurring reasons</p>

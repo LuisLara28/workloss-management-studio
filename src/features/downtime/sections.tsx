@@ -17,6 +17,8 @@ import type { Grain } from '@/services/productivity/flame';
 import { cn } from '@/utils/cn';
 import { num as fmtNum, shortDate } from '@/utils/format';
 import { usePageSession } from '@/hooks/use-page-session';
+import {downtimeBars,type DowntimeChartEngine} from './downtime-chart-model';
+import {DowntimeBarsSwitch} from './DowntimeChartSwitch';
 
 const th = 'border-b border-line bg-surface-2 px-2.5 py-1.5 text-left font-medium whitespace-nowrap text-ink-3';
 const thr = `${th} text-right`;
@@ -127,12 +129,13 @@ export function ParetoCard({ rows, onOpen }: { rows: DayRow[]; onOpen: (q: Event
 
 const bucketLabel = (b: string, grain: Grain) => (grain === 'month' ? monthLabel(b) : grain === 'week' ? `Wk ${shortDate(b)}` : shortDate(b));
 
-export function DowntimeTrendCard({ rows }: { rows: DayRow[] }) {
+export function DowntimeTrendCard({ rows,engine='classic' }: { rows: DayRow[];engine?:DowntimeChartEngine }) {
   const [grain, setGrain] = usePageSession<Grain>('downtime.trend.grain', 'week');
   const reasons = useMemo(() => pareto(rows).map((p) => p.reason), [rows]);
   const [reason, setReason] = useState<string>('');
   const focus = reason && reasons.includes(reason) ? reason : '';
   const data = useMemo(() => downtimeTrend(rows, grain, focus || undefined), [rows, grain, focus]);
+  const bars=downtimeBars(data,rows.map(r=>r.date),grain,r=>r.focus).map(b=>({...b,details:b.row?['Unplanned: '+h1(b.row.unplanned)+' h','Planned: '+h1(b.row.planned)+' h','Running: '+h1(b.row.running)+' h','Event availability: '+pct1(b.row.availability.value)]:[]}));
   const tooltip = ({ active, payload }: RechartsTooltipProps<(typeof data)[number]>) => {
     const d = active ? payload?.[0]?.payload : undefined;
     if (!d) return null;
@@ -153,7 +156,7 @@ export function DowntimeTrendCard({ rows }: { rows: DayRow[] }) {
     <Card>
       <CardHeader
         title={focus ? `${focus} by ${grain}` : `Unplanned downtime by ${grain}`}
-        description="Hours of the events that started in each day, week (Monday to Sunday) or month."
+        description="Recorded hours by event start date, configured calendar week or month. In ECharts, * marks weeks with fewer than seven observed dates."
         actions={
           <>
             <div className="w-52">
@@ -169,7 +172,7 @@ export function DowntimeTrendCard({ rows }: { rows: DayRow[] }) {
         }
       />
       <div className="h-64 px-2 pt-3 pb-3">
-        <ResponsiveContainer width="100%" height="100%">
+        <DowntimeBarsSwitch engine={engine} data={bars} grain={grain} label={focus||"Unplanned downtime"} bucketLabel={b=>bucketLabel(b,grain)} fallback={<ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} margin={{ top: 8, right: 16, left: 4, bottom: 0 }} barCategoryGap="18%">
             <CartesianGrid vertical={false} stroke={gridStroke} />
             <XAxis dataKey="bucket" tick={axisTick} tickLine={false} axisLine={false} tickFormatter={(b: string) => bucketLabel(b, grain)} minTickGap={20} />
@@ -177,7 +180,7 @@ export function DowntimeTrendCard({ rows }: { rows: DayRow[] }) {
             <Tooltip content={tooltip} cursor={{ fill: 'var(--surface-3)', opacity: 0.5 }} />
             <Bar dataKey="focus" fill="var(--series-2)" radius={[4, 4, 0, 0]} maxBarSize={36} isAnimationActive={false} />
           </BarChart>
-        </ResponsiveContainer>
+        </ResponsiveContainer>}/>
       </div>
     </Card>
   );

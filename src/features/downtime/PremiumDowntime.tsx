@@ -11,6 +11,8 @@ import { h1,pct1 } from '@/features/flame/sections';
 import type { DayRow,EventListQuery,ProgramEventRow } from '@/repositories/productivity-downtime.repo';
 import { num,shortDate } from '@/utils/format';
 import { premiumDowntime,type DowntimeView } from './premium-downtime-model';
+import {downtimeBars,type DowntimeChartEngine} from './downtime-chart-model';
+import {DowntimeBarsSwitch,DowntimeMachineSwitch} from './DowntimeChartSwitch';
 import '@/features/overview/premium-overview.css';
 import './premium-downtime.css';
 
@@ -18,8 +20,8 @@ const hrs=(n:number)=>`${h1(n)} h`;
 function Stat({label,value,note,share}:{label:string;value:string;note:string;share:number|null}) {
   return <Card className="dt-premium-stat"><p className="premium-label">{label}</p><strong className="premium-value tabular">{value}</strong>{share!==null&&Number.isFinite(share)&&share>=0&&share<=1?<div className="dt-stat-track" role="img" aria-label={`${pct1(share)} of stated denominator`}><span style={{width:`${share*100}%`}}/></div>:null}<p className="text-xs text-ink-3">{note}</p></Card>;
 }
-export function PremiumDowntime({rows,programs,orderCounts,scope,onOpen,onMachine,onView}:{
-  rows:DayRow[];programs:ProgramEventRow[];orderCounts:{program:string|null;orders:number}[];scope:string;
+export function PremiumDowntime({rows,programs,orderCounts,scope,onOpen,onMachine,onView,engine='classic'}:{
+  engine?:DowntimeChartEngine;rows:DayRow[];programs:ProgramEventRow[];orderCounts:{program:string|null;orders:number}[];scope:string;
   onOpen:(q:EventListQuery,title:string,machine?:string)=>void;onMachine:(machine:string)=>void;onView:(view:DowntimeView)=>void;
 }) {
   const d=useMemo(()=>premiumDowntime(rows,programs,orderCounts),[rows,programs,orderCounts]);
@@ -31,7 +33,8 @@ export function PremiumDowntime({rows,programs,orderCounts,scope,onOpen,onMachin
   const recorded=d.t.running+d.k.total+d.t.other;
   const ratio=(n:number,den:number)=>den>0?n/den:null;
   const contrast=d.machineContrast;
-  const partial=new Set(d.trend.filter(w=>w.observedDays<7).map(w=>w.bucket));
+  const bars=downtimeBars(d.trend,rows.map(r=>r.date),'week',w=>w.unplanned);
+  const partial=new Set(bars.filter(w=>w.observedDays<7).map(w=>w.bucket));
   const validMix=d.treatment.some(r=>r.value>0)&&d.treatment.every(r=>Number.isFinite(r.value)&&r.value>=0);
   return <div className="dt-premium">
     <section className="premium-hero dt-hero">
@@ -41,13 +44,13 @@ export function PremiumDowntime({rows,programs,orderCounts,scope,onOpen,onMachin
       </div>
       <p className="mt-3 text-xs font-medium">Unplanned hours by week</p>
       <div className="h-[165px] min-w-0 mt-1">
-        <ResponsiveContainer width="100%" height="100%"><BarChart data={d.trend} margin={{top:6,right:12,bottom:0,left:0}}>
+        <DowntimeBarsSwitch engine={engine} data={bars} grain="week" label="Unplanned downtime" bucketLabel={shortDate} fallback={<ResponsiveContainer width="100%" height="100%"><BarChart data={bars.map(w=>({...w,unplanned:w.value}))} margin={{top:6,right:12,bottom:0,left:0}}>
           <CartesianGrid vertical={false} stroke="var(--line)" strokeDasharray="3 5"/>
           <XAxis dataKey="bucket" tickFormatter={(v:string)=>shortDate(v)+(partial.has(v)?'*':'')} tick={{fill:'var(--ink-3)',fontSize:10}} tickLine={false} axisLine={false} minTickGap={24}/>
           <YAxis width={49} tick={{fill:'var(--ink-3)',fontSize:10}} tickLine={false} axisLine={false} tickFormatter={(v:number)=>hrs(v)}/>
-          {tuning.tooltips?<Tooltip labelFormatter={v=>`Week of ${shortDate(String(v))} · ${d.trend.find(w=>w.bucket===v)?.observedDays??0}/7 dates observed`} formatter={v=>[hrs(Number(v)),'Unplanned']} contentStyle={{background:'var(--surface)',border:'1px solid var(--line)',borderRadius:10,color:'var(--ink)'}}/>:null}
-          <Bar dataKey="unplanned" fill="var(--series-1)" shape={<GlobalBar/>} maxBarSize={26} isAnimationActive={false}>{d.trend.map(w=><Cell key={w.bucket} fill={w.observedDays<7?'var(--series-neutral-strong)':'var(--series-1)'}/>)}</Bar>
-        </BarChart></ResponsiveContainer>
+          {tuning.tooltips?<Tooltip labelFormatter={v=>`Week of ${shortDate(String(v))} · ${bars.find(w=>w.bucket===v)?.observedDays??0}/7 dates observed`} formatter={v=>[hrs(Number(v)),'Unplanned']} contentStyle={{background:'var(--surface)',border:'1px solid var(--line)',borderRadius:10,color:'var(--ink)'}}/>:null}
+          <Bar dataKey="unplanned" fill="var(--series-1)" shape={<GlobalBar/>} maxBarSize={26} isAnimationActive={false}>{bars.map(w=><Cell key={w.bucket} fill={w.observedDays<7?'var(--series-neutral-strong)':'var(--series-1)'}/>)}</Bar>
+        </BarChart></ResponsiveContainer>}/>
       </div>
       <p className="text-2xs text-ink-3">ElapsedTime by event start date. Availability from the event log, not exported OEE. {partial.size?'* Fewer than 7 observed dates; coverage is not proof of a complete import.':''}</p>
     </section>
@@ -73,6 +76,7 @@ export function PremiumDowntime({rows,programs,orderCounts,scope,onOpen,onMachin
     </Card>
     <Card className="dt-panel dt-machines">
       <header className="dt-heading"><div><h2>Machine impact</h2><p>Ranked by unplanned hours · select a machine to filter</p></div><button type="button" className="dt-more" onClick={()=>onView('machines-shifts')}>Machines &amp; shifts <ArrowUpRight size={13}/></button></header>
+      <DowntimeMachineSwitch engine={engine} machines={d.machines}/>
       {d.machines.slice(0,6).map(m=><button key={m.machine} type="button" onClick={()=>onMachine(m.machine)} className="dt-rank"><span className="min-w-0"><strong>{m.machine}</strong><small className="block">{pct1(m.availability.value)} availability · {num(m.unplannedEvents)} events · {pct1(ratio(m.unplanned,d.t.unplanned))} share</small><span className="premium-track mt-1"><span style={{width:`${Math.max(0,m.unplanned)/machineMax*100}%`,background:'var(--series-1)'}}/></span></span><strong className="tabular">{hrs(m.unplanned)}</strong><ArrowUpRight size={13}/></button>)}
       {d.machines.length>6?<p className="text-2xs text-ink-3">More machines in Machines & Shifts.</p>:null}
     </Card>

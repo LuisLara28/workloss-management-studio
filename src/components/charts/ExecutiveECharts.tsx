@@ -1,18 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import * as echarts from 'echarts/core';
-import { GaugeChart, LineChart, BarChart, PieChart } from 'echarts/charts';
-import { GridComponent, TooltipComponent, GraphicComponent, MarkLineComponent } from 'echarts/components';
+import { GaugeChart, LineChart, BarChart, PieChart, HeatmapChart } from 'echarts/charts';
+import { GridComponent, TooltipComponent, GraphicComponent, MarkLineComponent, VisualMapComponent } from 'echarts/components';
 import { SVGRenderer } from 'echarts/renderers';
 import type { ComposeOption } from 'echarts/core';
-import type { GaugeSeriesOption, LineSeriesOption, BarSeriesOption, PieSeriesOption } from 'echarts/charts';
-import type { GridComponentOption, TooltipComponentOption, GraphicComponentOption } from 'echarts/components';
+import type { GaugeSeriesOption, LineSeriesOption, BarSeriesOption, PieSeriesOption, HeatmapSeriesOption } from 'echarts/charts';
+import type { GridComponentOption, TooltipComponentOption, GraphicComponentOption, VisualMapComponentOption } from 'echarts/components';
 import { useAppearance } from '@/features/appearance/appearance';
 import { onThemeChange, readPalette, mix, type RGB } from '@/features/motion/palette';
 import type { RadialPillar } from './radial-pillar-model';
 import { executiveGaugeModel, executiveTrendData } from './echarts-executive-model';
 
-echarts.use([GaugeChart,LineChart,BarChart,PieChart,GridComponent,TooltipComponent,GraphicComponent,MarkLineComponent,SVGRenderer]);
-export type Option=ComposeOption<GaugeSeriesOption|LineSeriesOption|BarSeriesOption|PieSeriesOption|GridComponentOption|TooltipComponentOption|GraphicComponentOption>;
+echarts.use([GaugeChart,LineChart,BarChart,PieChart,HeatmapChart,GridComponent,TooltipComponent,GraphicComponent,MarkLineComponent,VisualMapComponent,SVGRenderer]);
+export type Option=ComposeOption<GaugeSeriesOption|LineSeriesOption|BarSeriesOption|PieSeriesOption|HeatmapSeriesOption|GridComponentOption|TooltipComponentOption|GraphicComponentOption|VisualMapComponentOption>;
 export type Size={width:number;height:number};
 const hex=(rgb:RGB)=>'#'+rgb.map(v=>Math.round(v).toString(16).padStart(2,'0')).join('');
 export function useChartTheme(){

@@ -10,6 +10,7 @@ import { Segmented } from '@/components/ui/segmented';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useDowntimeData, useDowntimeSelection, useTimeModel } from '@/features/downtime/data';
 import { PremiumDowntime } from '@/features/downtime/PremiumDowntime';
+import type {DowntimeChartEngine} from '@/features/downtime/downtime-chart-model';
 import { usePageSession } from '@/hooks/use-page-session';
 import { TimeModelCard } from '@/features/downtime/TimeModelCard';
 import { DowntimeAnalyticsCard } from '@/features/downtime/AnalyticsCard';
@@ -30,6 +31,8 @@ export function DowntimePage() {
   const sel = useDowntimeSelection();
   const q = useDowntimeData(sel.filter, sel.ready);
   const [presentation,setPresentation]=usePageSession<'premium'|'classic'>('downtime.presentation','premium');
+  const [engine,setEngine]=usePageSession<DowntimeChartEngine>('downtime.chart-engine','echarts');
+  const activeEngine=presentation==='classic'?'classic':engine;
   const [params,setParams]=useSearchParams();
   const view=downtimeView(params.get('view'));
   const setView=(next:DowntimeView)=>setParams(p=>{const n=new URLSearchParams(p);n.set('view',next);return n;},{replace:true});
@@ -63,6 +66,7 @@ export function DowntimePage() {
         </div>
         <span className="text-2xs text-ink-3">{sel.group !== 'all' ? sel.groupMachines(sel.group).join(', ') : ''}</span>
         <Segmented<'premium'|'classic'> label="Downtime presentation" value={presentation} onChange={setPresentation} options={[{value:'premium',label:'Premium'},{value:'classic',label:'Classic'}]}/>
+        {presentation==='premium'&&(view==='summary'||view==='loss-analysis')&&<Segmented<DowntimeChartEngine> label="Downtime chart engine" value={engine} onChange={setEngine} options={[{value:'echarts',label:'ECharts'},{value:'classic',label:'Classic charts'}]}/>}
         {presentation==='premium'?<Tabs<DowntimeView> className="w-full" value={view} onChange={setView} items={[...DOWNTIME_VIEWS]}/>:null}
       </div>
 
@@ -88,11 +92,11 @@ export function DowntimePage() {
               />
             </div>
           ) : null}
-          {presentation==='classic'?<DowntimeTiles t={t}/>:view==='summary'?<PremiumDowntime rows={d.daily} programs={d.programs} orderCounts={d.programOrders} scope={scope} onOpen={openEvents} onMachine={sel.setMachine} onView={setView}/>:null}
+          {presentation==='classic'?<DowntimeTiles t={t}/>:view==='summary'?<PremiumDowntime engine={activeEngine} rows={d.daily} programs={d.programs} orderCounts={d.programOrders} scope={scope} onOpen={openEvents} onMachine={sel.setMachine} onView={setView}/>:null}
           {show('time-model')?<TimeModelCard model={tm.data} loading={tm.isLoading} settings={oeeSettings}/>:null}
-          {show('loss-analysis')?<><ParetoCard rows={d.daily} onOpen={openEvents}/><DowntimeAnalyticsCard rows={d.daily} onOpen={openEvents} onMachine={sel.setMachine}/></>:null}
+          {show('loss-analysis')?<><ParetoCard rows={d.daily} onOpen={openEvents}/><DowntimeAnalyticsCard engine={activeEngine} rows={d.daily} onOpen={openEvents} onMachine={sel.setMachine}/></>:null}
           {show('programs')?<ProgramsCard rows={d.programs} orderCounts={d.programOrders} onOpen={openEvents}/>:null}
-          {show('loss-analysis')?<DowntimeTrendCard rows={d.daily}/>:null}
+          {show('loss-analysis')?<DowntimeTrendCard engine={activeEngine} rows={d.daily}/>:null}
           {show('machines-shifts')?<><div className="grid gap-(--gap) 2xl:grid-cols-2"><MachinesCard rows={d.daily} onMachine={sel.setMachine}/><DowntimeShiftsCard hourly={d.hourly}/></div>
           <MatrixCard rows={d.daily} onCell={(machine,reason)=>openEvents({kind:'reason',reason:reason===NO_REASON?null:reason,unplannedOnly:true},reason,machine)}/></>:null}
           {show('data-quality')?<>{presentation==='premium'?<Card className="p-4"><h2 className="font-medium">Unclassified downtime</h2><p className="mt-2 text-xl font-semibold tabular">{t.unclassified.toFixed(1)} h · {t.unclassifiedEvents} events</p><p className="mt-1 text-xs text-ink-3">Provisionally counted as unplanned availability loss until classified.</p><div className="mt-3 flex flex-wrap gap-4 text-xs">{t.unclassifiedEvents>0?<button type="button" className="underline" onClick={()=>openEvents({kind:'standard',standardId:null,unplannedOnly:true},'Unclassified downtime')}>Review events</button>:null}<Link to="/settings?section=downtime" className="underline">Downtime classification</Link></div></Card>:null}<IssuesCard counts={d.issues} onOpen={openEvents}/></>:null}
