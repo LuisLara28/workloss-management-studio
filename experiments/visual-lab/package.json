@@ -1,0 +1,27 @@
+{
+  "name": "omikora-visual-lab",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc -p tsconfig.json",
+    "build": "npm run typecheck && vite build"
+  },
+  "dependencies": {
+    "@paper-design/shaders-react": "0.0.84",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.3.0",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@types/node": "^26.6.11",
+    "typescript": "~5.9",
+    "vite": "^8.4.0"
+  },
+  "engines": {
+    "node": ">=22.13"
+  }
+}

@@ -60,3 +60,6 @@ Technical Grid adds an anchored engineering lattice, sparse moving traces and lo
 
 ## Existing background refinement
 Aurora Flow uses bounded layered ribbons, fine fibres, localized light pools and a quieter reading zone. Liquid Glass adds asymmetric panes and layered optical highlights without introducing additional backdrop filters. Obsidian Flow keeps the existing GPU scene and fallback; the overhead reflection uses defined smoothstep ordering and a restrained secondary strip light. No settings migration or new dependencies. Actual WebGL compilation, animation cost, contrast and appearance still require browser/Windows verification. The existing Canvas Obsidian fallback is unchanged; its scene controls are not expanded here.
+
+## External shader evaluation (experimental)
+The owner rejected the quality of the handwritten background motifs. Evaluate actual Paper Shaders in `experiments/visual-lab`, using the independently installed, pinned package; compare with the original Aurora renderer under a sample dashboard. Do not claim visual approval from static code or conceptual illustrations. No production settings, report changes, or dependency integration until the owner approves rendered examples and the dependency/license/Windows QA gates pass.

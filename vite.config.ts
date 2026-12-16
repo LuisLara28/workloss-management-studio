@@ -15,6 +15,8 @@ export default defineConfig({
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
   clearScreen: false,
+  // Keep the isolated Visual Lab HTML out of the main app's dependency scan.
+  optimizeDeps: { entries: ['index.html'] },
   server: {
     port: 1420,
     strictPort: true,
