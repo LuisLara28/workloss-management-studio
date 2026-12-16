@@ -3,14 +3,17 @@ import { Theme,Card,Button,Text,Heading,Badge,Flex,Box,SegmentedControl,Tabs,Sel
 import { MeshGradient } from '@paper-design/shaders-react';
 import '@radix-ui/themes/styles.css';
 import './component-lab.css';
+import { SurfaceControls,surfaceStyle,useSurfaceAppearance } from './surface-appearance';
+import { useLabPreference,useLinkedBackground,sharedPaletteName,readableBase } from './appearance-link';
 
 const PROFILES=[
  {name:'Frosted',appearance:'dark',accent:'cyan',gray:'slate',base:'#0d1923',colors:['#0d1923','#173f57','#267b8b','#39466d']},
  {name:'Obsidian',appearance:'dark',accent:'lime',gray:'gray',base:'#111416',colors:['#111416','#232e28','#4a5934','#2a3940']},
  {name:'Aurora',appearance:'dark',accent:'jade',gray:'sage',base:'#10241f',colors:['#10241f','#1a5143','#287375','#3e3a64']},
  {name:'Porcelain',appearance:'light',accent:'indigo',gray:'slate',base:'#edf1f5',colors:['#edf1f5','#c3d2e4','#c7dedc','#dbd6ed']},
+ {name:'Ultraviolet',appearance:'dark',accent:'violet',gray:'slate',base:'#120e22',colors:['#120e22','#343068','#7869d4','#2a94b7']},
 ] as const;
-type Profile=typeof PROFILES[number];
+type Profile=Omit<typeof PROFILES[number],'base'|'colors'> & {base:string;colors:readonly string[]};
 type Status='Open'|'In progress'|'Verified';
 type DemoAction={id:string;title:string;machine:'SLF01'|'SLF02';status:Status;cost:number;progress:number;due:string;owner:string};
 const INITIAL:DemoAction[]=[
@@ -58,32 +61,44 @@ function Metric({label,value,note,children}:{label:string;value:string;note:stri
  return <Card className="cs-metric" size="3" variant="surface"><Text as="div" size="2" color="gray">{label}</Text><div className="cs-metric-number">{value}</div>{children}<Text as="div" size="1" color="gray">{note}</Text></Card>;
 }
 export default function ComponentLab(){
- const [profile,setProfile]=useState(0),[skin,setSkin]=useState<'library'|'omikora'>('omikora'),[layout,setLayout]=useState<'bento'|'table'>('bento');
- const [surface,setSurface]=useState<'solid'|'translucent'>('solid'),[radius,setRadius]=useState<'small'|'medium'|'large'>('large'),[scaling,setScaling]=useState<'90%'|'100%'|'110%'>('100%');
- const [motion,setMotion]=useState(true),[shader,setShader]=useState(false),[actions,setActions]=useState(INITIAL),[search,setSearch]=useState(''),[machine,setMachine]=useState('all'),[status,setStatus]=useState('all'),[sort,setSort]=useState<'impact'|'id'>('impact'),[tab,setTab]=useState('overview');
- const still=useStill(),p:Profile=PROFILES[profile]!;
+ const background=useLinkedBackground();
+ const finish=useSurfaceAppearance();
+ const [follow,setFollow]=useLabPreference('components.follow',true,[true,false]);
+ const [profile,setProfile]=useLabPreference('components.palette',0,PROFILES.map((_,i)=>i));
+ const [skin,setSkin]=useLabPreference<'library'|'omikora'>('components.skin','omikora',['library','omikora']);
+ const [layout,setLayout]=useLabPreference<'bento'|'table'>('components.layout','bento',['bento','table']);
+ const [surface,setSurface]=useLabPreference<'solid'|'translucent'>('components.surface','solid',['solid','translucent']);
+ const [radius,setRadius]=useLabPreference<'small'|'medium'|'large'>('components.radius','large',['small','medium','large']);
+ const [scaling,setScaling]=useLabPreference<'90%'|'100%'|'110%'>('components.scaling','100%',['90%','100%','110%']);
+ const [motion,setMotion]=useLabPreference('components.motion',true,[true,false]);
+ const [shader,setShader]=useLabPreference('components.shader',false,[true,false]);
+ const [actions,setActions]=useState(INITIAL),[search,setSearch]=useState(''),[machine,setMachine]=useState('all'),[status,setStatus]=useState('all'),[sort,setSort]=useState<'impact'|'id'>('impact'),[tab,setTab]=useState('overview');
+ const still=useStill();
+ const selected=follow?(PROFILES.find(x=>x.name===sharedPaletteName(background))??PROFILES[0]):PROFILES[profile]!;
+ const p:Profile=follow?{...selected,base:readableBase(background.colors[0],selected.appearance==='light'?'#20343f':'#edf4f8',selected.base),colors:background.colors}:selected;
+ const animate=motion&&!still&&(!follow||(background.running&&!background.low));
  const rows=useMemo(()=>actions.filter(a=>(machine==='all'||a.machine===machine)&&(status==='all'||a.status===status)&&(a.title+' '+a.id+' '+a.owner).toLowerCase().includes(search.toLowerCase().trim())).sort((a,b)=>sort==='impact'?b.cost-a.cost:a.id.localeCompare(b.id)),[actions,machine,status,search,sort]);
  const verified=rows.filter(a=>a.status==='Verified').length,open=rows.length-verified,opportunity=rows.reduce((s,a)=>s+a.cost,0);
  const update=(id:string,next:Status)=>setActions(old=>old.map(a=>a.id===id?{...a,status:next,progress:next==='Verified'?100:next==='Open'?0:a.progress===100?50:Math.max(10,a.progress)}:a));
  const reset=()=>{setSearch('');setMachine('all');setStatus('all');setSort('impact');setActions(INITIAL);};
  return <main className="cs-lab"><header className="top"><div className="brand"><span className="enso"/><div><strong>OMIKORA</strong><small>Visual Lab · Components</small></div></div><nav className="lab-links"><a href="?">Background Lab</a><a href="?view=charts">Chart Lab</a></nav><span className="status">Radix Themes 3.2.1</span></header>
  <section className="intro"><div><small>DESIGN R&D / 03</small><h1>A coherent operational workspace.</h1><p>Real Radix components, Omikora-inspired styling and functional sample actions.</p></div></section>
- <Theme appearance={p.appearance} accentColor={p.accent} grayColor={p.gray} radius={radius} scaling={scaling} panelBackground={surface} className={'cs-theme cs-'+skin} data-motion={motion&&!still?'on':'off'}>
+ <Theme appearance={p.appearance} accentColor={p.accent} grayColor={p.gray} radius={radius} scaling={scaling} panelBackground={surface} className={'cs-theme cs-'+skin} data-motion={animate?'on':'off'}>
  <div className="cs-lab-grid">
  <Card className="cs-config" size="3">
   <Heading size="3" mb="3">Design controls</Heading>
   <div className="cs-control"><Text size="2" weight="medium">Component treatment</Text><SegmentedControl.Root value={skin} onValueChange={v=>setSkin(v as typeof skin)}><SegmentedControl.Item value="library">Library</SegmentedControl.Item><SegmentedControl.Item value="omikora">Omikora</SegmentedControl.Item></SegmentedControl.Root></div>
-  <div className="cs-control"><Text size="2" weight="medium">Palette</Text><Select.Root value={String(profile)} onValueChange={v=>setProfile(Number(v))}><Select.Trigger aria-label="Palette"/><Select.Content>{PROFILES.map((r,i)=><Select.Item key={r.name} value={String(i)}>{r.name}</Select.Item>)}</Select.Content></Select.Root></div>
+  <div className="cs-control"><Text size="2" weight="medium">Palette</Text><Select.Root value={follow?'shared':String(profile)} onValueChange={v=>{if(v==='shared')setFollow(true);else{setProfile(Number(v));setFollow(false);}}}><Select.Trigger aria-label="Palette"/><Select.Content><Select.Item value="shared">Follow background · {sharedPaletteName(background)}</Select.Item>{PROFILES.map((r,i)=><Select.Item key={r.name} value={String(i)}>{r.name} (independent)</Select.Item>)}</Select.Content></Select.Root></div>
   <div className="cs-control"><Text size="2" weight="medium">Panel material</Text><SegmentedControl.Root value={surface} onValueChange={v=>setSurface(v as typeof surface)}><SegmentedControl.Item value="solid">Solid</SegmentedControl.Item><SegmentedControl.Item value="translucent">Glass</SegmentedControl.Item></SegmentedControl.Root></div>
   <div className="cs-control"><Text size="2" weight="medium">Radius</Text><SegmentedControl.Root value={radius} onValueChange={v=>setRadius(v as typeof radius)}><SegmentedControl.Item value="small">S</SegmentedControl.Item><SegmentedControl.Item value="medium">M</SegmentedControl.Item><SegmentedControl.Item value="large">L</SegmentedControl.Item></SegmentedControl.Root></div>
   <div className="cs-control"><Text size="2" weight="medium">Density</Text><SegmentedControl.Root value={scaling} onValueChange={v=>setScaling(v as typeof scaling)}>{(['90%','100%','110%'] as const).map(v=><SegmentedControl.Item key={v} value={v}>{v}</SegmentedControl.Item>)}</SegmentedControl.Root></div>
   <div className="cs-control"><Text size="2" weight="medium">Composition</Text><SegmentedControl.Root value={layout} onValueChange={v=>setLayout(v as typeof layout)}><SegmentedControl.Item value="bento">Bento</SegmentedControl.Item><SegmentedControl.Item value="table">Table</SegmentedControl.Item></SegmentedControl.Root></div>
   <Flex justify="between" align="center" mb="3"><Text size="2" as="label" htmlFor="cs-motion">Motion</Text><Switch id="cs-motion" checked={motion} onCheckedChange={setMotion}/></Flex>
   <Flex justify="between" align="center" mb="3"><Text size="2" as="label" htmlFor="cs-shader">Paper backdrop</Text><Switch id="cs-shader" checked={shader} onCheckedChange={setShader}/></Flex>
-  <Text as="p" size="1" color="gray">Library uses the default Radix component treatment. Omikora adds scoped surfaces and hierarchy; both use the same real controls.</Text>
+  <SurfaceControls {...finish}/><Text as="p" size="1" color="gray">Library uses the default Radix component treatment. Shared finishes apply only to Omikora preview cards. Omikora adds scoped surfaces and hierarchy; both use the same real controls.</Text>
  </Card>
- <section className="cs-workspace" style={{background:p.base}}>
-  {shader&&<div className="cs-backdrop" aria-hidden="true"><MeshGradient width="100%" height="100%" colors={[...p.colors]} speed={motion&&!still ? .15 : 0} distortion={.45} swirl={.2} grainOverlay={.08} maxPixelCount={360000}/></div>}
+ <section className="cs-workspace" data-finish={finish.settings.finish} style={{background:p.base,...surfaceStyle(finish.settings)}}>
+  {shader&&<div className="cs-backdrop" aria-hidden="true"><MeshGradient width="100%" height="100%" colors={[...p.colors]} speed={animate ? .15 : 0} distortion={.45} swirl={.2} grainOverlay={.08} maxPixelCount={360000}/></div>}
   <div className="cs-workspace-inner">
   <div className="cs-workspace-head"><div><Text as="div" size="1" color="gray" weight="bold" className="cs-eyebrow">CONTINUOUS IMPROVEMENT / WORKSPACE</Text><Heading size="6" mt="1">Execution & impact</Heading><Text size="2" color="gray">Example action register · session only</Text></div><Badge variant="outline" color="gray">SAMPLE DATA</Badge></div>
   <Tabs.Root value={tab} onValueChange={setTab}>
@@ -105,5 +120,5 @@ export default function ComponentLab(){
    <Tabs.Content value="actions"><Card size="3" variant="surface"><Heading size="4" mb="3">All selected actions</Heading><ActionRows rows={rows} onUpdate={update}/></Card></Tabs.Content>
    <Tabs.Content value="controls"><Card size="3"><Heading size="4" mb="3">Component specimen</Heading><Flex wrap="wrap" gap="3" align="center" mb="4"><Tooltip content="Return to overview"><Button onClick={()=>setTab('overview')}>Primary</Button></Tooltip><Button variant="soft" onClick={()=>setTab('actions')}>Secondary</Button><Button variant="outline" onClick={reset}>Reset sample</Button><Button disabled>Disabled</Button></Flex><Flex gap="2" wrap="wrap" mb="4">{(['Open','In progress','Verified'] as const).map(s=><StatusBadge key={s} status={s}/>)}</Flex><Text size="2" color="gray">Use Tab, arrow keys and Escape to test keyboard navigation. Open an action to test modal focus and status changes.</Text></Card></Tabs.Content>
   </Tabs.Root></div></section></div>
- </Theme><footer>Radix Themes supplies the actual UI components and interactions (MIT). Omikora styling and layout are local experimental compositions. No production app settings, data or report calculations are accessed. No release or performance claim.</footer></main>;
+ </Theme><footer>Radix Themes supplies the actual UI components and interactions (MIT). Omikora styling and layout are local experimental compositions. Visual preferences are saved locally; sample actions are session only. No production app settings, data or report calculations are accessed. No release or performance claim.</footer></main>;
 }

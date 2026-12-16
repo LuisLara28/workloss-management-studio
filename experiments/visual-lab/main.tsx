@@ -4,26 +4,14 @@ import { MeshGradient, Warp, GrainGradient, GodRays } from '@paper-design/shader
 import { aurora } from '../../src/features/motion/renderers';
 import { onPauseChange, subscribe } from '../../src/features/motion/clock';
 import type { MotionPalette, RGB } from '../../src/features/motion/palette';
-import { REACT_BITS_EFFECTS, ReactBitsEffect, isReactBits, reactBitsInstalled } from './react-bits';
+import { ReactBitsEffect, isReactBits, reactBitsInstalled } from './react-bits';
+import { EFFECTS, PALETTES, useBackgroundAppearance, type EffectId, type Colors } from './appearance-config';
 import './style.css';
+import { AppearanceStudio,type StudioView } from './appearance-studio';
+import './surface-appearance.css';
+import { SurfaceControls,surfaceStyle,useSurfaceAppearance } from './surface-appearance';
 
-const EFFECTS = [
-  {id:'mesh',name:'Mesh Gradient',hint:'Fluid, continuous gradients',url:'https://shaders.paper.design/mesh-gradient'},
-  {id:'warp',name:'Warp',hint:'Organic folded ribbons',url:'https://shaders.paper.design/warp'},
-  {id:'grain',name:'Grain Gradient',hint:'Textured luminous waves',url:'https://shaders.paper.design/grain-gradient'},
-  {id:'rays',name:'God Rays',hint:'Atmospheric light beams',url:'https://shaders.paper.design/god-rays'},
-  ...REACT_BITS_EFFECTS,
-  {id:'legacy',name:'Current Aurora',hint:'Omikora Canvas baseline',url:null},
-] as const;
-type EffectId=typeof EFFECTS[number]['id'];
-type Colors=[string,string,string,string];
-const PALETTES: {name:string; colors:Colors; light:boolean}[]=[
-  {name:'Frosted',colors:['#0e1720','#146d91','#35c2c4','#7294d7'],light:false},
-  {name:'Obsidian',colors:['#0c1015','#333e49','#7e9ba9','#bfc8d1'],light:false},
-  {name:'Aurora',colors:['#0b1e25','#0d6f71','#35c4a3','#8055b9'],light:false},
-  {name:'Ultraviolet',colors:['#120e22','#343068','#7869d4','#2a94b7'],light:false},
-  {name:'Porcelain',colors:['#e9edf0','#a5bacb','#b6d8d5','#c9bde1'],light:true},
-];
+
 const rgb=(hex:string):RGB=>[parseInt(hex.slice(1,3),16),parseInt(hex.slice(3,5),16),parseInt(hex.slice(5,7),16)];
 function legacyPalette(colors:Colors,light:boolean):MotionPalette{
   const base=rgb(colors[0]),a=rgb(colors[1]),b=rgb(colors[2]),c=rgb(colors[3]);
@@ -69,11 +57,23 @@ function DemoDashboard(){
   </div>;
 }
 function App(){
-  const [effect,setEffect]=useState<EffectId>('mesh'),[palette,setPalette]=useState(0);
-  const [colors,setColors]=useState<Colors>([...PALETTES[0]!.colors]);
-  const [speed,setSpeed]=useState(.25),[intensity,setIntensity]=useState(.65),[grain,setGrain]=useState(.12),[scale,setScale]=useState(1),[veil,setVeil]=useState(.28),[surface,setSurface]=useState(.82);
-  const [showDemo,setShowDemo]=useState(true),[running,setRunning]=useState(true),[low,setLow]=useState(false),[paused,setPaused]=useState(true);
-  const [interaction,setInteraction]=useState(false);
+  const {settings, update}=useBackgroundAppearance();
+  const finish=useSurfaceAppearance();
+  const {effect,palette,colors,speed,intensity,grain,scale,veil,surface,showDemo,running,low,interaction}=settings;
+  const setEffect=(v:EffectId)=>update('effect',v);
+  const setPalette=(v:number)=>update('palette',v);
+  const setColors=(v:Colors|((old:Colors)=>Colors))=>update('colors',v);
+  const setSpeed=(v:number)=>update('speed',v);
+  const setIntensity=(v:number)=>update('intensity',v);
+  const setGrain=(v:number)=>update('grain',v);
+  const setScale=(v:number)=>update('scale',v);
+  const setVeil=(v:number)=>update('veil',v);
+  const setSurface=(v:number)=>update('surface',v);
+  const setShowDemo=(v:boolean)=>update('showDemo',v);
+  const setRunning=(v:boolean)=>update('running',v);
+  const setLow=(v:boolean)=>update('low',v);
+  const setInteraction=(v:boolean)=>update('interaction',v);
+  const [paused,setPaused]=useState(true);
   const [supported]=useState(webgl2Available);
   const [reduced,setReduced]=useState(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);
   useEffect(()=>onPauseChange(setPaused),[]);
@@ -86,7 +86,7 @@ function App(){
   return <main><header className="top"><div className="brand"><span className="enso"/><div><strong>OMIKORA</strong><small>Visual Lab · experimental</small></div></div><nav className="lab-links"><a href="?view=charts">Chart Lab</a><a href="?view=components">Component Studio</a></nav><span className="status">{effect==='legacy'?'Canvas 2D baseline':supported?'WebGL2 context available':'WebGL2 unavailable'}</span></header>
     <section className="intro"><div><small>DESIGN R&D / 01</small><h1>Test the real effects.</h1><p>Paper Shaders, React Bits and the existing renderer. No plant data, no changes to your workspace.</p></div><label className="check"><input type="checkbox" checked={showDemo} onChange={e=>setShowDemo(e.target.checked)}/> Dashboard overlay</label></section>
     <div className="layout"><section className="preview-shell"><div className="preview-header"><strong>{active.name}</strong><span>{bits?'React Bits · original component':active.url?'Paper Shaders 0.0.84':'Internal renderer'}</span></div>
-      <div className={'stage '+(light?'light':'')} style={{'--base':colors[0],'--tint':colors[2],'--veil':showDemo?veil:0,'--surface-opacity':surface} as CSSProperties}>
+      <div className={'stage '+(light?'light':'')} data-finish={finish.settings.finish} style={{...surfaceStyle(finish.settings),'--base':colors[0],'--tint':colors[2],'--veil':showDemo?veil:0,'--surface-opacity':surface} as CSSProperties}>
         <div className="shader-wrap" aria-hidden>{effect==='legacy'||supported?<ShaderBoundary key={effect}><Effect effect={effect} colors={colors} light={light} speed={actualSpeed} intensity={intensity} grain={grain} scale={scale} low={low} interaction={interaction} paused={motionPaused}/></ShaderBoundary>:<div className="shader-error">WebGL2 unavailable. Choose Current Aurora for comparison.</div>}</div>
         <div className="veil"/>{showDemo&&<DemoDashboard/>}
       </div><div className="preview-footer"><span>{effect==='dot-grid'&&!motionPaused&&interaction?'Pointer interaction enabled':actualSpeed>0&&effect!=='dot-grid'?'Animation enabled':'Still frame · paused or idle'}</span><span>{active.url?<a href={active.url} target="_blank" rel="noreferrer">Official effect documentation</a>:'Original Omikora Canvas renderer'}</span></div>
@@ -100,11 +100,12 @@ function App(){
       {showDemo&&<><Range label="Reading veil" value={veil} min={0} max={.9} step={.05} onChange={setVeil} display={Math.round(veil*100)+'%'}/><Range label="Card opacity" value={surface} min={.55} max={1} step={.05} onChange={setSurface} display={Math.round(surface*100)+'%'}/></>}
       {bits&&<label className="check"><input type="checkbox" checked={interaction} onChange={e=>setInteraction(e.target.checked)}/> Pointer interaction (demo only)</label>}
       <label className="check"><input type="checkbox" checked={running} onChange={e=>setRunning(e.target.checked)}/> Animate</label><label className="check"><input type="checkbox" checked={low} onChange={e=>setLow(e.target.checked)}/> Low-power still frame</label>
-      <button className="reset" onClick={reset}>Reset controls</button>
-    </aside></div><footer>Isolated browser experiment. No production configuration or data is read or saved. External effects: Paper Shaders (Apache-2.0) and optional local React Bits (MIT + Commons Clause). Actual GPU performance and native WebView compatibility are not yet certified.</footer>
+      <SurfaceControls {...finish}/><button className="reset" onClick={reset}>Reset controls</button>
+    </aside></div><footer>Isolated browser experiment. Visual Lab preferences are saved locally in this browser. No production configuration or data is read or saved. External effects: Paper Shaders (Apache-2.0) and optional local React Bits (MIT + Commons Clause). Actual GPU performance and native WebView compatibility are not yet certified.</footer>
   </main>;
 }
 const ChartsLab=lazy(()=>import('./charts-lab'));
 const ComponentLab=lazy(()=>import('./component-lab'));
 const view=new URLSearchParams(location.search).get('view');
-createRoot(document.getElementById('root')!).render(view==='components'?<Suspense fallback={<main>Loading Component Studio…</main>}><ComponentLab/></Suspense>:view==='charts'?<Suspense fallback={<main>Loading Chart Lab…</main>}><ChartsLab/></Suspense>:<App/>);
+const studioView:StudioView=view==='components'||view==='charts'?view:'background';
+createRoot(document.getElementById('root')!).render(<AppearanceStudio view={studioView}>{view==='components'?<Suspense fallback={<main>Loading Component Studio…</main>}><ComponentLab/></Suspense>:view==='charts'?<Suspense fallback={<main>Loading Chart Lab…</main>}><ChartsLab/></Suspense>:<App/>}</AppearanceStudio>);
