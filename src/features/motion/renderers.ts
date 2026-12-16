@@ -40,59 +40,68 @@ function fillBase(ctx: CanvasRenderingContext2D, w: number, h: number, p: Motion
 /** Aurora Flow: large soft color fields drifting on slow, unrelated orbits (a moving mesh gradient). */
 export function aurora(): Renderer {
   return {
-    scale: (low) => (low ? 0.16 : 0.25),
-    fps: (low) => (low ? 12 : 24),
-    draw(ctx, w, h, t, p, o) {
-      fillBase(ctx, w, h, p);
-      const colors: RGB[] = [p.series[0]!, p.line, p.series[2]!, p.accent, p.series[1]!];
-      const strength = (p.dark ? 0.62 : 0.38) * (0.35 + 0.65 * o.intensity);
-      ctx.globalCompositeOperation = p.dark ? 'screen' : 'source-over';
-      const m = Math.max(w, h);
-      colors.forEach((c, i) => {
-        const x = w * (0.5 + 0.42 * Math.sin(t * 0.061 * (1 + i * 0.17) + i * 1.9));
-        const y = h * (0.5 + 0.38 * Math.cos(t * 0.047 * (1 + i * 0.13) + i * 2.6));
-        const r = m * (0.42 + 0.1 * Math.sin(t * 0.083 + i * 1.3));
-        const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-        g.addColorStop(0, rgba(c, strength));
-        g.addColorStop(0.55, rgba(c, strength * 0.35));
-        g.addColorStop(1, rgba(c, 0));
-        ctx.fillStyle = g;
-        ctx.fillRect(0, 0, w, h);
+    scale: low => low ? .28 : .52,
+    fps: low => low ? 8 : 20,
+    draw(ctx,w,h,t,p,o) {
+      fillBase(ctx,w,h,p);
+      const sc=o.scene??DEFAULT_SCENE, power=o.intensity;
+      const max=Math.max(w,h), min=Math.min(w,h);
+      const strength=(p.dark?.42:.24)*(.25+.75*power);
+      // Three broad pools, weighted to the right of the reading zone.
+      const pools=[p.series[0]!,p.series[2]!,p.line];
+      ctx.globalCompositeOperation=p.dark?'screen':'source-over';
+      pools.forEach((c,i)=>{
+        const x=w*(.65+.20*Math.sin(t*.038+i*2.1));
+        const y=h*(.32+.30*Math.cos(t*.031+i*1.9));
+        const r=Math.max(1,max*(.42+.06*Math.sin(t*.047+i)));
+        const g=ctx.createRadialGradient(x,y,0,x,y,r);
+        g.addColorStop(0,rgba(c,strength*(.72+.28*sc.atmosphere)));
+        g.addColorStop(.48,rgba(c,strength*.29));
+        g.addColorStop(1,rgba(c,0));
+        ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
       });
-      // Curtains: thin luminous sheets hanging from a slow, sinuous line, brightest at their lower edge like aurora.
-      const atm = o.scene?.atmosphere ?? 0.35;
-      const curtains: [RGB, number, number][] = [[p.line, 0.30, 0], [p.series[0]!, 0.44, 2.4], [p.accent, 0.24, 4.1]];
-      const steps = o.low ? 24 : 48;
-      for (const [c, y0, ph] of curtains) {
-        const top: number[] = [];
-        for (let k = 0; k <= steps; k++) {
-          const u = k / steps;
-          top.push(h * (y0 + 0.07 * Math.sin(u * 5.2 + t * 0.05 + ph) + 0.03 * Math.sin(u * 13 - t * 0.08 + ph * 2)));
+      // Slowly folding ribbons with fine vertical fibres, depth and a concentrated luminous rim.
+      const layers=o.low?2:3, steps=o.low?30:60;
+      for(let k=layers-1;k>=0;k--){
+        const c=pools[k]!, phase=t*(.035+k*.006)+k*1.8;
+        const points=Array.from({length:steps+1},(_,i)=>{
+          const u=i/steps;
+          const x=w*(-.08+1.16*u);
+          const y=h*(.22+k*.155+.105*Math.sin(u*6.3+phase)+.045*Math.sin(u*12.8-phase*.7));
+          const depth=h*(.16+.085*(.5+.5*Math.sin(u*6+phase+1)));
+          return {x,y,depth};
+        });
+        const a=strength*(k===0?.78:.48);
+        const g=ctx.createLinearGradient(0,0,w*.76,h*.65);
+        g.addColorStop(0,rgba(c,0));g.addColorStop(.32,rgba(c,a*.24));
+        g.addColorStop(.74,rgba(c,a));g.addColorStop(1,rgba(c,a*.48));
+        for(let band=0;band<3;band++){
+          const top=.22+band*.19,bottom=.89+band*.035;
+          ctx.beginPath();
+          points.forEach((q,i)=>{const y=q.y-q.depth*(1-top);if(i===0)ctx.moveTo(q.x,y);else ctx.lineTo(q.x,y);});
+          for(let j=points.length-1;j>=0;j--){const q=points[j]!;ctx.lineTo(q.x,q.y-q.depth*(1-bottom));}
+          ctx.closePath();ctx.fillStyle=g;
+          // Narrower inner bands build a soft rim without per-frame blur.
+          ctx.fill();
         }
-        const depth = h * (0.16 + 0.08 * Math.sin(t * 0.03 + ph));
-        const g = ctx.createLinearGradient(0, h * (y0 - 0.12), 0, h * (y0 + 0.1) + depth);
-        const a = strength * 0.55;
-        g.addColorStop(0, rgba(c, 0));
-        g.addColorStop(0.55, rgba(c, a * 0.35));
-        g.addColorStop(0.86, rgba(mix(c, p.ink, p.dark ? 0.25 : 0), a));
-        g.addColorStop(1, rgba(c, 0));
+        const fibre=mix(c,p.ink,p.dark?.18:0);
         ctx.beginPath();
-        ctx.moveTo(0, top[0]! - depth);
-        for (let k = 0; k <= steps; k++) ctx.lineTo((k / steps) * w, top[k]! - depth * (0.7 + 0.3 * Math.sin(k * 0.7 + t * 0.06 + ph)));
-        for (let k = steps; k >= 0; k--) ctx.lineTo((k / steps) * w, top[k]! + h * 0.02);
-        ctx.closePath();
-        ctx.fillStyle = g;
-        ctx.fill();
+        for(let i=0;i<points.length;i+=(o.low?3:2)){
+          const q=points[i]!;if(q.x<w*.22)continue;
+          ctx.moveTo(q.x,q.y-q.depth*.72);ctx.lineTo(q.x+min*.012,q.y-q.depth*.12);
+        }
+        ctx.lineWidth=.55;ctx.strokeStyle=rgba(fibre,a*.30);ctx.stroke();
+        ctx.beginPath();points.forEach((q,i)=>{if(i===0)ctx.moveTo(q.x,q.y);else ctx.lineTo(q.x,q.y);});
+        ctx.lineWidth=Math.max(.65,min*.0016);ctx.strokeStyle=rgba(fibre,a*.68);ctx.stroke();
       }
-      ctx.globalCompositeOperation = 'source-over';
-      // Atmosphere: a low haze that softens the lower part of the sky.
-      if (atm > 0) {
-        const haze = ctx.createLinearGradient(0, h * 0.45, 0, h);
-        haze.addColorStop(0, rgba(p.base, 0));
-        haze.addColorStop(1, rgba(mix(p.base, p.ink, p.dark ? 0.08 : 0.04), atm * 0.75));
-        ctx.fillStyle = haze;
-        ctx.fillRect(0, 0, w, h);
-      }
+      ctx.globalCompositeOperation='source-over';
+      // A quiet left-hand zone and atmosphere at the bottom.
+      const veil=ctx.createLinearGradient(0,0,w,0);
+      veil.addColorStop(0,rgba(p.base,.72));veil.addColorStop(.36,rgba(p.base,.30));veil.addColorStop(1,rgba(p.base,0));
+      ctx.fillStyle=veil;ctx.fillRect(0,0,w,h);
+      const haze=ctx.createLinearGradient(0,h*.48,0,h);
+      haze.addColorStop(0,rgba(p.base,0));haze.addColorStop(1,rgba(p.base,sc.atmosphere*.64));
+      ctx.fillStyle=haze;ctx.fillRect(0,0,w,h);
     },
   };
 }

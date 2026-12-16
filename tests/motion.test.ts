@@ -172,6 +172,14 @@ describe('procedural backgrounds', () => {
       }
     }
   });
+  it('Aurora Flow draws layered ribbons and fibres with less geometry in low-power mode', () => {
+    const normal=fakeContext(),low=fakeContext();
+    RENDERERS.aurora().draw(normal.ctx,960,540,41,DARK,{intensity:.65,low:false});
+    RENDERERS.aurora().draw(low.ctx,960,540,41,DARK,{intensity:.65,low:true});
+    expect(normal.calls.fill).toBeGreaterThan(low.calls.fill);
+    expect(normal.calls.stroke).toBeGreaterThan(low.calls.stroke);
+    expect(low.calls.fill).toBeGreaterThan(0);
+  });
   it('Material Flow is folded cloth (filled ribbons), not strokes', () => {
     const { ctx, calls } = fakeContext();
     RENDERERS.material().draw(ctx, 960, 540, 41, DARK, { intensity: 0.6, low: false });

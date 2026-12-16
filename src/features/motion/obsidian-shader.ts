@@ -56,13 +56,15 @@ vec3 env(vec3 r,vec3 L,vec3 rimCol){
  float k=max(0.,dot(r,L));
  float key=smoothstep(.86,.97,k)*1.5+pow(k,5.)*.45;
  // Overhead strip light and a vertical rim strip behind the forms.
- float strip=smoothstep(.72,.95,r.y)*smoothstep(.65,.15,abs(r.x+.25))*.9;
+ float strip=smoothstep(.72,.95,r.y)*(1.-smoothstep(.15,.65,abs(r.x+.25)))*.9;
  vec3 rimDir=normalize(vec3(-L.x,.10,-L.z));
  float rim=smoothstep(.80,.96,max(0.,dot(r,rimDir)))*1.1;
  // Studio dome: dim above, darker floor below, a soft horizon line.
  float dome=mix(.05,.20,smoothstep(-.1,.9,r.y));
  float horizon=exp(-abs(r.y+.02)*14.)*.22;
- return vec3(.93,.95,1.)*(key+strip+dome)+rimCol*rim+vec3(.62,.66,.74)*horizon;
+ // A restrained second strip gives the mineral facets a clean polished edge.
+ float edgeStrip=smoothstep(.82,.97,r.y)*(1.-smoothstep(.08,.23,abs(r.x-.35)))*.32;
+ return vec3(.93,.95,1.)*(key+strip+dome+edgeStrip)+rimCol*rim+vec3(.62,.66,.74)*horizon;
 }
 vec3 obsidian(vec3 pos,vec3 rd,vec3 L,vec3 rimCol,float amb,float id){
  vec3 n=normalAt(pos);
