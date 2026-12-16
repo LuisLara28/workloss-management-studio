@@ -23,6 +23,7 @@
   "include": [
     "main.tsx",
     "vite.config.ts",
-    "charts-lab.tsx"
+    "charts-lab.tsx",
+    "component-lab.tsx"
   ]
 }
