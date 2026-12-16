@@ -17,3 +17,15 @@ Compare with Current Aurora, turn off Dashboard overlay to inspect the effect, t
 Official references: https://github.com/paper-design/shaders and https://shaders.paper.design/. Paper Shaders code is imported through npm, not copied or recreated. Preserve upstream LICENSE/NOTICE when distributing. React Bits is intentionally deferred until the applicable component license and dependencies have been reviewed.
 
 Acceptance: actual screenshots/video in light/dark, compare the baseline, inspect in Windows Chrome and native WebView2 in a later integration, measure task-manager GPU use, confirm no errors and pause behavior. Only approved effects should enter Appearance Studio.
+
+## React Bits comparison (phase 2)
+
+```powershell
+npm --prefix experiments/visual-lab run install:react-bits
+npm --prefix experiments/visual-lab run typecheck
+npm --prefix experiments/visual-lab run dev
+```
+
+Stop the previous Vite server before installing, then restart. The optional installer fetches the five official TypeScript/CSS variants of Silk, Liquid Chrome, Iridescence, Light Rays and Dot Grid, plus their license, from upstream revision `6d8aba2fb120c47160fa415418daff032386372a`. All eleven files are checked against their upstream Git blob digests before writing. No third-party component sources enter git; the local vendor directory is ignored. The inspected versions import React and CSS only; no extra npm package is needed. Runtime rendering is local. The initial download requires internet access to raw.githubusercontent.com.
+
+React Bits license: MIT + Commons Clause, allowing use in applications while restricting standalone component redistribution and substantially similar hosted tools. Keep its full local LICENSE.md and check the intended distribution terms before release; this evaluation is not a distributed component library. The installed components are used unchanged through adapters. All control props were checked against the pinned upstream interfaces. Pointer interaction is opt-in; disabling animation, window focus loss, low-power mode and reduced motion request pause or speed zero and disable interaction. A settling frame may still be drawn by upstream. Only one effect mounts at a time. Dot Grid is pointer-driven, not time-driven. The vendor modules are transpiled by Vite; the optional glob is not a full upstream TypeScript validation. Real WebGL2 rendering, actual GPU load, license compliance of any final integration and native WebView2 behavior remain release gates. No visual quality claim is made until the owner evaluates the actual effects.

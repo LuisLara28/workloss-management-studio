@@ -63,3 +63,6 @@ Aurora Flow uses bounded layered ribbons, fine fibres, localized light pools and
 
 ## External shader evaluation (experimental)
 The owner rejected the quality of the handwritten background motifs. Evaluate actual Paper Shaders in `experiments/visual-lab`, using the independently installed, pinned package; compare with the original Aurora renderer under a sample dashboard. Do not claim visual approval from static code or conceptual illustrations. No production settings, report changes, or dependency integration until the owner approves rendered examples and the dependency/license/Windows QA gates pass.
+
+## React Bits evaluation
+Visual Lab now offers optional local downloads of five real React Bits components, pinned to `6d8aba2fb120c47160fa415418daff032386372a` with verified file digests at install time. Compare against Paper Shaders using the same demo and palettes. Keep third-party source out of git and review the Commons Clause before product distribution. No production integration or release until visual and runtime QA.

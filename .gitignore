@@ -56,3 +56,6 @@ Thumbs.db
 
 # Local transfer files
 *.bundle
+
+# Third-party React Bits source: private local evaluation only
+/experiments/visual-lab/vendor/react-bits/

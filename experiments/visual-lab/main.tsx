@@ -4,6 +4,7 @@ import { MeshGradient, Warp, GrainGradient, GodRays } from '@paper-design/shader
 import { aurora } from '../../src/features/motion/renderers';
 import { onPauseChange, subscribe } from '../../src/features/motion/clock';
 import type { MotionPalette, RGB } from '../../src/features/motion/palette';
+import { REACT_BITS_EFFECTS, ReactBitsEffect, isReactBits, reactBitsInstalled } from './react-bits';
 import './style.css';
 
 const EFFECTS = [
@@ -11,6 +12,7 @@ const EFFECTS = [
   {id:'warp',name:'Warp',hint:'Organic folded ribbons',url:'https://shaders.paper.design/warp'},
   {id:'grain',name:'Grain Gradient',hint:'Textured luminous waves',url:'https://shaders.paper.design/grain-gradient'},
   {id:'rays',name:'God Rays',hint:'Atmospheric light beams',url:'https://shaders.paper.design/god-rays'},
+  ...REACT_BITS_EFFECTS,
   {id:'legacy',name:'Current Aurora',hint:'Omikora Canvas baseline',url:null},
 ] as const;
 type EffectId=typeof EFFECTS[number]['id'];
@@ -47,7 +49,8 @@ class ShaderBoundary extends Component<{children:ReactNode},{failed:boolean}>{
 function webgl2Available(){
   try{const gl=document.createElement('canvas').getContext('webgl2',{failIfMajorPerformanceCaveat:true});if(!gl)return false;gl.getExtension('WEBGL_lose_context')?.loseContext();return true;}catch{return false;}
 }
-function Effect({effect,colors,light,speed,intensity,grain,scale,low}:{effect:EffectId;colors:Colors;light:boolean;speed:number;intensity:number;grain:number;scale:number;low:boolean}){
+function Effect({effect,colors,light,speed,intensity,grain,scale,low,interaction,paused}:{effect:EffectId;colors:Colors;light:boolean;speed:number;intensity:number;grain:number;scale:number;low:boolean;interaction:boolean;paused:boolean}){
+  if(isReactBits(effect))return <ReactBitsEffect effect={effect} colors={colors} light={light} speed={speed} intensity={intensity} grain={grain} scale={scale} low={low} interaction={interaction} paused={paused}/>;
   const common={width:'100%',height:'100%',speed,frame:41000,scale,minPixelRatio:1,maxPixelCount:low?240000:900000};
   if(effect==='legacy')return <Legacy colors={colors} light={light} speed={speed} intensity={intensity}/>;
   if(effect==='mesh')return <MeshGradient {...common} colors={[colors[0],...colors.slice(1),colors[0]]} distortion={intensity} swirl={.38*intensity} grainMixer={grain*.25} grainOverlay={grain}/>;
@@ -70,31 +73,35 @@ function App(){
   const [colors,setColors]=useState<Colors>([...PALETTES[0]!.colors]);
   const [speed,setSpeed]=useState(.25),[intensity,setIntensity]=useState(.65),[grain,setGrain]=useState(.12),[scale,setScale]=useState(1),[veil,setVeil]=useState(.28),[surface,setSurface]=useState(.82);
   const [showDemo,setShowDemo]=useState(true),[running,setRunning]=useState(true),[low,setLow]=useState(false),[paused,setPaused]=useState(true);
+  const [interaction,setInteraction]=useState(false);
   const [supported]=useState(webgl2Available);
   const [reduced,setReduced]=useState(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);
   useEffect(()=>onPauseChange(setPaused),[]);
   useEffect(()=>{const mq=matchMedia('(prefers-reduced-motion: reduce)');const change=()=>setReduced(mq.matches);mq.addEventListener('change',change);return()=>mq.removeEventListener('change',change);},[]);
   const light=PALETTES[palette]!.light,active=EFFECTS.find(e=>e.id===effect)!;
-  const actualSpeed=running&&!paused&&!reduced&&!low?speed:0;
+  const motionPaused=!running||paused||reduced||low;
+  const actualSpeed=motionPaused?0:speed;
+  const bits=isReactBits(effect);
   const reset=()=>{setColors([...PALETTES[palette]!.colors]);setSpeed(.25);setIntensity(.65);setGrain(.12);setScale(1);setVeil(.28);setSurface(.82);};
   return <main><header className="top"><div className="brand"><span className="enso"/><div><strong>OMIKORA</strong><small>Visual Lab · experimental</small></div></div><span className="status">{effect==='legacy'?'Canvas 2D baseline':supported?'WebGL2 context available':'WebGL2 unavailable'}</span></header>
-    <section className="intro"><div><small>DESIGN R&D / 01</small><h1>Test the real effects.</h1><p>Paper Shaders vs. the existing renderer. No plant data, no changes to your workspace.</p></div><label className="check"><input type="checkbox" checked={showDemo} onChange={e=>setShowDemo(e.target.checked)}/> Dashboard overlay</label></section>
-    <div className="layout"><section className="preview-shell"><div className="preview-header"><strong>{active.name}</strong><span>{active.url?'Paper Shaders 0.0.84':'Internal renderer'}</span></div>
+    <section className="intro"><div><small>DESIGN R&D / 01</small><h1>Test the real effects.</h1><p>Paper Shaders, React Bits and the existing renderer. No plant data, no changes to your workspace.</p></div><label className="check"><input type="checkbox" checked={showDemo} onChange={e=>setShowDemo(e.target.checked)}/> Dashboard overlay</label></section>
+    <div className="layout"><section className="preview-shell"><div className="preview-header"><strong>{active.name}</strong><span>{bits?'React Bits · original component':active.url?'Paper Shaders 0.0.84':'Internal renderer'}</span></div>
       <div className={'stage '+(light?'light':'')} style={{'--base':colors[0],'--tint':colors[2],'--veil':showDemo?veil:0,'--surface-opacity':surface} as CSSProperties}>
-        <div className="shader-wrap" aria-hidden>{effect==='legacy'||supported?<ShaderBoundary key={effect}><Effect effect={effect} colors={colors} light={light} speed={actualSpeed} intensity={intensity} grain={grain} scale={scale} low={low}/></ShaderBoundary>:<div className="shader-error">WebGL2 unavailable. Choose Current Aurora for comparison.</div>}</div>
+        <div className="shader-wrap" aria-hidden>{effect==='legacy'||supported?<ShaderBoundary key={effect}><Effect effect={effect} colors={colors} light={light} speed={actualSpeed} intensity={intensity} grain={grain} scale={scale} low={low} interaction={interaction} paused={motionPaused}/></ShaderBoundary>:<div className="shader-error">WebGL2 unavailable. Choose Current Aurora for comparison.</div>}</div>
         <div className="veil"/>{showDemo&&<DemoDashboard/>}
-      </div><div className="preview-footer"><span>{actualSpeed>0?'Animation enabled':'Still frame · paused'}</span><span>{active.url?<a href={active.url} target="_blank" rel="noreferrer">Official effect documentation</a>:'Original Omikora Canvas renderer'}</span></div>
-    </section><aside className="controls"><h2>Effect</h2><div className="effect-list">{EFFECTS.map(e=><button key={e.id} className={effect===e.id?'selected':''} aria-pressed={effect===e.id} onClick={()=>setEffect(e.id)}><strong>{e.name}</strong><small>{e.hint}</small></button>)}</div>
+      </div><div className="preview-footer"><span>{effect==='dot-grid'&&!motionPaused&&interaction?'Pointer interaction enabled':actualSpeed>0&&effect!=='dot-grid'?'Animation enabled':'Still frame · paused or idle'}</span><span>{active.url?<a href={active.url} target="_blank" rel="noreferrer">Official effect documentation</a>:'Original Omikora Canvas renderer'}</span></div>
+    </section><aside className="controls"><h2>Effect</h2>{!reactBitsInstalled&&<p className="install-note">React Bits is optional and not installed. Run the local installer documented in README.</p>}<div className="effect-list">{EFFECTS.map(e=><button key={e.id} className={effect===e.id?'selected':''} aria-pressed={effect===e.id} onClick={()=>setEffect(e.id)}><strong>{e.name}</strong><small>{e.hint}</small></button>)}</div>
       <h2>Palette</h2><div className="palettes">{PALETTES.map((p,i)=><button key={p.name} aria-pressed={palette===i} className={palette===i?'selected':''} onClick={()=>{setPalette(i);setColors([...p.colors]);}}>{p.name}<span>{p.colors.map(c=><i key={c} style={{background:c}}/>)}</span></button>)}</div>
       <div className="colors">{colors.map((c,i)=><label key={i}><span>{i===0?'Base':`Color ${i}`}</span><input aria-label={`Palette color ${i+1}`} type="color" value={c} onChange={e=>setColors(old=>old.map((v,j)=>i===j?e.target.value:v) as Colors)}/></label>)}</div>
-      <h2>Motion & optics</h2><Range label="Speed" value={speed} min={0} max={1} step={.05} onChange={setSpeed} display={speed.toFixed(2)+'×'}/>
+      <h2>Motion & optics</h2>{effect!=='dot-grid'&&<Range label="Speed" value={speed} min={0} max={1} step={.05} onChange={setSpeed} display={speed.toFixed(2)+'×'}/>}
       <Range label={effect==='mesh'?'Distortion':'Intensity'} value={intensity} min={0} max={1} step={.05} onChange={setIntensity} display={Math.round(intensity*100)+'%'}/>
-      {(effect==='mesh'||effect==='grain')&&<Range label="Grain" value={grain} min={0} max={.6} step={.02} onChange={setGrain} display={Math.round(grain*100)+'%'}/>}
+      {(effect==='mesh'||effect==='grain'||effect==='silk'||effect==='iridescence'||effect==='light-rays')&&<Range label="Grain" value={grain} min={0} max={.6} step={.02} onChange={setGrain} display={Math.round(grain*100)+'%'}/>}
       {effect!=='legacy'&&<Range label="Zoom" value={scale} min={.5} max={2} step={.05} onChange={setScale} display={scale.toFixed(2)+'×'}/>}
       {showDemo&&<><Range label="Reading veil" value={veil} min={0} max={.9} step={.05} onChange={setVeil} display={Math.round(veil*100)+'%'}/><Range label="Card opacity" value={surface} min={.55} max={1} step={.05} onChange={setSurface} display={Math.round(surface*100)+'%'}/></>}
+      {bits&&<label className="check"><input type="checkbox" checked={interaction} onChange={e=>setInteraction(e.target.checked)}/> Pointer interaction (demo only)</label>}
       <label className="check"><input type="checkbox" checked={running} onChange={e=>setRunning(e.target.checked)}/> Animate</label><label className="check"><input type="checkbox" checked={low} onChange={e=>setLow(e.target.checked)}/> Low-power still frame</label>
       <button className="reset" onClick={reset}>Reset controls</button>
-    </aside></div><footer>Isolated browser experiment. No production configuration or data is read or saved. External package: Paper Shaders, Apache-2.0. Actual GPU performance and native WebView compatibility are not yet certified.</footer>
+    </aside></div><footer>Isolated browser experiment. No production configuration or data is read or saved. External effects: Paper Shaders (Apache-2.0) and optional local React Bits (MIT + Commons Clause). Actual GPU performance and native WebView compatibility are not yet certified.</footer>
   </main>;
 }
 createRoot(document.getElementById('root')!).render(<App/>);
