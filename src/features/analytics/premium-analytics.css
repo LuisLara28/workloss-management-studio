@@ -40,3 +40,12 @@
 .analytics-mix{max-height:280px}
 .analytics-defects,.analytics-mori{align-self:start}
 .analytics-mori .premium-signal{font-size:12px}
+
+/* ECharts pilot uses the existing layout and theme tokens. */
+.analytics-hero-echart{height:232px;width:100%;min-width:0}
+.analytics-mix-echart{height:235px;width:100%;min-width:0}
+.analytics-pareto-echart{height:255px;width:100%;min-width:0}
+.analytics-pareto-visual{padding:8px 8px 12px;border-bottom:1px solid var(--line)}
+.analytics-stat{padding:12px;gap:7px}
+.analytics-concentration{border:1px solid var(--line);padding:9px}
+@media(max-width:550px){.analytics-hero-echart{height:215px}.analytics-mix-echart{height:210px}}

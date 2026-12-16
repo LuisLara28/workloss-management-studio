@@ -3,7 +3,8 @@ import { ArrowUpRight, CircleAlert, Layers3 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useSettings } from '@/app/queries';
 import type { ViewOf } from '@/app/module-views';
-import { CompositionChart } from '@/components/charts/CompositionChart';
+import { AnalyticsHeroSwitch, AnalyticsMixSwitch } from './AnalyticsChartSwitch';
+import type { AnalyticsChartEngine } from './analytics-chart-model';
 import { Sparkline } from '@/components/charts/sparkline';
 import { Card } from '@/components/ui/card';
 import { Segmented } from '@/components/ui/segmented';
@@ -13,7 +14,6 @@ import { useChartTuning } from '@/features/appearance/appearance';
 import { CoachButton } from '@/features/coach/PlantCoach';
 import { LiveMori } from '@/features/assistant/components/LiveMori';
 import { useOrderPanel } from '@/features/orders/order-panel';
-import { HeroTrend } from '@/features/overview/hero-visual';
 import { useTargets } from '@/features/targets/use-targets';
 import type { ParetoItem } from '@/services/analytics.service';
 import { evaluateRate,evaluationLabel,resolveTarget,dayTargetStats,type ScopeRef } from '@/services/targets.service';
@@ -46,7 +46,7 @@ function deltaText(current:number,previous:number,available:boolean) {
 function More({children,onClick}:{children:React.ReactNode;onClick:()=>void}) {
   return <button type="button" className="analytics-more" onClick={onClick}>{children}<ArrowUpRight size={13}/></button>;
 }
-export function PremiumAnalytics({filters,onView}:{filters:GlobalFilters;onView:(v:ViewOf<'analytics'>)=>void}) {
+export function PremiumAnalytics({filters,onView,engine='classic'}:{filters:GlobalFilters;onView:(v:ViewOf<'analytics'>)=>void;engine?:AnalyticsChartEngine}) {
   const cfg=useSettings().data?.calcConfig;
   const targets=useTargets();
   const tuning=useChartTuning();
@@ -80,7 +80,7 @@ export function PremiumAnalytics({filters,onView}:{filters:GlobalFilters;onView:
     <section className="premium-hero analytics-hero">
       <div className="premium-hero-head"><div className="min-w-0"><p className="premium-label">NET WORKLOSS · {shortDate(filters.from)} – {shortDate(filters.to)}</p><p className="premium-hero-value tabular">{money(d.current.netWorkloss)}</p><p className="text-xs text-ink-3">{comparable?`${signedMoney(d.current.netWorkloss-d.previous.netWorkloss)} vs previous period`:!currentComplete?'Selected period includes pending refresh dates':'No previous-period orders'}</p></div>
         <div className="premium-hero-rate"><p className="premium-label">Workloss rate</p><p className="premium-value tabular">{pct(d.current.rate)}</p><span className={`premium-status ${tone(ev.status)}`}>{evaluationLabel(ev)}</span><p className="text-xs text-ink-3 mt-1">{scope?scope.type:'Plant'} target {pct(target)}{ev.gap!==null?` · ${pp(ev.gap)}`:''}</p></div></div>
-      <div className="mt-3"><HeroTrend days={days}/></div>
+      <div className="mt-3"><AnalyticsHeroSwitch engine={engine} days={days}/></div>
       <div className="analytics-footer"><span>Previous: {shortDate(d.previousPeriod.from)} – {shortDate(d.previousPeriod.to)}</span><More onClick={()=>onView('trends')}>Trends</More></div>
     </section>
     <div className="analytics-stats">
@@ -100,7 +100,7 @@ export function PremiumAnalytics({filters,onView}:{filters:GlobalFilters;onView:
     </Card>
     <Card className="analytics-panel analytics-defects">
       <header className="analytics-heading"><div><h2>Defect cost mix</h2><p>Positive recorded costs · configured included categories</p></div><More onClick={()=>onView('defects')}>Defects</More></header>
-      {d.defectMix.items.length?<><CompositionChart className="analytics-mix" items={d.defectMix.items.map((item,i)=>({key:item.key,label:item.name,value:item.cost,color:colors[i]!,detail:money(item.cost)}))} display={tuning.mixDisplay??'radial'} centerValue={money(d.defectMix.total,{compact:true})} centerLabel="included cost" format={v=>pct(v,1)} tooltips={tuning.tooltips}/>
+      {d.defectMix.items.length?<><AnalyticsMixSwitch engine={engine} items={d.defectMix.items.map((item,i)=>({key:item.key,label:item.name,value:item.cost,color:colors[i]!,detail:money(item.cost)}))} display={tuning.mixDisplay??'radial'} centerValue={money(d.defectMix.total,{compact:true})} centerLabel="included cost" format={v=>pct(v,1)} tooltips={tuning.tooltips}/>
       {d.defectMix.items.map((item,i)=><button key={item.key} type="button" className="analytics-mix-row" disabled={item.defectId===null} onClick={()=>{if(item.defectId!==null)panel.openDrillDown({title:`Defect: ${item.name}`,query:{...filters,defectIds:[item.defectId]},investigation:{title:`${item.name} loss`,defectId:item.defectId,sourceType:'defect'}});}}><i style={{background:colors[i]}}/><span className="min-w-0 break-words">{item.name}</span><span className="tabular text-right">{money(item.cost)}</span><strong className="tabular text-right">{pct(item.share,1)}</strong></button>)}</>:<p className="text-xs text-ink-3">No positive included defect costs.</p>}
       <p className="text-2xs text-ink-3">Recorded defect cost is not official Net Workloss. Unexplained cost is shown separately.</p>
     </Card>

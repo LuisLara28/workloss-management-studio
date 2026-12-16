@@ -29,6 +29,8 @@ import { date, money, num, pct, pp, shortDate, signedPct } from '@/utils/format'
 import { BarChart3 } from 'lucide-react';
 import { DefectScopeFilter, scopeLabel, useDefectScope } from '@/features/filters/DefectScope';
 import { usePageSession } from '@/hooks/use-page-session';
+import { AnalyticsParetoSwitch } from './AnalyticsChartSwitch';
+import type { AnalyticsChartEngine } from './analytics-chart-model';
 
 function useCfg() {
   return useSettings().data?.calcConfig;
@@ -53,7 +55,7 @@ const DIMS: { value: ShownDimension; label: string }[] = [
   { value: 'subprogram', label: 'Subprogram' },
 ];
 
-export function ParetoSection({ filters }: { filters: GlobalFilters }) {
+export function ParetoSection({ filters,engine='classic' }: { filters: GlobalFilters;engine?:AnalyticsChartEngine }) {
   const base = useCfg();
   const defectScope = useDefectScope(base);
   const panel = useOrderPanel();
@@ -122,6 +124,7 @@ export function ParetoSection({ filters }: { filters: GlobalFilters }) {
           </>
         }
       />
+      {!q.isPlaceholderData&&items.length>0&&<AnalyticsParetoSwitch engine={engine} items={items} amountLabel={isDefect?'Defect cost':'Positive Net Workloss'}/>}
       <div className="px-2 pt-3 pb-3">
         {q.isLoading ? <Loading /> : null}
         {!q.isLoading && !items.length ? <EmptyState icon={BarChart3} title="No loss in the selected filters" /> : null}
