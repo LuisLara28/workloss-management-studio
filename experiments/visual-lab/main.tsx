@@ -1,4 +1,4 @@
-import { Component, useEffect, useRef, useState, type ReactNode, type CSSProperties } from 'react';
+import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode, type CSSProperties } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MeshGradient, Warp, GrainGradient, GodRays } from '@paper-design/shaders-react';
 import { aurora } from '../../src/features/motion/renderers';
@@ -83,7 +83,7 @@ function App(){
   const actualSpeed=motionPaused?0:speed;
   const bits=isReactBits(effect);
   const reset=()=>{setColors([...PALETTES[palette]!.colors]);setSpeed(.25);setIntensity(.65);setGrain(.12);setScale(1);setVeil(.28);setSurface(.82);};
-  return <main><header className="top"><div className="brand"><span className="enso"/><div><strong>OMIKORA</strong><small>Visual Lab · experimental</small></div></div><span className="status">{effect==='legacy'?'Canvas 2D baseline':supported?'WebGL2 context available':'WebGL2 unavailable'}</span></header>
+  return <main><header className="top"><div className="brand"><span className="enso"/><div><strong>OMIKORA</strong><small>Visual Lab · experimental</small></div></div><a href="?view=charts">Open Chart Lab</a><span className="status">{effect==='legacy'?'Canvas 2D baseline':supported?'WebGL2 context available':'WebGL2 unavailable'}</span></header>
     <section className="intro"><div><small>DESIGN R&D / 01</small><h1>Test the real effects.</h1><p>Paper Shaders, React Bits and the existing renderer. No plant data, no changes to your workspace.</p></div><label className="check"><input type="checkbox" checked={showDemo} onChange={e=>setShowDemo(e.target.checked)}/> Dashboard overlay</label></section>
     <div className="layout"><section className="preview-shell"><div className="preview-header"><strong>{active.name}</strong><span>{bits?'React Bits · original component':active.url?'Paper Shaders 0.0.84':'Internal renderer'}</span></div>
       <div className={'stage '+(light?'light':'')} style={{'--base':colors[0],'--tint':colors[2],'--veil':showDemo?veil:0,'--surface-opacity':surface} as CSSProperties}>
@@ -104,4 +104,5 @@ function App(){
     </aside></div><footer>Isolated browser experiment. No production configuration or data is read or saved. External effects: Paper Shaders (Apache-2.0) and optional local React Bits (MIT + Commons Clause). Actual GPU performance and native WebView compatibility are not yet certified.</footer>
   </main>;
 }
-createRoot(document.getElementById('root')!).render(<App/>);
+const ChartsLab=lazy(()=>import('./charts-lab'));
+createRoot(document.getElementById('root')!).render(new URLSearchParams(location.search).get('view')==='charts'?<Suspense fallback={<main>Loading Chart Lab…</main>}><ChartsLab/></Suspense>:<App/>);
