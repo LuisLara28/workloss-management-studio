@@ -15,7 +15,7 @@ function supportsWebGL(){
   }catch{return false;}
 }
 class Boundary extends Component<{children:ReactNode;onFailure:()=>void},{failed:boolean}>{
-  state={failed:false};
+  override state={failed:false};
   static getDerivedStateFromError(){return {failed:true};}
   override componentDidCatch(){this.props.onFailure();}
   override render(){return this.state.failed?null:this.props.children;}

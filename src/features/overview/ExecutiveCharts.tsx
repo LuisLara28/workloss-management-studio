@@ -6,7 +6,7 @@ import type { PillarDisplay } from '@/components/charts/advanced-model';
 const Gauge=lazy(()=>import('@/components/charts/ExecutiveECharts').then(m=>({default:m.ExecutiveGauge})));
 const Trend=lazy(()=>import('@/components/charts/ExecutiveECharts').then(m=>({default:m.ExecutiveTrend})));
 export class ChartBoundary extends Component<{children:ReactNode;fallback:ReactNode},{failed:boolean}>{
- state={failed:false};
+ override state={failed:false};
  static getDerivedStateFromError(){return {failed:true};}
  override render(){return this.state.failed?this.props.fallback:this.props.children;}
 }

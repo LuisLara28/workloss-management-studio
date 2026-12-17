@@ -170,15 +170,18 @@ function performanceKpis(p: PerformanceData): KpiItem[] {
 }
 
 
-function comboBreakdown(id: string, title: string, items: DayBreakdownItem[]): ReportSection {
+function comboBreakdown(id: string, title: string, items: DayBreakdownItem[]): Extract<ReportSection, { kind: 'combo' }> {
   return { id, title, kind: 'combo', half: true, omitted: items.filter(i => !(i.net > 0)).map(i => ({ label: i.code, value: i.net })),
     points: items.filter(i => i.net > 0).map(i => ({ label: i.code, bar: i.net, line: i.rate !== null && i.rate >= 0 ? i.rate : null, target: i.target })),
     bar: {label:'Net Workloss $',format:'acct'}, line:{label:'Workloss %',format:'pct'},
     note: 'Only positive-loss groups are charted; the official totals retain all signed adjustments. Machine groups follow the listed machine scope.' };
 }
 
+// Class R remains in official totals, but is not a Daily Workloss investigation candidate.
+const isDailyClassR = (code: unknown): boolean => typeof code === 'string' && code.trim().toUpperCase() === 'R';
+
 type FocusProgram = DayBreakdownItem & { id:number; programId:number; classId:number|null; classCode:string; key:string; machines:string[]; share:number|null; positiveShare:number; defect:number; previous:NonNullable<import('./model').ProgramDetailModel['previous']> };
-export async function prepareFocus(ctx:ReportContext,f:WorklossFilter,priority?:Partial<ReportPriority>) {
+export async function prepareFocus(ctx:ReportContext,f:WorklossFilter,priority?:Partial<ReportPriority>,excludeDailyClassR = false) {
   const prev=previousRange(f.from,f.to);
   const [programs, defects, previous, total] = await Promise.all([
     sumsByProgramClass(ctx.db,f,ctx.cfg),defectCostBy(ctx.db,f,ctx.cfg,'program_class'),
@@ -188,7 +191,7 @@ export async function prepareFocus(ctx:ReportContext,f:WorklossFilter,priority?:
   for(const d of defects){if(d.groupId===null)continue;const key=programClassKey(d.groupId,d.classId);const list=defectsByKey.get(key)??[];list.push(d);defectsByKey.set(key,list);}
   const prevByKey = new Map(previous.map(p=>[programClassKey(p.programId,p.classId),measures(p.sums,ctx.cfg)]));
   const groups=programs.map((p,id)=>({p,id,key:programClassKey(p.programId,p.classId)}));
-  const rows=groups.map(({p,id,key})=>({id,key,code:programClassLabel(p.code,p.classCode),net:p.sums.netWorkloss,defect:(defectsByKey.get(key)??[]).reduce((n,d)=>n+Math.max(0,d.cost),0)}));
+  const rows=groups.filter(({p})=>!excludeDailyClassR || !isDailyClassR(p.classCode)).map(({p,id,key})=>({id,key,code:programClassLabel(p.code,p.classCode),net:p.sums.netWorkloss,defect:(defectsByKey.get(key)??[]).reduce((n,d)=>n+Math.max(0,d.cost),0)}));
   const plan=planPriority(rows,total.netWorkloss,priority);
   const selected:FocusProgram[]=await Promise.all(plan.selected.map(async r=>{
     const {p,key}=groups[r.id]!;
@@ -213,7 +216,7 @@ function focusSections(focus:FocusData,chartId:string):ReportSection[] {
       {label:'Other net Workloss',value:p.otherNet,format:'acct'},
       {label:'Named-program credits',value:p.credits,format:'acct'},
       {label:'Unassigned / residual Net WL',value:p.unassignedNet,format:'acct'},
-    ],note:rule+' All official totals include signed adjustments and excluded-from-focus programs. Net share uses signed total when > 0 (can exceed 100%); coverage uses positive named-program Net WL only.'},
+    ],note:rule+(chartId==='daily-program-chart'?' Class R is excluded from the daily investigation focus; its signed cost is retained in official totals and residual Net WL.':'')+' All official totals include signed adjustments and excluded-from-focus programs. Net share uses signed total when > 0 (can exceed 100%); coverage uses positive named-program Net WL only.'},
     {id:chartId,title:'Priority programs by Net Workloss',kind:'bars',format:'acct',markerFormat:'pct',markerLabel:'Share of period Net WL',headline:selected.length?`${pctText(p.selectedShare,2)} of period Net Workloss | ${pctText(p.positiveCoverage)} of positive named-program loss`:'No program meets the selected materiality rules',items:selected.map(r=>({label:r.code,value:r.net,marker:r.share,sub:`Class ${classText(r.classes)} | ${classText(r.machines)} | WL ${pctText(r.rate,2)} | defects ${usd(r.defect)}`})),note:'Share = program Net Workloss / total signed Net Workloss in the selected report scope. No share when total is zero or negative.'},
     {id:'priority-program-data',title:'Priority program economics',kind:'table',columns:[{key:'program',label:'Program',format:'text'},{key:'cls',label:'Class',format:'text'},{key:'machine',label:'Machine',format:'text'},{key:'net',label:'Net WL $',format:'acct'},{key:'share',label:'% period net',format:'pct'},{key:'positive',label:'% positive loss',format:'pct'},{key:'defect',label:'Included defect $',format:'money'},{key:'fgc',label:'FGC $',format:'money'},{key:'priorFgc',label:'Prior FGC $',format:'money'},{key:'rate',label:'WL %',format:'pct'},{key:'priorRate',label:'Prior WL %',format:'pct'}],rows:selected.map(r=>({program:r.code,cls:classText(r.classes),machine:classText(r.machines),net:r.net,share:r.share,positive:r.positiveShare,defect:r.defect,fgc:r.finished,priorFgc:r.previous.finished,rate:r.rate,priorRate:r.previous.rate})),note:'Prior = immediately preceding equal-length calendar period, same filters. No matching prior costed program is shown as unavailable. Defect cost is positive included program/defect totals; it is not added to Net WL.'},
     ...(p.exceptions.length?[{id:'defect-exceptions',title:'Material defect cost despite nonpositive Net Workloss',kind:'table' as const,columns:[{key:'program',label:'Program',format:'text' as const},{key:'net',label:'Net WL $',format:'acct' as const},{key:'defect',label:'Included defect $',format:'money' as const}],rows:p.exceptions.slice(0,5).map(r=>({program:r.code,net:r.net,defect:r.defect})),note:`${p.exceptions.length} programs meet the defect rule but have nonpositive Net WL. Showing up to five for separate review; not counted in positive-loss coverage.`}]:[]),
@@ -301,7 +304,7 @@ function toItems(ctx: ReportContext, rows: { id: number | null; code: string; su
 async function daily(ctx: ReportContext, date: string, priority?:Partial<ReportPriority>, rollingEndDate = date): Promise<ReportSection[]> {
   const d = await loadDayDetail(ctx.db, ctx.filter, date, ctx.cfg, ctx.targets, ctx.today);
   const day = { ...ctx.filter, from: date, to: date };
-  const [focus,allDefects]=await Promise.all([prepareFocus(ctx,day,priority),topDefects(ctx.db,day,ctx.cfg,-1)]);
+  const [focus,allDefects]=await Promise.all([prepareFocus(ctx,day,priority,true),topDefects(ctx.db,day,ctx.cfg,-1)]);
 
   const rolling28 = await loadPerformance(
     ctx.db,
@@ -325,7 +328,7 @@ async function daily(ctx: ReportContext, date: string, priority?:Partial<ReportP
       {label:'Production Orders',value:d.kpis.orders,format:'int'},
     ]},
     comboBreakdown('daily-machine-chart','Workloss by machine',d.byMachine),
-    comboBreakdown('daily-class-chart','Workloss by class',d.byClass),
+    {...comboBreakdown('daily-class-chart','Workloss by class',d.byClass.filter(c=>!isDailyClassR(c.code))),note:'Only positive-loss groups are charted. Class R is excluded from this daily breakdown; official totals retain all signed adjustments.'},
     ...focusSections(focus,'daily-program-chart'),
     defectOverview('daily-defect-chart','Priority defects',allDefects,focus.plan.rules.minIndividualDefect),
     ...await flameDefectCharts(ctx,day,d.byMachine.flatMap(m=>m.id==null?[]:[{machineId:m.id,code:m.code}]),focus.plan.rules.minIndividualDefect),
@@ -361,12 +364,12 @@ async function dailyMachinePrograms(ctx: ReportContext, f: WorklossFilter, machi
   const chosen = machines.filter(m => DEFECT_PANEL_MACHINE(m.code)).sort((a, b) => a.code.localeCompare(b.code));
   return Promise.all(chosen.map(async (m): Promise<ReportSection> => {
     const groups = await sumsByProgramClass(ctx.db, { ...f, machineIds: [m.machineId] }, ctx.cfg);
-    const items = groups.filter(p => p.sums.netWorkloss > 0)
+    const items = groups.filter(p => !isDailyClassR(p.classCode) && p.sums.netWorkloss > 0)
       .sort((a, b) => b.sums.netWorkloss - a.sums.netWorkloss || a.programId - b.programId || (a.classId ?? -1) - (b.classId ?? -1))
       .slice(0, 3)
       .map(p => ({ label: programClassLabel(p.code, p.classCode), value: p.sums.netWorkloss }));
     return { id: `machine-programs-${m.code}`, title: `Top 3 programs by Net Workloss — ${m.code}`, kind: 'bars', format: 'acct', items,
-      note: 'Positive Net Workloss by program and class on this machine, using the daily report scope and configured machine attribution. Not included defect cost. Full labels retained in data view and exports.' };
+      note: 'Positive Net Workloss by program and class on this machine, excluding class R, using the daily report scope and configured machine attribution. Not included defect cost. Full labels retained in data view and exports.' };
   }));
 }
 

@@ -1,5 +1,13 @@
 # Release notes
 
+## 1.18.2 ? 2026-12-17 (Daily Workloss hotfix)
+
+- Excluded Class R from daily priority programs, program review, class breakdown and machine program rankings.
+- Official Workloss totals and historical data remain unchanged.
+- Fixed TypeScript compilation errors.
+- Synchronized dependency lock files.
+- No database migrations or updater security changes.
+
 ## 1.18.1 — 2026-12-15 (Daily Workloss machine program ranking)
 
 - Loss drivers: the Daily Workloss report includes the Top 3 positive Net Workloss program/class groups on each existing Flame 1, Flame 2 and Bake machine card, below its included defects. Same report date, filters and configured machine attribution; no plant-wide priority threshold.

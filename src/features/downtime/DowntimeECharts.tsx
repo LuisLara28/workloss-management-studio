@@ -50,7 +50,7 @@ export function DowntimeHeat({heat,metric,onFailure}:DowntimeHeatProps){
   series:[{type:'heatmap',data:page.cells,itemStyle:{borderColor:hex(p.surface),borderWidth:2},emphasis:{itemStyle:{borderColor:hex(p.ink),borderWidth:1}}}]
  });
  return <div className="dt-heat-panel"><div className="dt-heat-nav"><span className="text-xs text-ink-2">{shortDate(page.dates[0]!)} – {shortDate(page.dates.at(-1)!)} · {page.page+1}/{page.pages}</span><div className="flex gap-2"><Button size="sm" variant="ghost" disabled={page.page===0} onClick={()=>setRequested(page.page-1)}>Previous</Button><Button size="sm" variant="ghost" disabled={page.page>=page.pages-1} onClick={()=>setRequested(page.page+1)}>Next</Button></div></div>
- <div className="dt-heat-scroll"><div style={{height,minWidth:Math.max(360,page.dates.length*17+92)}}><EChart make={make} className="dt-echart-heatmap" label="Machine-day metric heatmap, "+page.dates[0]+" through "+page.dates.at(-1)+"; blank cells are not assigned zero; scale uses full selection" onFailure={onFailure}/></div></div>
+ <div className="dt-heat-scroll"><div style={{height,minWidth:Math.max(360,page.dates.length*17+92)}}><EChart make={make} className="dt-echart-heatmap" label={"Machine-day metric heatmap, "+page.dates[0]+" through "+page.dates.at(-1)+"; blank cells are not assigned zero; scale uses full selection"} onFailure={onFailure}/></div></div>
  <p className="text-2xs text-ink-3">Neutral cell: no calculated value. Colored cell: recorded metric (including zero). Full-selection maximum {fmt(metric,page.max)}. Missing event durations may reduce recorded hours.</p></div>;
 }
 export interface DowntimeMachineProps{machines:readonly {machine:string;unplanned:number;unplannedEvents:number}[];onFailure:()=>void;}
